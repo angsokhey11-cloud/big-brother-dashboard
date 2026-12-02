@@ -249,6 +249,7 @@ function renderDirect(route,forceLive=false){
  return true;
 }
 function openDirect(route,push=true,forceLive=false){
+ if(route==='physical-stock-control'&&window.BBMobileOfflineWorkspaceV1?.canUseNetwork()===false){const toast=document.getElementById('toast');if(toast){toast.textContent='Physical Stock Control requires an online connection.';toast.hidden=false;setTimeout(()=>toast.hidden=true,3000)}return false;}
  const cached=window.BBMobileOfflineModulesV1,offline=window.BBMobileOfflineWorkspaceV1;
  // Approval actions must always load current live data rather than an
  // archived read-only page; especially important for notification taps.

@@ -64,7 +64,7 @@ begin
  'today',(now() at time zone 'Asia/Phnom_Penh')::date);
 end $$;
 
-create function public.bb_psc_day_v1(p_location text,p_date date) returns jsonb language plpgsql security definer set search_path='' as $$
+create function public.bb_psc_day_v1(p_location text,p_date date) returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  if p_location is null or p_date is null or not public.bb_psc_allowed_v1('view',p_location) then raise exception 'Access denied'; end if;
  return jsonb_build_object(
