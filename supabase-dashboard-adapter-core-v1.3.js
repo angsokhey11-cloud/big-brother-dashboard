@@ -39,6 +39,7 @@
     'cogs-daily':{module:'expenses',action:'view'},
     'cogs-monthly':{module:'expenses',action:'view'},
     'master-expense-categories':{module:'master_data',action:'edit',adminOnly:true},
+    'physical-stock-control':{module:'route.physical-stock-control',action:'view'},
     'stock-control-allocation':{module:'route.stock-control-allocation',action:'view'},
     'stock-control-batch-transfer':{module:'route.stock-control-batch-transfer',action:'view'},
     'stock-control-back-sale':{module:'route.stock-control-back-sale',action:'view'},

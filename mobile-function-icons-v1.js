@@ -61,6 +61,7 @@
   };
 
   const routeIcons={
+    'physical-stock-control':'clipboard-list',
     'invoice':'file-plus','history':'history','sale-return':'rotate-ccw','reversal-history':'history',
     'payment-history':'credit-card','daily-sale-summary':'chart-column','daily-cash-collection':'collection-daily',
     'real-invoice':'scan-line','ar-all':'receivable-all','ar-your':'receivable-one',
