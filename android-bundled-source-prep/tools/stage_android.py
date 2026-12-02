@@ -58,6 +58,19 @@ async function saveMany(files){""")
     # The shared PWA loader is now the installed offline route too.
     # It fetches the pinned original from the local asset host.
     
+    # Physical stock is independent of the accounting ledger and is online-only.
+    psc = assets / "big-brother-dashboard"
+    for name in ("physical-stock-control.html", "physical-stock-control-v2.js",
+                 "physical-stock-control-v2.css", "bb-system-dialog-v1.js"):
+        assert (psc / name).is_file(), "Missing bundled stock asset: " + name
+    assert "physical-stock-control|Stock Control|" in (psc / "mobile-sales-support-home.js").read_text(encoding="utf-8")
+    assert "close_only" in (psc / "physical-stock-control-v2.js").read_text(encoding="utf-8")
+    assert "BB_PSC_NAV_V2" in (psc / "physical-stock-control-v2.js").read_text(encoding="utf-8")
+    assert "button-contrast" in (psc / "mobile.html").read_text(encoding="utf-8")
+    assert "app.bigbrother.test/big-brother-dashboard/physical-stock-control.html" in menu.read_text(encoding="utf-8")
+    assert "#bbSystemDialogRoot .bb-dialog-btn-primary" in (psc / "mobile-theme-v1.js").read_text(encoding="utf-8")
+    print("Physical Stock Control and shared mobile button theme verified in bundled assets")
+
     # Native file export: use the existing signed Android bridge and local libraries.
     import tempfile, tarfile
     vendor=assets/"big-brother-dashboard/vendor"
@@ -151,7 +164,7 @@ document.open();document.write(html);document.close();""")
     ui_version = digest.hexdigest()[:20]
     worker = assets / "big-brother-dashboard/sw.js"
     worker_source = worker.read_text(encoding="utf-8")
-    worker_source, count = re.subn(r"const CACHE='bb-mobile-shell-v[0-9]+';",
+    worker_source, count = re.subn(r"const CACHE='bb-mobile-shell-v[0-9]+(?:-[a-zA-Z0-9-]+)?';",
         "const CACHE='bb-mobile-shell-bundled-"+ui_version+"';", worker_source)
     if count != 1:
         raise RuntimeError("PWA static shell cache marker changed")
