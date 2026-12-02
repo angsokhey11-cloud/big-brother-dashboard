@@ -706,9 +706,9 @@ function frameCss(){return `
   html[data-bb-parent-theme="premium-light"] button,
   html[data-bb-parent-theme="premium-light"] .btn,
   html[data-bb-parent-theme="premium-light"] .button{
-    color:#2c5373!important;
-    border-color:#bfd3e4!important;
-    opacity:1!important;
+    /* Respect each module's own button foreground, border and disabled state.
+       A blanket dark foreground breaks dark buttons and nested dialogs. */
+    -webkit-tap-highlight-color:rgba(22,119,255,.12);
   }
 
   html[data-bb-parent-theme="premium-light"] .btn-primary,
@@ -720,9 +720,10 @@ function frameCss(){return `
   html[data-bb-parent-theme="premium-light"] button.green,
   html[data-bb-parent-theme="premium-light"] .btn.green,
   html[data-bb-parent-theme="premium-light"] .btn.success{
-    background:linear-gradient(135deg,#1677ff,#2f8cff)!important;
+    background:linear-gradient(135deg,#174979,#195ca1)!important;
     color:#fff!important;
-    border-color:#1677ff!important;
+    -webkit-text-fill-color:currentColor!important;
+    border-color:#174979!important;
     box-shadow:0 5px 14px rgba(22,119,255,.16)!important;
   }
 
@@ -949,6 +950,25 @@ function frameCss(){return `
     box-shadow:0 3px 10px rgba(22,119,255,.09)!important;
   }
 
+
+  /* Shared action labels: headings and muted text inside filled buttons must
+     inherit the button's foreground instead of the general content palette. */
+  html[data-bb-parent-theme="premium-light"] :is(button,a,.btn,.button,[role="button"]):is(.primary,.btn-primary,.primary-btn,.save-btn,.submit-btn,[type="submit"],.green,.success,.danger,.btn-danger,.delete-confirm,.bb-dialog-btn-primary) :is(span,strong,b,small,i,em,label){
+    color:inherit!important;
+    -webkit-text-fill-color:currentColor!important;
+  }
+  html[data-bb-parent-theme="premium-light"] #bbSystemDialogRoot .bb-dialog-btn-primary{
+    background:#174979!important;color:#fff!important;
+    -webkit-text-fill-color:#fff!important;border-color:#174979!important;
+  }
+  html[data-bb-parent-theme="premium-light"] #bbSystemDialogRoot .bb-dialog-btn-secondary{
+    background:#edf2f7!important;color:#36536f!important;
+    -webkit-text-fill-color:#36536f!important;border-color:#d2e1ee!important;
+  }
+  html[data-bb-parent-theme="premium-light"] #bbSystemDialogRoot .bb-dialog-btn:disabled{
+    background:#e8f0f7!important;color:#536c82!important;
+    -webkit-text-fill-color:#536c82!important;border-color:#cedde9!important;
+  }
 `}
 
 function stopFrameThemeWatch(doc){

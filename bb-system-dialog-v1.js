@@ -29,7 +29,7 @@ function ensure(){
   '.bb-dialog-icon{width:50px;height:50px;display:grid;place-items:center;margin:0 auto 13px;border-radius:50%;background:#eef5fd;color:#174979;font-size:25px;font-weight:900}'+
   '.bb-dialog-title{font-size:20px;font-weight:900;color:#17457a;margin-bottom:10px}.bb-dialog-message{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;color:#465e75;max-height:45vh;overflow:auto}'+
   '.bb-dialog-input{width:100%;min-height:43px;margin-top:14px;padding:10px 12px;border:1px solid #afc4dd;border-radius:9px;font:inherit;font-size:15px;color:#17385e;outline:none}.bb-dialog-input:focus{border-color:#2f6fed;box-shadow:0 0 0 3px #2f6fed22}.bb-dialog-actions{display:flex;gap:10px;justify-content:center;margin-top:20px}.bb-dialog-btn{min-width:110px;min-height:43px;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}'+
-  '.bb-dialog-btn-primary{background:#174979;color:#fff}.bb-dialog-btn-secondary{background:#edf2f7;color:#36536f}';
+  '#bbSystemDialogRoot .bb-dialog-btn-primary{background:#174979!important;color:#fff!important;-webkit-text-fill-color:#fff!important}#bbSystemDialogRoot .bb-dialog-btn-secondary{background:#edf2f7!important;color:#36536f!important;-webkit-text-fill-color:#36536f!important}#bbSystemDialogRoot .bb-dialog-btn:disabled{background:#e8f0f7!important;color:#536c82!important;-webkit-text-fill-color:#536c82!important}';
  document.head.appendChild(style);
  document.body.appendChild(root);
  return root;
