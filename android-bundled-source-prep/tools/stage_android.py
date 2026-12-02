@@ -66,6 +66,15 @@ async function saveMany(files){""")
     assert "physical-stock-control|Stock Control|" in (psc / "mobile-sales-support-home.js").read_text(encoding="utf-8")
     assert "close_only" in (psc / "physical-stock-control-v2.js").read_text(encoding="utf-8")
     assert "BB_PSC_NAV_V2" in (psc / "physical-stock-control-v2.js").read_text(encoding="utf-8")
+    psc_js = (psc / "physical-stock-control-v2.js").read_text(encoding="utf-8")
+    psc_html = (psc / "physical-stock-control.html").read_text(encoding="utf-8")
+    psc_css = (psc / "physical-stock-control-v2.css").read_text(encoding="utf-8")
+    assert "physical-stock-control-v2.js?v=2.11" in psc_html
+    assert "physical-stock-control-v2.css?v=2.11" in psc_html
+    for token in ("opening_products", "invoice-number", "compareRecords", "preview-date", "dailyPreviewSummary", "selectedRecords"):
+        assert token in psc_js, "Missing PSC V2.11 feature: " + token
+    assert ".transaction-product b{flex:none;white-space:nowrap}" in psc_css
+
     assert "button-contrast" in (psc / "mobile.html").read_text(encoding="utf-8")
     assert "app.bigbrother.test/big-brother-dashboard/physical-stock-control.html" in menu.read_text(encoding="utf-8")
     assert "#bbSystemDialogRoot .bb-dialog-btn-primary" in (psc / "mobile-theme-v1.js").read_text(encoding="utf-8")
