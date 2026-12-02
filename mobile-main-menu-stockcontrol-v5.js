@@ -8,6 +8,7 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
 
 const META={
+ 'physical-stock-control':['Stock Control','▤','Physical Stock Control'],
  'stock-control-allocation':['Stock Control','📦','Stock Allocation'],
  'stock-control-batch-transfer':['Stock Control','🔀','Batch Transfer'],
  'stock-control-back-sale':['Stock Control','↩️','Back Sale'],
@@ -90,6 +91,7 @@ const META={
 
 const MOBILE={
  'admin-staff-request':'https://angsokhey11-cloud.github.io/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261029-option-b-compact4',
+ 'physical-stock-control':'https://angsokhey11-cloud.github.io/big-brother-dashboard/physical-stock-control.html?embed=1&v=1',
  'stock-control-allocation':'https://angsokhey11-cloud.github.io/big-brother-stock-allocation/mobile.html?embed=1&v=20261002-mobile1',
  'stock-control-batch-transfer':'https://angsokhey11-cloud.github.io/big-brother-stock-allocation/batch-transfer-mobile.html?embed=1&v=20261008-mobile1',
  'stock-control-back-sale':'https://angsokhey11-cloud.github.io/big-brother-stock-allocation/back-sale-mobile.html?embed=1&v=20261002-mobile1',
@@ -243,10 +245,11 @@ function renderDirect(route,forceLive=false){
  if($('moduleDesktopLink'))$('moduleDesktopLink').href=DASH+'?module='+encodeURIComponent(route)+'&autoload=1';
  const next=replaceFrameUrl(frame,url);
  // Do not record an approval form as an offline read-only snapshot.
- if(route!=='admin-staff-request'&&!realArPilot(route))window.BBMobileUniversalReadOnlyV1?.watch(route,next);
+ if(route!=='admin-staff-request'&&route!=='physical-stock-control'&&!realArPilot(route))window.BBMobileUniversalReadOnlyV1?.watch(route,next);
  return true;
 }
 function openDirect(route,push=true,forceLive=false){
+ if(route==='physical-stock-control'&&window.BBMobileOfflineWorkspaceV1?.canUseNetwork()===false){const toast=document.getElementById('toast');if(toast){toast.textContent='Physical Stock Control requires an online connection.';toast.hidden=false;setTimeout(()=>toast.hidden=true,3000)}return false;}
  const cached=window.BBMobileOfflineModulesV1,offline=window.BBMobileOfflineWorkspaceV1;
  // Approval actions must always load current live data rather than an
  // archived read-only page; especially important for notification taps.

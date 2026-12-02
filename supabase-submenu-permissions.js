@@ -3,6 +3,7 @@
 'use strict';
 
 const KNOWN_ROUTES=new Set([
+  'physical-stock-control',
   'invoice','history','sale-return','reversal-history','payment-history','daily-sale-summary','daily-cash-collection',
   'sales-support-calculator','sales-support-request-delivery','sales-support-your-customer','sales-support-successful-delivery',
   'purchase-create','purchase-history','purchase-payable','purchase-payment-history',

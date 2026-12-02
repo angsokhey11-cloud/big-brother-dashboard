@@ -9,6 +9,7 @@
 
   const iconApi=()=>window.BBMobileFunctionIconsV1;
   const navIdRoutes={
+    navPhysicalStockControl:'physical-stock-control',
     navDashboard:'home',navNewInvoice:'invoice',navInvoiceHistory:'history',
     navSaleReturn:'sale-return',navPaymentHistory:'payment-history',
     navDailySaleSummary:'daily-sale-summary',navDailyCashCollection:'daily-cash-collection',
