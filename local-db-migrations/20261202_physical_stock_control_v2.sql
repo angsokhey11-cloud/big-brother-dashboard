@@ -11,7 +11,7 @@ create table public.physical_stock_reports_v2(
  opening jsonb not null default '{}' check(jsonb_typeof(opening)='object'),
  prior_report_id uuid unique references public.physical_stock_reports_v2(id),
  closed_date date,closed_at timestamptz,closed_by uuid,closing jsonb,
- check((closed_at is null and closed_date is null and closing is null) or (closed_at is not null and closed_date>=opened_date and jsonb_typeof(closing)='object'))
+ check((closed_at is null and closed_date is null and closing is null) or (closed_at is not null and closed_date is not null and closed_date>=opened_date and jsonb_typeof(closing)='object'))
 );
 create unique index physical_stock_one_active_v2 on public.physical_stock_reports_v2(location_code) where closed_at is null;
 alter table public.physical_stock_reports_v2 enable row level security;
@@ -34,7 +34,7 @@ begin
  if not exists(select 1 from public.physical_stock_reports_v2 r where r.id=p_report and r.location_code=p_location and r.closed_at is null and (p_date is null or p_date>=r.opened_date)) then raise exception 'Report closed or date outside active report. Refresh and select the active report.';end if;
 end $$;
 create function public.bb_psc_version_v2(p_report uuid,p_date date) returns text language sql stable security invoker set search_path='' as $$
- select md5(p_report::text||':'||coalesce(string_agg(id::text||':'||coalesce(voided_at::text,''),',' order by id),'')) from public.physical_stock_movements_v1 where report_id=p_report and working_date<=p_date
+ select md5(p_report::text||':'||coalesce(string_agg(id::text||':'||coalesce(extract(epoch from voided_at)::text,''),',' order by id),'')) from public.physical_stock_movements_v1 where report_id=p_report and working_date<=p_date
 $$;
 create function public.bb_psc_summary_v2(p_report uuid,p_date date)
 returns table(product_code text,opening numeric,stock_in numeric,stock_out numeric,additional numeric,closing numeric)
