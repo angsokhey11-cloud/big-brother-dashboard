@@ -59,7 +59,9 @@ function next(){
    input.autocomplete='off';
    message.insertAdjacentElement('afterend',input);
  }
+ let settled=false;
  const close=value=>{
+   if(settled)return;settled=true;
    input?.remove();
    root.hidden=true;active=false;
    document.removeEventListener('keydown',onKey,true);
@@ -68,7 +70,7 @@ function next(){
  };
  const onKey=e=>{
    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(job.kind==='prompt'?null:job.kind==='confirm'?false:true)}
-   if(e.key==='Enter'&&job.kind!=='confirm'){e.preventDefault();e.stopPropagation();close(true)}
+   if(e.key==='Enter'&&job.kind!=='confirm'){e.preventDefault();e.stopPropagation();close(job.kind==='prompt'?input.value:true)}
  };
  document.addEventListener('keydown',onKey,true);
  if(job.kind==='confirm'||job.kind==='prompt'){
