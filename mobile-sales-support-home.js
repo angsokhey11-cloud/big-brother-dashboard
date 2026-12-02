@@ -38,6 +38,7 @@ ar-daily-receivable-cash|Receivable|💵|Daily Receivable Cash
 stock-control-allocation|Stock Control|📦|Stock Allocation
 stock-control-batch-transfer|Stock Control|🔀|Batch Transfer
 stock-control-back-sale|Stock Control|↩️|Back Sale
+physical-stock-control|Stock Control|▤|Physical Stock Control
 stock-keyin|Stock|📦|Stock In / Out
 stock-damaged|Stock|⚠️|Damaged Stock
 stock-report|Stock|📋|Stock Report
@@ -80,7 +81,7 @@ notification-center|Company|🔔|Notifications`.trim().split('\n').map(row=>row.
 const BASE_ROUTES=new Set([
   'sales-support-calculator','sales-support-request-delivery','sales-support-your-customer','sales-support-successful-delivery',
   'invoice','history','sale-return','reversal-history','payment-history','daily-sale-summary','daily-cash-collection','ar-your',
-  'stock-control-allocation','stock-control-batch-transfer','stock-control-back-sale','stock-keyin','stock-damaged','stock-report','batch-report','closed-batch','stock-transactions','stock-pending-borrow','stock-alerts',
+  'stock-control-allocation','stock-control-batch-transfer','stock-control-back-sale','physical-stock-control','stock-keyin','stock-damaged','stock-report','batch-report','closed-batch','stock-transactions','stock-pending-borrow','stock-alerts',
   'monthly-sales-report','income-statement-report','purchase-order-report','cogs-daily','cogs-monthly','expense-monthly-report',
   'purchase-create','purchase-history','purchase-payable','purchase-payment-history','expense-add','expense-accrued','expense-history',
   'real-invoice','ar-all','ar-payment-history','ar-daily-receivable-cash','customers-add','customers-map','customers-details','clients-add','clients-details',
@@ -88,6 +89,7 @@ const BASE_ROUTES=new Set([
 ]);
 
 const MOBILE_URLS={
+  'physical-stock-control':'big-brother-dashboard/physical-stock-control.html?embed=1&v=2.3',
   'history':'invoice-history/invoice-history-mobile.html?embed=1&v=20261119-scope2',
   'stock-control-allocation':'big-brother-stock-allocation/mobile.html?embed=1&v=20261002-mobile1',
   'stock-control-batch-transfer':'big-brother-stock-allocation/batch-transfer-mobile.html?embed=1&v=20261008-mobile1',
@@ -983,8 +985,10 @@ function openRoute(route,navState='',forceLive=false){
   const cached=window.BBMobileOfflineModulesV1;
   // Real cached A/R UI is now the default: never stage the old offline screen.
   const realArPilot=route==='ar-your'||route==='ar-all'||route==='sales-support-your-receivable';
+  const physicalStock=route==='physical-stock-control';
+  if(physicalStock&&offline?.canUseNetwork()===false)return toast('Physical Stock Control requires an online connection.');
   // Cache first even when navigator.onLine=true; slow mobile data must not block taps.
-  if(!forceLive&&(route!=='history'||offline?.canUseNetwork()!==true)&&!realArPilot&&cached?.canOpen(route)){
+  if(!physicalStock&&!forceLive&&(route!=='history'||offline?.canUseNetwork()!==true)&&!realArPilot&&cached?.canOpen(route)){
     void cached.open(route).then(ok=>{
       if(!ok){
         if(offline?.canUseNetwork())openRoute(route,navState,true);
@@ -997,7 +1001,7 @@ function openRoute(route,navState='',forceLive=false){
     return;
   }
   const universal=window.BBMobileUniversalReadOnlyV1;
-  if(!forceLive&&!realArPilot&&universal&&!['history','sales-support-your-invoices','monthly-sales-report','sales-support-your-stock','sales-support-batch-selling-tracker','daily-sale-summary'].includes(route)){
+  if(!physicalStock&&!forceLive&&!realArPilot&&universal&&!['history','sales-support-your-invoices','monthly-sales-report','sales-support-your-stock','sales-support-batch-selling-tracker','daily-sale-summary'].includes(route)){
     void universal.open(route).then(ok=>{
       if(!ok){
         if(offline?.canUseNetwork())openRoute(route,navState,true);
