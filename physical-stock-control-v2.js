@@ -52,6 +52,31 @@ function render(){if(!day)return;$('home').hidden=screen==='home';$('date').pare
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&boot&&screen==='home'&&!busy)$('refresh').click()});
 $('home').onclick=()=>open('home');$('close-picker').onclick=()=>$('picker').close();$('search-product').oninput=renderChoices;
 let previousLocation='',previousDate='';async function changeContext(){if(!abandon()){$('warehouse').value=previousLocation;$('date').value=previousDate;return}await run(async()=>{resetDraft();screen='home';$('date').value=boot.today;await loadDay();previousLocation=locationCode();previousDate=date();render()});if(locationCode()!==previousLocation||date()!==previousDate){$('warehouse').value=previousLocation;$('date').value=previousDate}}
-$('warehouse').onchange=changeContext;$('date').onchange=()=>{if(!date()){$('date').value=previousDate||boot.today;return}if(screen==='count'){if(!abandon()){$('date').value=previousDate;return}run(async()=>{resetDraft();await loadDay();previousDate=date();render()})}else if(['opening','in','out','add'].includes(screen)){if(replace){$('date').value=day.records.find(r=>r.id===replace.id).working_date;return}requestId=null;previousDate=date();movement()}else{previousDate=date()}};$('refresh').onclick=()=>{if(!abandon())return;run(async()=>{boot=await rpc('bootstrap');const oldLocation=locationCode();$('warehouse').innerHTML=boot.locations.map(l=>'<option value="'+esc(l.code)+'">'+esc(l.name)+'</option>').join('');if(boot.locations.some(l=>l.code===oldLocation))$('warehouse').value=oldLocation;$('warehouse').parentElement.hidden=boot.locations.length===1;if(!boot.locations.length)throw Error('No warehouse assigned');$('date').value=boot.today;$('date').max=boot.today;resetDraft();screen='home';await loadDay();previousLocation=locationCode();previousDate=date();render()})};
+$('warehouse').onchange=changeContext;$('date').onchange=()=>{if(!date()){$('date').value=previousDate||boot.today;return}if(screen==='count'){if(!abandon()){$('date').value=previousDate;return}run(async()=>{resetDraft();await loadDay();previousDate=date();render()})}else if(['opening','in','out','add'].includes(screen)){if(replace){$('date').value=day.records.find(r=>r.id===replace.id).working_date;return}requestId=null;previousDate=date();movement()}else{previousDate=date()}};$('refresh').onclick=()=>{if(!abandon())return;run(refreshCurrentScreen)};
+async function refreshCurrentScreen(){
+ const priorScreen=screen,oldLocation=locationCode(),priorDate=date(),priorReport=viewReport?.id||null;
+ const isPreview=priorScreen==='preview'||priorScreen==='closed';
+ const filters=isPreview?{ref:$('ref-search')?.value||'',type:$('type-filter')?.value||'all',product:$('product-filter')?.value||'',voids:!!$('show-void')?.checked,matrix:root.classList.contains('mobile-matrix')}:null;
+ const nextBoot=await rpc('bootstrap');boot=nextBoot;
+ $('warehouse').innerHTML=boot.locations.map(l=>'<option value="'+esc(l.code)+'">'+esc(l.name)+'</option>').join('');
+ $('warehouse').parentElement.hidden=boot.locations.length===1;
+ if(!boot.locations.length){root.innerHTML='';day=null;active=null;viewReport=null;reports=[];throw Error('No warehouse assigned')}
+ const sameLocation=boot.locations.some(l=>l.code===oldLocation);
+ if(sameLocation)$('warehouse').value=oldLocation;
+ $('date').max=boot.today;
+ $('date').value=sameLocation&&priorDate&&priorDate<=boot.today?priorDate:boot.today;
+ resetDraft();
+ const keepPage=sameLocation&&['home','preview','history','closed'].includes(priorScreen);
+ screen=keepPage?priorScreen:'home';
+ await loadDay(screen==='closed'?priorReport:null);
+ if(screen==='preview'&&!active)screen='home';
+ previousLocation=locationCode();previousDate=date();
+ render();
+ if(filters&&(screen==='preview'||screen==='closed')){
+  $('ref-search').value=filters.ref;$('type-filter').value=filters.type;
+  if(Array.from($('product-filter').options).some(o=>o.value===filters.product))$('product-filter').value=filters.product;
+  $('show-void').checked=filters.voids;root.classList.toggle('mobile-matrix',filters.matrix);renderRecords();
+ }
+}
 run(async()=>{boot=await rpc('bootstrap');if(!boot.locations.length)throw Error('No warehouse assigned. Ask your administrator.');$('warehouse').innerHTML=boot.locations.map(l=>'<option value="'+esc(l.code)+'">'+esc(l.name)+'</option>').join('');$('warehouse').parentElement.hidden=boot.locations.length===1;$('date').value=boot.today;$('date').max=boot.today;$('context').hidden=false;await loadDay();previousLocation=locationCode();previousDate=date();render()});
 })();
