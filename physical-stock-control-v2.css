@@ -42,3 +42,6 @@
 @media(max-width:350px){.mobile-records .transaction-product{font-size:10.5px}}
 
 .history-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.history-actions .delete-report{color:#a92727;border-color:#e6bcbc}.history-actions .delete-report:hover{border-color:#a92727}
+
+/* Recycle Bin */
+.history-actions{margin-top:8px}.history-actions button:disabled{cursor:not-allowed;opacity:.5}.history-actions+small{display:block;margin-top:6px}.record>.history-actions{justify-content:flex-start}
