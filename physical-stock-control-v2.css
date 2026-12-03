@@ -40,3 +40,5 @@
 .transaction-product-row{gap:2px 3px}.transaction-product{gap:1px;flex:0 1 auto}.transaction-product b{flex:none;white-space:nowrap}
 @media(max-width:650px){.preview-date-controls{gap:5px;margin:7px 0}.preview-date-controls label{font-size:11px}.preview-date-row input{padding:6px 5px;font-size:16px}.preview-date-row button{padding:4px 9px;min-height:42px}.preview-date-controls>#preview-latest{padding:5px 8px;min-height:42px}.mobile-records .record{padding:7px}.mobile-records .transaction-product-row{gap:2px 3px}.mobile-records .transaction-product{font-size:11px;line-height:1.35;gap:1px}}
 @media(max-width:350px){.mobile-records .transaction-product{font-size:10.5px}}
+
+.history-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.history-actions .delete-report{color:#a92727;border-color:#e6bcbc}.history-actions .delete-report:hover{border-color:#a92727}
