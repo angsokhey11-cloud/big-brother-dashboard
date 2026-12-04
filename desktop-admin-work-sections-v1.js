@@ -4,7 +4,7 @@
 const definitions=[
  {id:"payments",title:"Payment Approvals",ids:["navAdminPendingReceivable","navAdminPendingDeposit","navAdminPendingDepositStage","navAdminDepositHistory"]},
  {id:"staff",title:"Staff & Management",ids:["navAdminStaffRequest","navAdminRequest","navAdminManagementControl","navAdminSystemActivity"]},
- {id:"system",title:"System & Communication",ids:["navAdminNotificationCenter","navAdminTelegramManager","navAdminUserPermissions"]},
+ {id:"system",title:"System & Communication",ids:["navAdminNotificationCenter","navAdminTelegramManager","navAdminUserPermissions","navAdminSerey"]},
  {id:"bank",title:"Bank Management",ids:["navAdminBankRegister","navAdminBankHistory","navAdminBankReview"]}
 ];
 function install(){

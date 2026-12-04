@@ -18,7 +18,7 @@ const KNOWN_ROUTES=new Set([
   'staff-relation',
   'monthly-sales-report','income-statement-report','purchase-order-report',
   'admin-pending-receivable','admin-pending-daily-cash','admin-pending-deposit','admin-deposit-history',
-  'admin-staff-request','admin-request','admin-user-permissions','management-control-center','system-activity','notification-center'
+  'admin-staff-request','admin-request','admin-serey','admin-user-permissions','management-control-center','system-activity','notification-center'
 ]);
 
 const REQUIRED_ACTION={
@@ -46,6 +46,7 @@ function grantFor(moduleKey){
 }
 function canRoute(route){
   route=String(route||'').trim();
+  if(route==='admin-serey')return profile()?.user?.isAdmin===true;
   if(!KNOWN_ROUTES.has(route))return true;
   const g=grantFor('route.'+route);
   if(!g)return false;
