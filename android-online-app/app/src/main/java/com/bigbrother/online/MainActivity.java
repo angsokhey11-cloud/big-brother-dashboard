@@ -47,7 +47,7 @@ import android.widget.TextView;
  */
 public final class MainActivity extends Activity {
     private static final String HOME =
-      "https://angsokhey11-cloud.github.io/big-brother-dashboard/mobile.html?source=android-online";
+      "https://angsokhey11-cloud.github.io/big-brother-dashboard/mobile.html?source=android-online&v=20261209-receive-invoice-date1";
     private static final String TRUSTED_HOST = "angsokhey11-cloud.github.io";
     private static final int FILE_CHOOSE_REQUEST = 4127;
     private static final int REQUEST_ANDROID_NOTIFICATIONS = 4128;
