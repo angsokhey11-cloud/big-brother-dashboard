@@ -75,6 +75,14 @@ jobs:
           cp android-bundled-source-prep/build/bundle-report.json "$RUNNER_TEMP/bb-bundled-artifacts/"
           cd "$RUNNER_TEMP/bb-bundled-artifacts"
           sha256sum BIG-BROTHER-Online-Bundled-DEV.apk > BIG-BROTHER-Online-Bundled-DEV.apk.sha256
+      - name: Compare test APK with audited v3.0.29 without installation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30029.apk --dir "$RUNNER_TEMP"
+          echo "b1ae73e7c85ccd36817a9549a65c33c4d8b5c7ccdbc9697e376a64ad8940bf56  $RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30029.apk" | sha256sum -c
+          python3 android-bundled-source-prep/tools/audit_ar_test_apk.py "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30029.apk" android-bundled-source-prep/build/android/app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: BIG-BROTHER-Online-Bundled-DEV

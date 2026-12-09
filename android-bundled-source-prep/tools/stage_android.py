@@ -148,6 +148,39 @@ document.open();document.write(html);document.close();""")
     hist_loader.write_text(hs,encoding="utf-8")
     print("Nine original offline UI routes retained; native History exports preserved")
 
+    # Align both installed All Receivable entry routes (the main-menu
+    # override is authoritative for menu taps). Version the entire loader
+    # chain and static cache keys; do not clear business data or credentials.
+    dash = assets / "big-brother-dashboard"
+    ar = assets / "big-brother-ar"
+    ar_revision = "20261209-receive-invoice-date2"
+    for filename, previous in (
+        ("mobile.js", "20261107-ar-mobile-customer-totals-v2"),
+        ("mobile-main-menu-stockcontrol-v5.js", "20261030-pwa-share-ready1"),
+    ):
+        route = dash / filename
+        old = "all-receivable-mobile.html?embed=1&v=" + previous
+        route.write_text(replace_once(route.read_text(encoding="utf-8"), old,
+            "all-receivable-mobile.html?embed=1&v=" + ar_revision), encoding="utf-8")
+    for filename, before, after in (
+        ("all-receivable-mobile.html", "your-receivable-mobile.html?v=20261119-single-payment-scroll1", "your-receivable-mobile.html?v=" + ar_revision),
+        ("all-receivable-mobile.html", "all-receivable-engine-mobile.html?embed=1&view=all&mobileSkin=1&v=20261209-receive-invoice-date1", "all-receivable-engine-mobile.html?embed=1&view=all&mobileSkin=1&v=" + ar_revision),
+        ("all-receivable-engine-mobile.html", "legacy-google-v3.html?v=20261209-receive-invoice-date1", "legacy-google-v3.html?v=" + ar_revision),
+        ("sw.js", "bb-ar-real-ui-v27", "bb-ar-real-ui-v28"),
+        ("sw.js", "const CURRENT_SUMMARY_VERSION='20261209-receive-invoice-date1'", "const CURRENT_SUMMARY_VERSION='" + ar_revision + "'"),
+    ):
+        file = ar / filename
+        file.write_text(replace_once(file.read_text(encoding="utf-8"), before, after), encoding="utf-8")
+    for filename in ("mobile.html", "sw.js"):
+        file = dash / filename
+        source = file.read_text(encoding="utf-8")
+        for script in ("mobile.js", "mobile-main-menu-stockcontrol-v5.js"):
+            old = script + "?v=20261128-shared-daily-v1-psc211"
+            assert source.count(old) == (1 if filename == "mobile.html" else 2), old
+            source = source.replace(old, script + "?v=" + ar_revision)
+        file.write_text(source, encoding="utf-8")
+    print("Both installed All Receivable routes and static cache keys aligned")
+
     # The update entry lives in the existing Mobile Settings, not a header.
     mobile=assets/"big-brother-dashboard/mobile.html"
     source=mobile.read_text(encoding="utf-8")
