@@ -357,6 +357,13 @@ document.open();document.write(html);document.close();""")
     p=app/"src/main/AndroidManifest.xml"
     s=replace_once(p.read_text(encoding="utf-8"),'android:label="BIG BROTHER Online"','android:label="BIG BROTHER Mobile"')
     s=replace_once(s,'    <uses-permission android:name="android.permission.INTERNET"/>','    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>')
+    # Least privilege: neither of these reserved permissions has a native
+    # consumer. Keep the original wrapper unchanged; scope to bundled Mobile.
+    for unused in ("READ_CONTACTS", "BLUETOOTH_CONNECT"):
+        s=replace_once(s, '    <uses-permission android:name="android.permission.'+unused+'"/>\n', "")
+    s=replace_once(s, '    <!-- Reserved for future company address-book/paired-device features;\n         never requested automatically or used by Real Invoice. -->\n', "")
+    assert "android.permission.READ_CONTACTS" not in s
+    assert "android.permission.BLUETOOTH_CONNECT" not in s
     p.write_text(s,encoding="utf-8")
     icon=app/"src/main/res/drawable-nodpi/launcher.png"
     icon.parent.mkdir(parents=True,exist_ok=True)

@@ -202,11 +202,22 @@ final class BundledUpdate {
         }
         busy=true;show("Verifying update…","Verifying");final File file=ready;final Offer selected=offer;
         worker.execute(()->{
-            boolean verified=false;try{verify(file,selected.version);verified=hashFile(file,selected);}catch(Exception ignored){}
+            boolean verified=false;
+            try{
+                // A downloaded APK may have been withdrawn after download.
+                // Fail closed when the current catalog cannot confirm it.
+                Offer current=checkCatalog();
+                if(current!=null&&current.version==selected.version&&current.size==selected.size
+                    &&current.name.equals(selected.name)&&current.url.equals(selected.url)
+                    &&current.digest.equalsIgnoreCase(selected.digest)){
+                    verify(file,selected.version);
+                    verified=hashFile(file,selected);
+                }
+            }catch(Exception ignored){}
             final boolean ok=verified;
             a.runOnUiThread(()->{
                 busy=false;if(dead||a.isDestroyed()||a.isFinishing())return;show("Update verified · ready to install","Install");
-                if(!ok){file.delete();ready=null;show("Update verification failed","Retry");return;}
+                if(!ok){file.delete();ready=null;offer=null;promptedVersion=0;show("Update no longer confirmed · check again online","Check");return;}
                 try{
                     Uri uri=FileProvider.getUriForFile(a,a.getPackageName()+".camera.fileprovider",file);
                     Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(uri,"application/vnd.android.package-archive");
