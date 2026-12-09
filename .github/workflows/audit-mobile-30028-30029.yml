@@ -1,0 +1,59 @@
+name: Read-only APK binary audit 30028 and 30029
+on:
+  push:
+    branches: [audit/mobile-30028-30029]
+    paths: ['.github/workflows/audit-mobile-30028-30029.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download existing published release binaries and verify hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: angsokhey11-cloud/big-brother-dashboard
+        run: |
+          set -euo pipefail
+          for v in 30028 30029; do
+            gh release download bundled-online-dev --pattern "BIG-BROTHER-Online-Bundled-DEV-$v.apk" --dir .
+            mv "BIG-BROTHER-Online-Bundled-DEV-$v.apk" "$v.apk"
+          done
+          echo '42962f34ad8c2479f228a5ace6578d913c0ea67543eecdf8aed98483ea7de5a4  30028.apk' | sha256sum -c
+          echo 'b1ae73e7c85ccd36817a9549a65c33c4d8b5c7ccdbc9697e376a64ad8940bf56  30029.apk' | sha256sum -c
+      - name: Inspect APK signature, package and permissions without installation
+        run: |
+          set -euo pipefail
+          BT="$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
+          for v in 30028 30029; do
+            "$BT/apksigner" verify --verbose --print-certs "$v.apk" | tee "$v.signing.txt"
+            "$BT/aapt" dump badging "$v.apk" > "$v.badging.txt"
+            "$BT/aapt" dump permissions "$v.apk" > "$v.permissions.txt"
+            "$BT/aapt" dump xmltree "$v.apk" AndroidManifest.xml > "$v.manifest.txt"
+          done
+          diff -u <(grep 'certificate SHA-256 digest:' 30028.signing.txt) <(grep 'certificate SHA-256 digest:' 30029.signing.txt)
+          diff -u 30028.permissions.txt 30029.permissions.txt || true
+          diff -u 30028.manifest.txt 30029.manifest.txt || true
+      - name: Compare all uncompressed APK entries
+        run: |
+          python3 - <<'PY'
+          import zipfile, hashlib, collections, json
+          def entries(name):
+              with zipfile.ZipFile(name) as z:
+                  infos=z.infolist()
+                  counts=collections.Counter(x.filename for x in infos)
+                  assert all(n==1 for n in counts.values()), 'duplicate APK entries'
+                  assert sum(x.file_size for x in infos)<500*1024*1024
+                  return {i.filename:(i.file_size,hashlib.sha256(z.read(i)).hexdigest()) for i in infos}
+          a,b=entries('30028.apk'),entries('30029.apk')
+          changes=[]
+          for p in sorted(a.keys()|b.keys()):
+              if a.get(p)!=b.get(p):
+                  changes.append(dict(path=p,before=a.get(p),after=b.get(p)))
+          print('Entry counts:',len(a),len(b))
+          print('Changed entries:',len(changes))
+          print(json.dumps(changes,indent=2))
+          print('Changed DEX/native entries:',[x['path'] for x in changes if x['path'].endswith(('.dex','.so'))])
+          print('Unchanged DEX/native entries:',[p for p in a if p.endswith(('.dex','.so')) and a[p]==b.get(p)])
+          PY
