@@ -1,7 +1,7 @@
 name: Build BIG BROTHER Bundled Online DEV
 on:
   push:
-    branches: [mobile-v2-development]
+    branches: [mobile-v2-development, security/mobile-permission-review]
     paths:
       - 'android-bundled-source-prep/**'
       - '.github/workflows/build-bundled-online-dev.yml'
@@ -15,7 +15,7 @@ permissions:
   contents: read
 jobs:
   bundled-online:
-    if: github.ref == 'refs/heads/mobile-v2-development'
+    if: github.ref == 'refs/heads/mobile-v2-development' || github.ref == 'refs/heads/security/mobile-permission-review'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -32,6 +32,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Test updater authorization and fail-closed behavior
+        if: github.ref == 'refs/heads/security/mobile-permission-review'
+        run: python3 android-bundled-source-prep/tools/test_update_authorization.py
       - uses: android-actions/setup-android@v4
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
@@ -76,6 +79,7 @@ jobs:
           cd "$RUNNER_TEMP/bb-bundled-artifacts"
           sha256sum BIG-BROTHER-Online-Bundled-DEV.apk > BIG-BROTHER-Online-Bundled-DEV.apk.sha256
       - name: Compare test APK with audited v3.0.29 without installation
+        if: github.ref != 'refs/heads/security/mobile-permission-review'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -83,6 +87,16 @@ jobs:
           gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30029.apk --dir "$RUNNER_TEMP"
           echo "b1ae73e7c85ccd36817a9549a65c33c4d8b5c7ccdbc9697e376a64ad8940bf56  $RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30029.apk" | sha256sum -c
           python3 android-bundled-source-prep/tools/audit_ar_test_apk.py "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30029.apk" android-bundled-source-prep/build/android/app/build/outputs/apk/release/app-release.apk
+      - name: Audit reviewed security changes in APK and permissions
+        if: github.ref == 'refs/heads/security/mobile-permission-review'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30029.apk --dir "$RUNNER_TEMP"
+          echo "b1ae73e7c85ccd36817a9549a65c33c4d8b5c7ccdbc9697e376a64ad8940bf56  $RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30029.apk" | sha256sum -c
+          apk=android-bundled-source-prep/build/android/app/build/outputs/apk/release/app-release.apk
+          python3 android-bundled-source-prep/tools/audit_security_test_apk.py "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30029.apk" "$apk" "$ANDROID_HOME/build-tools/35.0.0"
       - uses: actions/upload-artifact@v4
         with:
           name: BIG-BROTHER-Online-Bundled-DEV

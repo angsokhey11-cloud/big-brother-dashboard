@@ -193,6 +193,11 @@ final class BundledUpdate {
             });
         });
     }
+    static boolean sameOffer(Offer current,Offer selected){
+        return current!=null&&selected!=null&&current.version==selected.version&&current.size==selected.size
+            &&current.name.equals(selected.name)&&current.url.equals(selected.url)
+            &&current.digest.equalsIgnoreCase(selected.digest);
+    }
     private void install(){
         if(ready==null||offer==null||busy)return;
         if(!a.getPackageManager().canRequestPackageInstalls()){
@@ -207,9 +212,7 @@ final class BundledUpdate {
                 // A downloaded APK may have been withdrawn after download.
                 // Fail closed when the current catalog cannot confirm it.
                 Offer current=checkCatalog();
-                if(current!=null&&current.version==selected.version&&current.size==selected.size
-                    &&current.name.equals(selected.name)&&current.url.equals(selected.url)
-                    &&current.digest.equalsIgnoreCase(selected.digest)){
+                if(sameOffer(current,selected)){
                     verify(file,selected.version);
                     verified=hashFile(file,selected);
                 }
