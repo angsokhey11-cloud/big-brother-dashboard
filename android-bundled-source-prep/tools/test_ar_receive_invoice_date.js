@@ -25,8 +25,9 @@ for(const name of ['mobile.js','mobile-main-menu-stockcontrol-v5.js']){
  const source=dRead(name);
  const line=source.split('\n').find(l=>l.includes("'ar-all':")&&l.includes('all-receivable-mobile.html'));
  assert(line&&line.includes('https://app.bigbrother.test/big-brother-ar/all-receivable-mobile.html?embed=1&v='+routeRevision),name);
- assert(dRead('mobile.html').includes(name+'?v='+routeRevision),name+' shell');
- assert(dRead('sw.js').split(name+'?v='+routeRevision).length===3,name+' cache');
+ const scriptRevision=name==='mobile.js'?'20261210-auth-refresh2':routeRevision;
+ assert(dRead('mobile.html').includes(name+'?v='+scriptRevision),name+' shell');
+ assert(dRead('sw.js').split(name+'?v='+scriptRevision).length===3,name+' cache');
 }
 assert(read('all-receivable-mobile.html').includes('your-receivable-mobile.html?v='+routeRevision));
 assert(read('sw.js').includes("const CURRENT_SUMMARY_VERSION='"+routeRevision+"'"));

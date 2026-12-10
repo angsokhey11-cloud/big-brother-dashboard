@@ -26,6 +26,8 @@ jobs:
         run: python3 android-bundled-source-prep/tools/stage_android.py
       - name: Verify bundled Receive Payment invoice date
         run: node android-bundled-source-prep/tools/test_ar_receive_invoice_date.js
+      - name: Verify bundled shared authentication refresh
+        run: node android-bundled-source-prep/tools/test_auth_refresh_hotfix.js
       - name: Verify bundled stock allocation prefill date regression
         run: node android-bundled-source-prep/tools/test_stock_allocation_prefill.js
       - uses: actions/setup-java@v4
@@ -116,7 +118,7 @@ jobs:
 
   publish-development-update:
     needs: bundled-online
-    if: github.ref == 'refs/heads/mobile-v2-development' && ((github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-bundled-dev]')))
+    if: (github.ref == 'refs/heads/mobile-v2-development' && ((github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-bundled-dev]')))) || (github.ref == 'refs/heads/security/mobile-permission-review' && github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-auth-hotfix-reviewed]'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -136,6 +138,11 @@ jobs:
           set -euo pipefail
           cd release-files
           sha256sum -c BIG-BROTHER-Online-Bundled-DEV.apk.sha256
+          if [[ "$GITHUB_REF" == "refs/heads/security/mobile-permission-review" ]]; then
+            # User approved the auth-only release. Do not supersede an unreviewed baseline.
+            gh release view bundled-online-dev --json assets > baseline-assets.json
+            python3 -c 'import json,re; a=json.load(open("baseline-assets.json"))["assets"]; versions=[int(m.group(1)) for x in a if (m:=re.fullmatch(r"BIG-BROTHER-Online-Bundled-DEV-(\d+)\.apk",x["name"]))]; assert max(versions)==30032'
+          fi
           version=$((30000 + GITHUB_RUN_NUMBER))
           file="BIG-BROTHER-Online-Bundled-DEV-$version.apk"
           mv BIG-BROTHER-Online-Bundled-DEV.apk "$file"
