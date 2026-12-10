@@ -17,6 +17,8 @@ expected |= {"assets/big-brother-dashboard/mobile-user-overview.js",
              "assets/big-brother-invoice-generator/supabase-adapter.js",
              "assets/big-brother-invoice-generator/mobile.html",
              "assets/big-brother-invoice-generator/index.html"}
+expected |= {"assets/big-brother-invoice-generator/desktop-invoice-range-v1.js",
+             "assets/big-brother-invoice-generator/telegram-invoice-share-v1.js"}
 print("Reviewed changed entries:",sorted(changed))
 # AGP compileReleaseArtProfile regenerates the ART baseline profile when
 # compiled Java changes. It is not executable code. Permit this specific

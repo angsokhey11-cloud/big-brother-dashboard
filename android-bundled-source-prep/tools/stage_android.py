@@ -182,6 +182,14 @@ document.open();document.write(html);document.close();""")
     print("Both installed All Receivable routes and static cache keys aligned")
     from auth_refresh_hotfix import apply as apply_auth_refresh_hotfix
     apply_auth_refresh_hotfix(assets)
+    # Refresh the installed Invoice Generator route, preserving the AR routing patch.
+    for filename, old in (("mobile.js", "20261106-complete-focus-location-fix2"),
+                          ("mobile-main-menu-stockcontrol-v5.js", "20261001-scanfix2")):
+        route = dash / filename
+        source = route.read_text(encoding="utf-8")
+        route.write_text(replace_once(source, "mobile.html?embed=1&v=" + old,
+            "mobile.html?embed=1&v=20261210-invoice-location-v2"), encoding="utf-8")
+
     # Match the dashboard and overview scripts' installed cache revisions.
     for filename in ("mobile.html", "sw.js"):
         file = dash / filename
