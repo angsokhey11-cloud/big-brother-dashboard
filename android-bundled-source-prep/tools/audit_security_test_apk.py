@@ -12,6 +12,11 @@ a,b=map(entries,(old,new))
 assert a.keys()==b.keys(),"APK entries added or removed"
 changed={n for n in a if a[n]!=b[n]}
 expected={"AndroidManifest.xml","classes.dex"}|{"assets/big-brother-dashboard/"+n for n in ("mobile.js","mobile-main-menu-stockcontrol-v5.js","mobile.html","sw.js")}|{"assets/big-brother-ar/"+n for n in ("all-receivable-mobile.html","all-receivable-engine-mobile.html","sw.js")}
+# Auth-only web changes ported from the PWA, on top of the earlier reviewed baseline.
+expected |= {"assets/big-brother-dashboard/mobile-user-overview.js",
+             "assets/big-brother-invoice-generator/supabase-adapter.js",
+             "assets/big-brother-invoice-generator/mobile.html",
+             "assets/big-brother-invoice-generator/index.html"}
 print("Reviewed changed entries:",sorted(changed))
 # AGP compileReleaseArtProfile regenerates the ART baseline profile when
 # compiled Java changes. It is not executable code. Permit this specific

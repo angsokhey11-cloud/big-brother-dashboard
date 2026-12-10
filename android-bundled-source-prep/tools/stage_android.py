@@ -180,6 +180,16 @@ document.open();document.write(html);document.close();""")
             source = source.replace(old, script + "?v=" + ar_revision)
         file.write_text(source, encoding="utf-8")
     print("Both installed All Receivable routes and static cache keys aligned")
+    from auth_refresh_hotfix import apply as apply_auth_refresh_hotfix
+    apply_auth_refresh_hotfix(assets)
+    # Match the dashboard and overview scripts' installed cache revisions.
+    for filename in ("mobile.html", "sw.js"):
+        file = dash / filename
+        source = file.read_text(encoding="utf-8")
+        source = source.replace("mobile.js?v=" + ar_revision, "mobile.js?v=20261210-auth-refresh2")
+        source = re.sub(r"mobile-user-overview\.js\?v=[a-zA-Z0-9-]+", "mobile-user-overview.js?v=20261210-auth-refresh2", source)
+        file.write_text(source, encoding="utf-8")
+
 
     # The update entry lives in the existing Mobile Settings, not a header.
     mobile=assets/"big-brother-dashboard/mobile.html"

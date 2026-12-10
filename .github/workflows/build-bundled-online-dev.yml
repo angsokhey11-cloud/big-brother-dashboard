@@ -97,6 +97,14 @@ jobs:
           echo "b1ae73e7c85ccd36817a9549a65c33c4d8b5c7ccdbc9697e376a64ad8940bf56  $RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30029.apk" | sha256sum -c
           apk=android-bundled-source-prep/build/android/app/build/outputs/apk/release/app-release.apk
           python3 android-bundled-source-prep/tools/audit_security_test_apk.py "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30029.apk" "$apk" "$ANDROID_HOME/build-tools/35.0.0"
+      - name: Verify auth-only APK delta against published v3.0.32
+        if: github.ref == 'refs/heads/security/mobile-permission-review'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30032.apk --dir "$RUNNER_TEMP"
+          python3 android-bundled-source-prep/tools/audit_auth_hotfix_apk.py "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30032.apk" android-bundled-source-prep/build/android/app/build/outputs/apk/release/app-release.apk "$ANDROID_HOME/build-tools/35.0.0"
       - uses: actions/upload-artifact@v4
         with:
           name: BIG-BROTHER-Online-Bundled-DEV
