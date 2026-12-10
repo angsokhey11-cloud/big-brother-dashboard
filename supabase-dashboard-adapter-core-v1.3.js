@@ -317,7 +317,9 @@
     });
     [...document.querySelectorAll('.nav-group')].reverse().forEach(group=>{
       const launch=[...group.querySelectorAll('[onclick*="loadWorkspace"]')];
-      if(launch.length&&!launch.some(el=>!el.classList.contains('bb-auth-hidden')))group.classList.add('bb-auth-hidden');
+      const trackerAllowed=group.id==='salesSupportNavGroup'&&window.BBBatchSellingTracker?.canView?.()===true;
+      if(trackerAllowed)group.classList.remove('bb-auth-hidden');
+      else if(launch.length&&!launch.some(el=>!el.classList.contains('bb-auth-hidden')))group.classList.add('bb-auth-hidden');
     });
   }
 

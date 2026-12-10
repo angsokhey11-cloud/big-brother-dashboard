@@ -49,6 +49,12 @@ function ensureMenu(){
   const allowed=canView();
   btn.hidden=!allowed;
   btn.style.display=allowed?'':'none';
+  // The legacy group guards inspect inline launchers only. This independently
+  // authorized dynamic button must also count when its siblings are denied.
+  if(allowed){
+    const group=document.getElementById('salesSupportNavGroup');
+    group?.classList.remove('bb-auth-hidden','bb-subperm-group-hidden');
+  }
   return true;
 }
 function markActive(){
