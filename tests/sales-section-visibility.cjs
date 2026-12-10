@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const src=fs.readFileSync('desktop-sales-support-sections-v2.js','utf8');
+new vm.Script(src);
+const nodes={};
+function button(id,hidden=false){return nodes[id]={id,hidden,disabled:false,style:{},classes:new Set(),getAttribute(){return null},classList:{contains(x){return nodes[id].classes.has(x)}}}}
+const sections={customer:{hidden:false},stock:{hidden:false},records:{hidden:false}};
+const ids={customer:['navSalesSupportCalculator','navSalesSupportYourCustomer','navSalesSupportAddCustomer','navSalesSupportCustomerMap'],stock:['navSalesSupportYourStock','navSalesSupportBatchSellingTracker'],records:['navSalesSupportYourCollection','navSalesSupportYourInvoices','navSalesSupportYourReceivable']};
+for(const [k,v] of Object.entries(sections))v.contains=b=>ids[k].includes(b.id);
+for(const id of Object.values(ids).flat())button(id,true);
+const root={querySelector(q){return sections[q.match(/data-sales-section="([^"]+)"/)[1]]}};
+const ctx={document:{getElementById:id=>nodes[id]},root};
+vm.createContext(ctx);
+vm.runInContext(src.slice(src.indexOf('const groups='),src.indexOf('function expandSection(')),ctx);
+const tracker=nodes.navSalesSupportBatchSellingTracker;tracker.hidden=false;
+ctx.syncSectionVisibility(root);
+assert.equal(sections.customer.hidden,true);assert.equal(sections.stock.hidden,false);assert.equal(sections.records.hidden,true);
+const cust=nodes.navSalesSupportYourCustomer;cust.hidden=false;cust.classes.add('bb-auth-hidden');ctx.syncSectionVisibility(root);assert.equal(sections.customer.hidden,true);
+cust.classes.clear();ctx.syncSectionVisibility(root);assert.equal(sections.customer.hidden,false);
+tracker.style.display='none';ctx.syncSectionVisibility(root);assert.equal(sections.stock.hidden,true);
+tracker.style.display='';tracker.disabled=true;ctx.syncSectionVisibility(root);assert.equal(sections.stock.hidden,true);
+tracker.disabled=false;ctx.syncSectionVisibility(root);assert.equal(sections.stock.hidden,false);
+assert(src.includes('attributeFilter:["class","style","hidden","disabled","aria-disabled"]'));
+assert(src.includes('.bb-sales-section[hidden]{display:none!important}'));
+console.log('PASS tracker-only section, hidden unauthorized functions, dynamic grants and disabled functions');

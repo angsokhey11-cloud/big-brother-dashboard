@@ -31,6 +31,28 @@ for(const group of groups){
   }
 }
 
+// Check each actual function, not its collapsed ancestors. Permission
+// guards remain the sole authority; this layer only removes empty headings.
+function availableButton(button){
+  return !!button&&!button.hidden&&!button.disabled&&
+    button.getAttribute("aria-disabled")!=="true"&&
+    button.style.display!=="none"&&
+    !button.classList.contains("bb-auth-hidden")&&
+    !button.classList.contains("bb-subperm-hidden")&&
+    !button.classList.contains("frozen-module");
+}
+function syncSectionVisibility(root){
+  for(const group of groups){
+    const section=root.querySelector(':scope > .bb-sales-section[data-sales-section="'+group.id+'"]');
+    if(!section)continue;
+    const available=group.buttons.some(([id])=>{
+      const button=document.getElementById(id);
+      return button&&section.contains(button)&&availableButton(button);
+    });
+    if(section.hidden===available)section.hidden=!available;
+  }
+}
+
 function expandSection(section,expanded){
   if(!section)return;
   const toggle=section.querySelector(":scope > .bb-sales-section-toggle");
@@ -57,7 +79,9 @@ function revealRoute(route){
   if(!groupId)return;
   const root=document.getElementById("salesSupportSubmenu");
   const section=root?.querySelector(':scope > .bb-sales-section[data-sales-section="'+groupId+'"]');
-  if(!section)return;
+  if(!section||!availableButton(document.getElementById(routeToButton.get(route))))return;
+  syncSectionVisibility(root);
+  if(section.hidden)return;
   openMainMenu();
   expandSection(section,true);
 
@@ -89,6 +113,7 @@ function install(){
   style.textContent=`
   #salesSupportSubmenu > .bb-sales-section{min-width:0;width:100%;margin:5px 0 0;border-top:1px solid rgba(177,205,235,.26);padding-top:5px}
   #salesSupportSubmenu > .bb-sales-section:first-of-type{margin-top:2px}
+  #salesSupportSubmenu > .bb-sales-section[hidden]{display:none!important}
   #salesSupportSubmenu > .bb-sales-section > .bb-sales-section-toggle{display:flex!important;align-items:center;justify-content:space-between;width:100%;min-height:36px;padding:10px 8px!important;border:0;border-radius:7px;background:transparent;color:#b9d9f6;text-transform:uppercase;font-size:10px;font-weight:800;letter-spacing:.035em;line-height:1.4;cursor:pointer;text-align:left;gap:5px}
   #salesSupportSubmenu > .bb-sales-section > .bb-sales-section-toggle:hover,
   #salesSupportSubmenu > .bb-sales-section > .bb-sales-section-toggle:focus-visible{background:rgba(255,255,255,.09);color:#fff}
@@ -105,6 +130,7 @@ function install(){
     const section=document.createElement("div");
     section.className="bb-sales-section";
     section.dataset.salesSection=group.id;
+    section.hidden=true;
     const toggle=document.createElement("button");
     toggle.type="button";
     toggle.className="bb-sales-section-toggle";
@@ -139,16 +165,22 @@ function install(){
     }
   }
   moveOriginalButtons();
+  syncSectionVisibility(root);
   root.dataset.bbSalesSectionsV2="1";
 
-  // Keep late-inserted Sales Support buttons in their approved group. Watch
-  // only direct children, not the entire Dashboard or nested DOM.
+  // Watch only this submenu, including permission updates on its original
+  // function buttons. Ignore our own heading and collapse mutations.
   const observer=new MutationObserver(mutations=>{
-    if(!mutations.some(m=>[...m.addedNodes].some(node=>
-      node.nodeType===1&&buttonToGroup.has(node.id))))return;
+    const changed=mutations.some(m=>
+      (m.type==="attributes"&&buttonToGroup.has(m.target.id))||
+      (m.type==="childList"&&[...m.addedNodes,...m.removedNodes].some(node=>
+        node.nodeType===1&&buttonToGroup.has(node.id))));
+    if(!changed)return;
     moveOriginalButtons();
+    syncSectionVisibility(root);
   });
-  observer.observe(root,{childList:true});
+  observer.observe(root,{childList:true,subtree:true,attributes:true,
+    attributeFilter:["class","style","hidden","disabled","aria-disabled"]});
 
   // Built-in Calculator and Your Customer call setShellActive; independent
   // module buttons use their own open() methods. Cover both navigation paths.
@@ -156,7 +188,8 @@ function install(){
   if(typeof oldSetShellActive==="function"&&!oldSetShellActive.__bbSalesSectionsV2){
     const wrapped=function(moduleName){
       const result=oldSetShellActive.apply(this,arguments);
-      if(routeToGroup.has(moduleName)){
+      if(routeToGroup.has(moduleName)&&availableButton(document.getElementById(routeToButton.get(moduleName)))){
+        syncSectionVisibility(root);
         openMainMenu();
         const section=document.querySelector('#salesSupportSubmenu > .bb-sales-section[data-sales-section="'+routeToGroup.get(moduleName)+'"]');
         expandSection(section,true);

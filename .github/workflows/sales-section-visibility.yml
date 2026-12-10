@@ -1,0 +1,13 @@
+name: Sales Support section visibility regression
+on:
+  push:
+    branches: [main]
+    paths: ['desktop-sales-support-sections-v2.js','tests/sales-section-visibility.cjs','.github/workflows/sales-section-visibility.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tests/sales-section-visibility.cjs
