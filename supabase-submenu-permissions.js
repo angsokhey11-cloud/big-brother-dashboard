@@ -94,7 +94,8 @@ function applyVisibility(){
       .filter(el=>KNOWN_ROUTES.has(routeFromElement(el)));
     if(!children.length)return;
     const anyVisible=children.some(el=>!el.classList.contains('bb-subperm-hidden')&&!el.classList.contains('bb-auth-hidden')&&!el.hidden);
-    group.classList.toggle('bb-subperm-group-hidden',!anyVisible);
+    const trackerAllowed=group.id==='salesSupportNavGroup'&&window.BBBatchSellingTracker?.canView?.()===true;
+    group.classList.toggle('bb-subperm-group-hidden',!anyVisible&&!trackerAllowed);
   });
 }
 function installStyle(){

@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const read=p=>fs.readFileSync(p,'utf8');
+function cls(initial=[]){const s=new Set(initial);return {add:(...a)=>a.forEach(x=>s.add(x)),remove:(...a)=>a.forEach(x=>s.delete(x)),contains:x=>s.has(x),toggle:(x,v)=>v?s.add(x):s.delete(x)}}
+const group={id:'salesSupportNavGroup',classList:cls(['bb-auth-hidden','bb-subperm-group-hidden']),querySelectorAll:()=>[denied]};
+const denied={classList:cls(['bb-auth-hidden','bb-subperm-hidden']),hidden:false,closest:()=>null};
+const btn={hidden:true,style:{}};
+const submenu={};
+let profile={user:{role:'viewer'},modules:[{moduleKey:'route.sales-support-batch-selling-tracker',canView:true}]};
+const document={readyState:'loading',addEventListener(){},getElementById:id=>({salesSupportSubmenu:submenu,navSalesSupportBatchSellingTracker:btn,salesSupportNavGroup:group}[id]),querySelectorAll:selector=>selector.includes('.nav-group')?[group]:selector.includes('.nested-nav-group')?[]:[denied]};
+const ctx={document,window:{BBDashboardAdapter:{getProfile:()=>profile},addEventListener(){}},setTimeout(){},console,URL,URLSearchParams};
+vm.createContext(ctx);
+const tracker=read('supabase-sales-support-batch-selling-tracker.js');
+new vm.Script(tracker);
+vm.runInContext(tracker,ctx);
+assert.equal(ctx.window.BBBatchSellingTracker.canView(),true);
+ctx.window.BBBatchSellingTracker.ensureMenu();assert.equal(btn.hidden,false);
+assert.equal(group.classList.contains('bb-auth-hidden'),false);assert.equal(group.classList.contains('bb-subperm-group-hidden'),false);
+const core=read('supabase-dashboard-adapter-core-v1.3.js');
+const sub=read('supabase-submenu-permissions.js');
+const extract=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
+vm.runInContext('const extractRoute=()=> "sales-support-calculator"; const canRoute=()=>false; const profile=()=>true; const KNOWN_ROUTES=new Set(["sales-support-calculator"]); const routeFromElement=extractRoute;'+extract(core,'  function applyRouteVisibility(){','  function updateUserUI(){')+extract(sub,'function applyVisibility(){','function installStyle(){'),ctx);
+ctx.applyRouteVisibility();ctx.applyVisibility();
+assert.equal(group.classList.contains('bb-auth-hidden'),false);assert.equal(group.classList.contains('bb-subperm-group-hidden'),false);
+assert.equal(denied.classList.contains('bb-auth-hidden'),true);assert.equal(denied.classList.contains('bb-subperm-hidden'),true);
+profile={user:{role:'viewer'},modules:[]};
+ctx.window.BBBatchSellingTracker.ensureMenu();ctx.applyRouteVisibility();ctx.applyVisibility();
+assert.equal(btn.hidden,true);assert.equal(group.classList.contains('bb-auth-hidden'),true);assert.equal(group.classList.contains('bb-subperm-group-hidden'),true);
+console.log('PASS tracker-only grant keeps parent visible; denied siblings and unassigned viewers remain hidden');
