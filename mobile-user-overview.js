@@ -36,16 +36,10 @@ async function parse(response){
   if(!response.ok)throw new Error(data.message||data.error_description||data.error||('Request failed ('+response.status+')'));
   return data;
 }
-async function refreshSession(){
-  const current=readSession();
-  if(!current?.refresh_token)throw new Error('Please sign in to BIG BROTHER.');
-  const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{
-    method:'POST',
-    headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},
-    body:JSON.stringify({refresh_token:current.refresh_token}),
-    cache:'no-store'
-  });
-  const next=await parse(r);saveSession(next);return next;
+async function refreshSession(rejectedToken){
+  // Use the dashboard's shared in-flight refresh and cross-view lock.
+  if(typeof window.BBMobileRefreshSession!=='function')throw new Error('Reopen BIG BROTHER to refresh the sign-in session.');
+  return window.BBMobileRefreshSession(rejectedToken);
 }
 async function rpc(fn,args={}){
   let session=readSession();
@@ -60,7 +54,7 @@ async function rpc(fn,args={}){
     cache:'no-store'
   });
   let r=await request(session.access_token);
-  if(r.status===401){session=await refreshSession();r=await request(session.access_token)}
+  if(r.status===401){session=await refreshSession(session.access_token);r=await request(session.access_token)}
   return parse(r);
 }
 

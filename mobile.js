@@ -200,6 +200,7 @@ async function refreshSession(rejectedToken){
   mobileAuthRefresh=Promise.resolve().then(()=>navigator.locks?.request?navigator.locks.request(MOBILE_REFRESH_LOCK,rotate):rotate());
   try{return await mobileAuthRefresh}finally{mobileAuthRefresh=null}
 }
+window.BBMobileRefreshSession=refreshSession;
 async function ensureSession(){
   session=readSession();
   if(!session?.access_token)throw new Error('Please sign in to BIG BROTHER.');

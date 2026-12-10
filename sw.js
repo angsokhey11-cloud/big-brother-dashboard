@@ -1,5 +1,5 @@
 /* BIG BROTHER Mobile + Desktop PWA service worker V2.0 — Web Push */
-const CACHE='bb-mobile-shell-v197-auth-refresh';
+const CACHE='bb-mobile-shell-v198-auth-refresh';
 const ORIGINAL_FALLBACKS={"/big-brother-batch-selling-tracker/index.html":"offline-original-tracker.html","/big-brother-sales-support/your-stock.html":"offline-original-your-stock.html","/big-brother-daily-cash-collection/legacy-google-v4.7.html":"offline-original-collection.html","/big-brother-daily-cash-collection/your-collection-mobile-cards-v1.html":"offline-original-collection-skin.html","/big-brother-daily-cash-collection/your-collection-mobile.html":"offline-original-collection-mobile.html","/invoice-history/legacy-google-v4.6.3.html":"offline-original-history.html","/big-brother-report/monthly-sales-mobile.html":"offline-original-monthly.html","/big-brother-report/monthly-product-groups-v1.js":"offline-original-monthly-groups.js","/big-brother-report/monthly-product-daily-v1.js":"offline-original-monthly-daily.js","/big-brother-report/monthly-daily-a4-export-v1.js":"offline-original-monthly-export.js","/big-brother-sales-support/index.html":"offline-original-support.html","/big-brother-sales-support/legacy-google-v1.10.html":"offline-original-support-engine.html","/big-brother-sales-support/dual-currency-sales-support-patch.js":"offline-original-support-currency.js"};
 const MOBILE_FILES=new Set([
   ...Object.values(ORIGINAL_FALLBACKS),
@@ -12,7 +12,7 @@ function isMobileAsset(url){return MOBILE_FILES.has(fileName(url))}
 function injectRouter(html){
   let out=html;
   if(!out.includes('data-bb-router-v4')&&!out.includes('data-bb-main-menu-v4')){const tag='<script data-bb-router-v4 src="mobile-main-menu-v3.js?v=20261029-option-b-mobile4"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
-  if(!out.includes('data-bb-user-overview-v4')){const tag='<script data-bb-user-overview-v4 src="mobile-user-overview.js?v=20260920-liveoverview2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+  if(!out.includes('data-bb-user-overview-v4')){const tag='<script data-bb-user-overview-v4 src="mobile-user-overview.js?v=20261210-auth-refresh2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
   if(!out.includes('data-bb-mobile-policy-v1')){const tag='<script data-bb-mobile-policy-v1 src="mobile-ui-policy-v1.js?v=20260915-2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
   if(!out.includes('data-bb-navigation-v5')){const tag='<script data-bb-navigation-v5 src="mobile-navigation-v5.js?v=20260920-history6"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
   if(!out.includes('data-bb-ios-decimal-v1')){const tag='<script data-bb-ios-decimal-v1 src="mobile-ios-decimal-v1.js?v=20260920-iosdecimal3"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
@@ -38,9 +38,9 @@ const PRECACHE=[
   './pwa-install.css?v=20260920-ios1',
   './mobile-function-icons-v1.js?v=20261025-receivable-collection-v2-psc1',
   './mobile-offline-workspace-v1.js?v=20261029-v6-liveget2',
-  './mobile.js?v=20261210-auth-refresh1',
-  './mobile-main-menu-stockcontrol-v5.js?v=20261128-shared-daily-v1-psc213',
-  './mobile-user-overview.js?v=20261107-perf-overview-staff1',
+  './mobile.js?v=20261210-auth-refresh2',
+  './mobile-main-menu-stockcontrol-v5.js?v=20261210-auth-refresh2',
+  './mobile-user-overview.js?v=20261210-auth-refresh2',
   './mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1',
   './mobile-ios-decimal-v1.js?v=20260920-iosdecimal3',
   './mobile-theme-v1.js?v=20261202-button-contrast',
@@ -105,10 +105,10 @@ self.addEventListener('install',event=>{
     // Other decorations remain optional; old worker stays active on failed install.
     const critical=new Set([
       './mobile-offline-workspace-v1.js?v=20261029-v6-liveget2',
-      './mobile.js?v=20261210-auth-refresh1',
-      './mobile-main-menu-stockcontrol-v5.js?v=20261128-shared-daily-v1-psc213',
+      './mobile.js?v=20261210-auth-refresh2',
+      './mobile-main-menu-stockcontrol-v5.js?v=20261210-auth-refresh2',
       './mobile-sales-support-home.js?v=20261128-shared-daily-v1-psc-menu213',
-      './mobile-user-overview.js?v=20261107-perf-overview-staff1',
+      './mobile-user-overview.js?v=20261210-auth-refresh2',
       './mobile-original-photo-cache-v1.js?v=20261028-photo-cache1',
   './mobile-original-photo-settings-v1.js?v=20261028-photo-cache1',
   './mobile-offline-modules-v1.js?v=20261128-shared-support-v1',
