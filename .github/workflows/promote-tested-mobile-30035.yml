@@ -1,0 +1,80 @@
+name: Promote approved v3.0.35 exact APK
+on:
+  push:
+    branches: [security/mobile-permission-review]
+    paths: ['.github/workflows/promote-tested-mobile-30035.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: bb-bundled-dev-release
+  cancel-in-progress: false
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: angsokhey11-cloud/big-brother-dashboard
+    steps:
+      - name: Verify approved run and download exact artifact
+        run: |
+          set -euo pipefail
+          gh api repos/$GH_REPO/actions/runs/48497276694 > run.json
+          gh api repos/$GH_REPO/actions/artifacts/16376944971 > artifact.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open("run.json")); a=json.load(open("artifact.json"))
+          assert r["head_sha"]=="277e0c2bfde41ad2f8b81f813fff68cbe88f554c"
+          assert r["status"]=="completed" and r["conclusion"]=="success"
+          assert a["workflow_run"]["id"]==48497276694 and not a["expired"]
+          assert a["digest"]=="sha256:7cfc018b8e72ecaed91de3fa4db0c02dcd45f222454968a74e3ed7296dcb75c7"
+          PY
+          gh api repos/$GH_REPO/actions/artifacts/16376944971/zip > artifact.zip
+          echo '7cfc018b8e72ecaed91de3fa4db0c02dcd45f222454968a74e3ed7296dcb75c7  artifact.zip' | sha256sum -c
+          unzip -q artifact.zip -d files
+          cd files
+          sha256sum -c BIG-BROTHER-Online-Bundled-DEV.apk.sha256
+          mv BIG-BROTHER-Online-Bundled-DEV.apk BIG-BROTHER-Online-Bundled-DEV-30035.apk
+      - name: Reverify signature, version, and reduced permissions
+        run: |
+          set -euo pipefail
+          BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          apk=files/BIG-BROTHER-Online-Bundled-DEV-30035.apk
+          "$BT/apksigner" verify --verbose --print-certs "$apk" | tee signer.txt
+          grep -F 'certificate SHA-256 digest: c27ddbafc45c108113e3401b64a603dd1f792fbfada8c53a355465c42643ce7c' signer.txt
+          "$BT/aapt" dump badging "$apk" > badging.txt
+          grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='30035' versionName='3.0.35-bundled-dev'" badging.txt
+          "$BT/aapt" dump permissions "$apk" > permissions.txt
+          ! grep -E 'android.permission.(READ_CONTACTS|BLUETOOTH_CONNECT)' permissions.txt
+          grep -F 'android.permission.REQUEST_INSTALL_PACKAGES' permissions.txt
+          python3 -c 'import zipfile; z=zipfile.ZipFile("files/BIG-BROTHER-Online-Bundled-DEV-30035.apk"); s=z.read("assets/big-brother-invoice-generator/supabase-adapter.js").decode(); assert all(k in s for k in ("bbDefaultDirectSaleLocation","bbAuthorizedLocations","bb_sales_search_other_location_customers_v2","Batch location access denied","BB_SUPABASE_DEV_SESSION_REFRESH_COOLDOWN_V1"))'
+      - name: Promote approved binary and update manifest
+        run: |
+          set -euo pipefail
+          tag=bundled-online-dev
+          gh release view "$tag" --json isDraft,isPrerelease,assets > release.json
+          python3 - <<'PY'
+          import json,re
+          r=json.load(open("release.json")); assert r["isPrerelease"] and not r["isDraft"]
+          versions=[int(m.group(1)) for a in r["assets"] if (m:=re.fullmatch(r"BIG-BROTHER-Online-Bundled-DEV-(\d+)\.apk",a["name"]))]
+          assert max(versions)==30034, "Unexpected release baseline; refusing overwrite"
+          PY
+          gh release download "$tag" --pattern bb-mobile-update.json --dir .
+          python3 - <<'PY'
+          import json,hashlib,pathlib
+          old=json.load(open("bb-mobile-update.json"))
+          assert old["channel"]=="bundled-online-dev" and old["package"]=="com.bigbrother.online.bundleddev" and old["versionCode"]==30034
+          p=pathlib.Path("files/BIG-BROTHER-Online-Bundled-DEV-30035.apk")
+          manifest={"schema":1,"channel":"bundled-online-dev","package":"com.bigbrother.online.bundleddev","versionCode":30035,"name":p.name,"size":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"url":"https://github.com/angsokhey11-cloud/big-brother-dashboard/releases/download/bundled-online-dev/"+p.name}
+          pathlib.Path("bb-mobile-update.json").write_text(json.dumps(manifest,separators=(",",":"))+"\n")
+          print("Approved manifest:",json.dumps(manifest))
+          PY
+          gh release upload "$tag" files/BIG-BROTHER-Online-Bundled-DEV-30035.apk
+          mkdir verification
+          gh release download "$tag" --pattern BIG-BROTHER-Online-Bundled-DEV-30035.apk --dir verification
+          cmp files/BIG-BROTHER-Online-Bundled-DEV-30035.apk verification/BIG-BROTHER-Online-Bundled-DEV-30035.apk
+          gh release upload "$tag" bb-mobile-update.json --clobber
+          gh release download "$tag" --pattern bb-mobile-update.json --dir verification
+          cmp bb-mobile-update.json verification/bb-mobile-update.json
+          echo 'Published exact approved v3.0.35 APK and verified live manifest'
