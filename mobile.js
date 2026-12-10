@@ -25,7 +25,7 @@ const ROUTES={
   'sales-support-your-customer':{tab:'sales',icon:'👥',label:'My Customers',url:'https://angsokhey11-cloud.github.io/big-brother-sales-support/?embed=1&view=your-customer&v=110'},
   'sales-support-batch-selling-tracker':{tab:'sales',icon:'🔎',label:'Batch Selling Tracker',url:'https://angsokhey11-cloud.github.io/big-brother-batch-selling-tracker/mobile.html?embed=1&v=20261107-no-10sec-tracker-poll-v6'},
   'sales-support-successful-delivery':{tab:'sales',icon:'✅',label:'Successful Delivery',url:'https://angsokhey11-cloud.github.io/big-brother-sales-support/?embed=1&view=successful-delivery&v=110'},
-  'invoice':{tab:'sales',icon:'🧾',label:'Create Invoice',url:'https://angsokhey11-cloud.github.io/big-brother-invoice-generator/mobile.html?embed=1&v=20261106-complete-focus-location-fix2'},
+  'invoice':{tab:'sales',icon:'🧾',label:'Create Invoice',url:'https://angsokhey11-cloud.github.io/big-brother-invoice-generator/mobile.html?embed=1&v=20261210-auth-refresh1'},
   'history':{tab:'sales',icon:'📚',label:'Invoice History',url:'https://angsokhey11-cloud.github.io/invoice-history/invoice-history-mobile.html?embed=1&v=20261119-scope2'},
   'sale-return':{tab:'sales',icon:'↩️',label:'Invoice Reversal',url:'https://angsokhey11-cloud.github.io/big-brother-invoice-reversal/mobile.html?embed=1&v=20260924-invoiceid1'},
   'reversal-history':{tab:'sales',icon:'📜',label:'Reversal History',url:'https://angsokhey11-cloud.github.io/big-brother-invoice-reversal/history.html?embed=1&v=20260914-1'},
@@ -155,11 +155,50 @@ function rememberEmail(value){
   if(!email)return;
   try{localStorage.setItem(LOGIN_EMAIL_KEY,email)}catch(_){}
 }
-async function refreshSession(){
-  const current=readSession();
-  if(!current?.refresh_token)throw new Error('Please sign in to BIG BROTHER.');
-  const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:current.refresh_token}),cache:'no-store'});
-  const next=await parse(r);saveSession(next);return next;
+// Share one refresh across concurrent requests and same-origin modules.
+let mobileAuthRefresh=null;
+let mobileRefreshCooldownUntil=0;
+const MOBILE_REFRESH_LOCK='BB_SUPABASE_DEV_SESSION_REFRESH_V1';
+const MOBILE_REFRESH_COOLDOWN='BB_SUPABASE_DEV_SESSION_REFRESH_COOLDOWN_V1';
+function mobileRateError(){
+  const e=new Error('Sign-in refresh temporarily rate-limited. Please try again shortly.');
+  e.status=429;return e;
+}
+async function refreshSession(rejectedToken){
+  if(mobileAuthRefresh)return mobileAuthRefresh;
+  const requested=readSession();
+  const rotate=async()=>{
+    const current=readSession();
+    if(!current?.refresh_token||!requested?.refresh_token||current.user?.id!==requested.user?.id)throw new Error('Please sign in to BIG BROTHER.');
+    const fresh=Number(current.expires_at||0)>Math.floor(Date.now()/1000)+45;
+    if(fresh&&(!rejectedToken||current.access_token!==rejectedToken)){session=current;return current}
+    let sharedUntil=0;
+    try{sharedUntil=Number(localStorage.getItem(MOBILE_REFRESH_COOLDOWN))||0}catch(_){}
+    if(Date.now()<Math.max(mobileRefreshCooldownUntil,sharedUntil))throw mobileRateError();
+    const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:current.refresh_token}),cache:'no-store'});
+    if(r.status===429){
+      const header=r.headers.get('Retry-After');
+      const seconds=header&&Number.isFinite(Number(header))?Number(header)*1000:0;
+      const dateDelay=header?Date.parse(header)-Date.now():0;
+      mobileRefreshCooldownUntil=Date.now()+Math.max(30000,seconds,dateDelay||0);
+      try{localStorage.setItem(MOBILE_REFRESH_COOLDOWN,String(mobileRefreshCooldownUntil))}catch(_){}
+    }
+    const newest=readSession();
+    if(!newest?.access_token||newest.user?.id!==current.user?.id)throw new Error('Sign-in session changed. Please reopen BIG BROTHER.');
+    if(newest.refresh_token!==current.refresh_token){
+      if(Number(newest.expires_at||0)>Math.floor(Date.now()/1000)+30){session=newest;return newest}
+      throw new Error('Sign-in session changed. Please reopen BIG BROTHER.');
+    }
+    if(r.status===429)throw mobileRateError();
+    const next=await parse(r);
+    const latest=readSession();
+    if(!latest||latest.refresh_token!==current.refresh_token)throw new Error('Sign-in session changed. Please reopen BIG BROTHER.');
+    saveSession(next);mobileRefreshCooldownUntil=0;
+    try{localStorage.removeItem(MOBILE_REFRESH_COOLDOWN)}catch(_){}
+    return next;
+  };
+  mobileAuthRefresh=Promise.resolve().then(()=>navigator.locks?.request?navigator.locks.request(MOBILE_REFRESH_LOCK,rotate):rotate());
+  try{return await mobileAuthRefresh}finally{mobileAuthRefresh=null}
 }
 async function ensureSession(){
   session=readSession();
@@ -169,9 +208,11 @@ async function ensureSession(){
   return session;
 }
 async function rpc(fn,args={}){
-  await ensureSession();
-  let r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args||{}),cache:'no-store'});
-  if(r.status===401){await refreshSession();r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args||{}),cache:'no-store'})}
+  const current=await ensureSession();
+  const token=current.access_token;
+  const request=accessToken=>fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},body:JSON.stringify(args||{}),cache:'no-store'});
+  let r=await request(token);
+  if(r.status===401){const next=await refreshSession(token);r=await request(next.access_token)}
   return parse(r);
 }
 async function signIn(email,password){
