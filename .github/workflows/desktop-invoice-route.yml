@@ -5,12 +5,16 @@ on:
       - 'index.html'
       - 'legacy-dashboard-v3.40.html'
       - 'tests/desktop-invoice-route.test.cjs'
+      - 'tests/desktop-pwa-sidebar.test.cjs'
+      - 'dashboard-sidebar-toggle-v1.js'
       - '.github/workflows/desktop-invoice-route.yml'
   pull_request:
     paths:
       - 'index.html'
       - 'legacy-dashboard-v3.40.html'
       - 'tests/desktop-invoice-route.test.cjs'
+      - 'tests/desktop-pwa-sidebar.test.cjs'
+      - 'dashboard-sidebar-toggle-v1.js'
       - '.github/workflows/desktop-invoice-route.yml'
 permissions:
   contents: read
@@ -25,3 +29,6 @@ jobs:
           node-version: '22'
       - name: Validate latest desktop Invoice route and admin restriction
         run: node tests/desktop-invoice-route.test.cjs
+
+      - name: Validate PWA full-width and native browser dock isolation
+        run: node tests/desktop-pwa-sidebar.test.cjs
