@@ -153,7 +153,7 @@ document.open();document.write(html);document.close();""")
     # chain and static cache keys; do not clear business data or credentials.
     dash = assets / "big-brother-dashboard"
     ar = assets / "big-brother-ar"
-    ar_revision = "20261209-receive-invoice-date2"
+    ar_revision = "20261216-wallet-round3"
     for filename, previous in (
         ("mobile.js", "20261107-ar-mobile-customer-totals-v2"),
         ("mobile-main-menu-stockcontrol-v5.js", "20261030-pwa-share-ready1"),
@@ -164,10 +164,10 @@ document.open();document.write(html);document.close();""")
             "all-receivable-mobile.html?embed=1&v=" + ar_revision), encoding="utf-8")
     for filename, before, after in (
         ("all-receivable-mobile.html", "your-receivable-mobile.html?v=20261119-single-payment-scroll1", "your-receivable-mobile.html?v=" + ar_revision),
-        ("all-receivable-mobile.html", "all-receivable-engine-mobile.html?embed=1&view=all&mobileSkin=1&v=20261209-receive-invoice-date1", "all-receivable-engine-mobile.html?embed=1&view=all&mobileSkin=1&v=" + ar_revision),
-        ("all-receivable-engine-mobile.html", "legacy-google-v3.html?v=20261209-receive-invoice-date1", "legacy-google-v3.html?v=" + ar_revision),
-        ("sw.js", "bb-ar-real-ui-v27", "bb-ar-real-ui-v28"),
-        ("sw.js", "const CURRENT_SUMMARY_VERSION='20261209-receive-invoice-date1'", "const CURRENT_SUMMARY_VERSION='" + ar_revision + "'"),
+        ("all-receivable-mobile.html", "all-receivable-engine-mobile.html?embed=1&view=all&mobileSkin=1&v=20261214-wallet-round1", "all-receivable-engine-mobile.html?embed=1&view=all&mobileSkin=1&v=" + ar_revision),
+        ("all-receivable-engine-mobile.html", "legacy-google-v3.html?v=20261210-embedded-allocation1", "legacy-google-v3.html?v=" + ar_revision),
+        ("sw.js", "bb-ar-real-ui-v32-wallet-round", "bb-ar-real-ui-v33-bundled-wallet-round"),
+        ("sw.js", "const CURRENT_SUMMARY_VERSION='20261210-embedded-allocation1'", "const CURRENT_SUMMARY_VERSION='" + ar_revision + "'"),
     ):
         file = ar / filename
         file.write_text(replace_once(file.read_text(encoding="utf-8"), before, after), encoding="utf-8")
