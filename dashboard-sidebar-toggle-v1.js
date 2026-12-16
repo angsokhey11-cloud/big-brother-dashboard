@@ -21,27 +21,56 @@ css.textContent=`
 body.bb-sidebar-collapsed #bbSidebarToggle{left:0}
 #bbSidebarToggle:hover{background:#e8f2fc}
 #bbSidebarToggle:focus-visible{outline:3px solid #6ca7eb;outline-offset:2px}
-/* Only the installed Windows WebView owns a native Browser workspace.
-   The cloud/PWA must give the full collapsed-menu width to the invoice. */
-${location.hostname==='app.bigbrother.test'?`
-/* Invoice-only browser sidecar: leave usable space on the right
-   when the menu is collapsed. The iframe shrinks (not the browser),
-   so the generator is left-aligned and the floating browser no longer
-   covers invoice fields. Keep the full-width layout on smaller screens. */
-@media(min-width:1440px){
- body.bb-sidebar-collapsed #moduleWorkspace:has(#moduleFrame[data-module="invoice"]):not([hidden]){
-  width:calc(100% - 430px)!important;
-  max-width:calc(100% - 430px)!important;
-  margin-left:0!important;
-  margin-right:auto!important;
- }
+/* Browser space is owned by the native Windows shell, never by a route. */
+@media screen and (min-width:721px){
+ #moduleWorkspace:not([hidden]){width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important}
+ #moduleFrame{display:block;width:100%!important;max-width:100%!important;min-width:0!important;height:100%!important}
 }
-`:''}
 @media(max-width:720px){#bbSidebarToggle{display:none!important}}
 `;
 document.head.appendChild(css);
+// Same-origin function documents inherit their actual iframe viewport.
+// Limit changes to outer accounting shells. Never resize invoice paper,
+// modal cards, print content, or table columns.
+const fitCss=`
+@media screen and (min-width:721px){
+ body > :is(.page,.wrap,.container,.app-container):has(table,.table-wrap,.tablewrap,.toolbar,.topbar,.page-header,.filters,.dashboard){
+  box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important
+ }
+ body > :is(main,.main,.shell-main){
+  box-sizing:border-box!important;max-width:100%!important;min-width:0!important
+ }
+}
+`;
+function bindFunctionFit(){
+ const frame=document.getElementById('moduleFrame');
+ if(!frame)return;
+ let timer=0;
+ function apply(){
+  try{
+   const doc=frame.contentDocument;
+   if(!doc||!doc.head||doc.location.origin!==location.origin)return;
+   const module=doc.location.pathname.split('/')[1]||'';
+   if(module==='big-brother-invoice-generator')return;
+   if(!module.startsWith('big-brother-')&&module!=='invoice-history'&&module!=='bigbrother-staff-management')return;
+   if(doc.getElementById('bbAccountingViewportFitV1'))return;
+   const style=doc.createElement('style');
+   style.id='bbAccountingViewportFitV1';
+   style.textContent=fitCss;
+   doc.head.appendChild(style);
+  }catch(_){/* cross-origin or navigating frame: leave untouched */}
+ }
+ function onLoad(){
+  clearTimeout(timer);apply();
+  // Legacy loader documents can replace their initial HTML after fetch.
+  timer=setTimeout(apply,350);
+ }
+ frame.addEventListener('load',onLoad);
+ onLoad();
+}
 function init(){
  if(!document.querySelector('.sidebar')||!document.querySelector('.shell-main'))return;
+ bindFunctionFit();
  const btn=document.createElement('button');
  btn.id='bbSidebarToggle';btn.type='button';
  document.body.appendChild(btn);
