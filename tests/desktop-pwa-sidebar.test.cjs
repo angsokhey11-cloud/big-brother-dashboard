@@ -1,4 +1,4 @@
-// Regression: reserve the browser dock only in the installed Windows host.
+// Regression: native docking controls the viewport; the dashboard never reserves fixed browser space.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
@@ -13,16 +13,19 @@ function cssFor(hostname){
  assert.equal(styles.length,1);
  return styles[0];
 }
-for(const host of ['angsokhey11-cloud.github.io','localhost','example.test']){
+for(const host of ['angsokhey11-cloud.github.io','localhost','example.test','app.bigbrother.test']){
  const css=cssFor(host);
  assert.ok(css.includes('body.bb-sidebar-collapsed .shell-main{margin-left:0!important;width:100%!important}'));
  assert.ok(!css.includes('430px'),host+' must not reserve native browser space');
 }
 const native=cssFor('app.bigbrother.test');
-assert.ok(native.includes('@media(min-width:1440px)'));
-assert.ok(native.includes('body.bb-sidebar-collapsed #moduleWorkspace:has(#moduleFrame[data-module="invoice"])'));
-assert.ok(native.includes('width:calc(100% - 430px)!important'));
+assert.ok(native.includes('@media screen and (min-width:721px)'));
+assert.ok(native.includes('#moduleWorkspace:not([hidden]){width:100%!important;max-width:100%!important;min-width:0!important'));
+assert.ok(native.includes('#moduleFrame{display:block;width:100%!important;max-width:100%!important;min-width:0!important;height:100%!important}'));
+assert.ok(script.includes('function bindFunctionFit()'));
+assert.ok(script.includes('bbAccountingViewportFitV1'));
 assert.match(legacy,/\.module-workspace\s*\{\s*width:100%/);
 assert.match(legacy,/\.module-frame\s*\{\s*display:block;\s*width:100%/);
-assert.ok(loader.includes('dashboard-sidebar-toggle-v1.js?v=20261213-pwa-fullwidth1'));
-console.log('PASS: PWA full width, native browser dock preserved, fresh loader URL');
+assert.match(loader,/dashboard-sidebar-toggle-v1\.js\?v=[^"']+/);
+assert.ok(loader.includes('big-brother-daily-sale-summary/?embed=1&v=20261217-fast-summary3'));
+console.log('PASS: PWA full width, native viewport remains fluid, fresh loader URL');
