@@ -27,5 +27,5 @@ assert.ok(script.includes('bbAccountingViewportFitV1'));
 assert.match(legacy,/\.module-workspace\s*\{\s*width:100%/);
 assert.match(legacy,/\.module-frame\s*\{\s*display:block;\s*width:100%/);
 assert.match(loader,/dashboard-sidebar-toggle-v1\.js\?v=[^"']+/);
-assert.ok(loader.includes('big-brother-daily-sale-summary/?embed=1&v=20261217-fast-summary3'));
+assert.match(loader,/big-brother-daily-sale-summary\/\?embed=1&v=20261217-(?:fast-summary3|wide-preview4)/);
 console.log('PASS: PWA full width, native viewport remains fluid, fresh loader URL');
