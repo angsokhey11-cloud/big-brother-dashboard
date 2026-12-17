@@ -9,7 +9,7 @@ import struct
 NO_INDEX = 0xffffffff
 ANDROID_URI = "http://schemas.android.com/apk/res/android"
 
-def patch_manifest(original, code, name):
+def patch_manifest(original, code, name, baseline_code=30035):
     data = bytearray(original)
     def u16(p): return struct.unpack_from("<H", data, p)[0]
     def u32(p): return struct.unpack_from("<I", data, p)[0]
@@ -69,10 +69,10 @@ def patch_manifest(original, code, name):
     assert set(attrs) == {"versionCode","versionName"}
     cp, cr, ct, old_code = attrs["versionCode"]
     np, nr, nt, ni = attrs["versionName"]
-    assert ct in (0x10,0x11) and cr == NO_INDEX and old_code == 30035, "Unexpected baseline versionCode"
-    assert nt == 3 and string(ni) == "3.0.35-bundled-dev", "Unexpected baseline versionName"
+    assert ct in (0x10,0x11) and cr == NO_INDEX and old_code == baseline_code, "Unexpected baseline versionCode"
+    assert nt == 3 and string(ni) == f"3.0.{baseline_code-30000}-bundled-dev", "Unexpected baseline versionName"
     assert nr in (NO_INDEX,ni), "Unexpected versionName raw string"
-    assert 30035 < code < 30100 and name == f"3.0.{code-30000}-bundled-dev", "Invalid new release version"
+    assert baseline_code < code < 30100 and name == f"3.0.{code-30000}-bundled-dev", "Invalid new release version"
     sp, size, enc = slot(ni)
     replacement = name.encode(enc)
     assert len(replacement) == size, "Version string length changed"
