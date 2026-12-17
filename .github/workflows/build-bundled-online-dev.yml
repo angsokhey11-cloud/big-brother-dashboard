@@ -75,7 +75,7 @@ jobs:
           cp android-bundled-source-prep/build/bundle-report.json "$RUNNER_TEMP/bb-bundled-artifacts/"
           cd "$RUNNER_TEMP/bb-bundled-artifacts"
           sha256sum BIG-BROTHER-Online-Bundled-DEV.apk > BIG-BROTHER-Online-Bundled-DEV.apk.sha256
-      - name: Compare test APK with published v3.0.35 without installation
+      - name: Verify approved A/R and paper-number APK delta against v3.0.35
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
