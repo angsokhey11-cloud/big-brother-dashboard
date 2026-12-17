@@ -13,7 +13,6 @@ on:
         default: false
 permissions:
   contents: read
-  actions: read
 jobs:
   bundled-online:
     if: github.ref == 'refs/heads/mobile-v2-development'
@@ -23,43 +22,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Retrieve checksum-verified published APK and its successful build source
+      - name: Retrieve checksum-verified published APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30035.apk --dir "$RUNNER_TEMP"
           echo "5ca5865ede7df6cca59516a8200fb90ffb570ff29297aafd8d4099ed6926b325  $RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30035.apk" | sha256sum -c
-          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/build-bundled-online-dev.yml/runs?per_page=100" --jq '.workflow_runs[] | select(.run_number == 35 and .conclusion == "success" and .head_branch == "mobile-v2-development") | [.id,.head_sha] | @tsv' > "$RUNNER_TEMP/bb-baseline-run.txt"
-          test "$(wc -l < "$RUNNER_TEMP/bb-baseline-run.txt")" -eq 1
-          read -r baseline_run baseline_sha < "$RUNNER_TEMP/bb-baseline-run.txt"
-          [[ "$baseline_sha" =~ ^[0-9a-f]{40}$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$baseline_run/jobs?per_page=100" --jq '.jobs[] | select(.name == "publish-development-update" and .conclusion == "success") | .id' | grep -Eq '^[0-9]+$'
-          git fetch --depth=1 origin "$baseline_sha"
-          git worktree add --detach "$RUNNER_TEMP/bb-native-control-src" "$baseline_sha"
           echo "BB_AUDITED_BASELINE_APK=$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30035.apk" >> "$GITHUB_ENV"
-          echo "BB_NATIVE_BASELINE_SHA=$baseline_sha" >> "$GITHUB_ENV"
       - name: Bundle pinned existing application sources and stage Android shell
         run: python3 android-bundled-source-prep/tools/stage_android.py
-      - name: Keep exact published native shell and stage a same-version control
-        run: |
-          set -euo pipefail
-          control="$RUNNER_TEMP/bb-native-control-src/android-bundled-source-prep"
-          env -u BB_AUDITED_BASELINE_APK python3 "$control/tools/stage_android.py"
-          target=android-bundled-source-prep/build/android
-          mv "$target/app/src/main/assets" "$RUNNER_TEMP/bb-approved-assets"
-          rm -rf "$target"
-          cp -a "$control/build/android" "$target"
-          rm -rf "$target/app/src/main/assets"
-          mv "$RUNNER_TEMP/bb-approved-assets" "$target/app/src/main/assets"
-          python3 - <<'PY'
-          import json, os, pathlib
-          p=pathlib.Path("android-bundled-source-prep/build/bundle-report.json")
-          r=json.loads(p.read_text())
-          r["nativeControlSource"]=os.environ["BB_NATIVE_BASELINE_SHA"]
-          r["preservedPublishedAssets"]=["mobile-user-overview.js","desktop-invoice-range-v1.js","telegram-invoice-share-v1.js"]
-          p.write_text(json.dumps(r,indent=2)+"\n")
-          PY
       - name: Verify bundled Receive Payment invoice date
         run: node android-bundled-source-prep/tools/test_ar_receive_invoice_date.js
       - name: Verify bundled stock allocation prefill date regression
@@ -88,12 +60,35 @@ jobs:
           echo "BB_STABLE_KEYSTORE_FILE=$key" >> "$GITHUB_ENV"
           echo "BB_STABLE_VERSION_CODE=$((30000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "BB_STABLE_VERSION_NAME=3.0.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
-      - name: Compile signed bundled development APK
+      - name: Compile reviewed UI candidate
+        env:
+          BB_STABLE_KEYSTORE_PASSWORD: ${{ secrets.BB_STABLE_KEYSTORE_PASSWORD }}
+        run: gradle --no-daemon -p android-bundled-source-prep/build/android assembleRelease
+      - name: Preserve published native bytes, align and sign UI-only APK
         env:
           BB_STABLE_KEYSTORE_PASSWORD: ${{ secrets.BB_STABLE_KEYSTORE_PASSWORD }}
         run: |
-          gradle --no-daemon -p "$RUNNER_TEMP/bb-native-control-src/android-bundled-source-prep/build/android" assembleRelease
-          gradle --no-daemon -p android-bundled-source-prep/build/android assembleRelease
+          set -euo pipefail
+          apk=android-bundled-source-prep/build/android/app/build/outputs/apk/release/app-release.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          expected="$(keytool -exportcert -storetype PKCS12 -keystore "$BB_STABLE_KEYSTORE_FILE" -storepass "$BB_STABLE_KEYSTORE_PASSWORD" -alias bigbrother | sha256sum | cut -d' ' -f1)"
+          original="$("$tools/apksigner" verify --print-certs "$BB_AUDITED_BASELINE_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          [[ "$original" == "$expected" ]]
+          python3 android-bundled-source-prep/tools/repack_ui_apk.py "$BB_AUDITED_BASELINE_APK" "$apk" "$RUNNER_TEMP/bb-ui-unsigned.apk" "$tools/aapt"
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/bb-ui-unsigned.apk" "$RUNNER_TEMP/bb-ui-aligned.apk"
+          "$tools/apksigner" sign --ks "$BB_STABLE_KEYSTORE_FILE" --ks-type PKCS12 --ks-key-alias bigbrother --ks-pass env:BB_STABLE_KEYSTORE_PASSWORD --key-pass env:BB_STABLE_KEYSTORE_PASSWORD --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$RUNNER_TEMP/bb-ui-signed.apk" "$RUNNER_TEMP/bb-ui-aligned.apk"
+          "$tools/apksigner" verify --verbose "$RUNNER_TEMP/bb-ui-signed.apk"
+          "$tools/zipalign" -c -P 16 4 "$RUNNER_TEMP/bb-ui-signed.apk"
+          mv "$RUNNER_TEMP/bb-ui-signed.apk" "$apk"
+          python3 - <<'PY'
+          import json, pathlib
+          p=pathlib.Path("android-bundled-source-prep/build/bundle-report.json")
+          r=json.loads(p.read_text())
+          r["nativeBaselineVersion"]=30035
+          r["nativeBaselineSha256"]="5ca5865ede7df6cca59516a8200fb90ffb570ff29297aafd8d4099ed6926b325"
+          r["nativePayloadPolicy"]="Published APK bytes retained; only approved UI assets and version manifest changed"
+          p.write_text(json.dumps(r,indent=2)+"\n")
+          PY
       - name: Verify signed APK and bundled source entry points
         env:
           BB_STABLE_KEYSTORE_PASSWORD: ${{ secrets.BB_STABLE_KEYSTORE_PASSWORD }}
@@ -118,7 +113,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 android-bundled-source-prep/tools/audit_ar_test_apk.py "$BB_AUDITED_BASELINE_APK" android-bundled-source-prep/build/android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/bb-native-control-src/android-bundled-source-prep/build/android/app/build/outputs/apk/release/app-release.apk"
+          python3 android-bundled-source-prep/tools/audit_ar_test_apk.py "$BB_AUDITED_BASELINE_APK" android-bundled-source-prep/build/android/app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: BIG-BROTHER-Online-Bundled-DEV
