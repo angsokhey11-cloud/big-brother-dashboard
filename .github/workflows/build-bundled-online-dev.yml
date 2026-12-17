@@ -34,7 +34,32 @@ jobs:
           test "$(wc -l < "$RUNNER_TEMP/bb-baseline-run.txt")" -eq 1
           read -r baseline_run baseline_sha < "$RUNNER_TEMP/bb-baseline-run.txt"
           [[ "$baseline_sha" =~ ^[0-9a-f]{40}$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$baseline_run/jobs?per_page=100" --jq '.jobs[] | select(.name == "publish-development-update" and .conclusion == "success") | .id' | grep -Eq '^[0-9]+
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$baseline_run/jobs?per_page=100" --jq '.jobs[] | select(.name == "publish-development-update" and .conclusion == "success") | .id' | grep -Eq '^[0-9]+$'
+          git fetch --depth=1 origin "$baseline_sha"
+          git worktree add --detach "$RUNNER_TEMP/bb-native-control-src" "$baseline_sha"
+          echo "BB_AUDITED_BASELINE_APK=$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30035.apk" >> "$GITHUB_ENV"
+          echo "BB_NATIVE_BASELINE_SHA=$baseline_sha" >> "$GITHUB_ENV"
+      - name: Bundle pinned existing application sources and stage Android shell
+        run: python3 android-bundled-source-prep/tools/stage_android.py
+      - name: Keep exact published native shell and stage a same-version control
+        run: |
+          set -euo pipefail
+          control="$RUNNER_TEMP/bb-native-control-src/android-bundled-source-prep"
+          env -u BB_AUDITED_BASELINE_APK python3 "$control/tools/stage_android.py"
+          target=android-bundled-source-prep/build/android
+          mv "$target/app/src/main/assets" "$RUNNER_TEMP/bb-approved-assets"
+          rm -rf "$target"
+          cp -a "$control/build/android" "$target"
+          rm -rf "$target/app/src/main/assets"
+          mv "$RUNNER_TEMP/bb-approved-assets" "$target/app/src/main/assets"
+          python3 - <<'PY'
+          import json, os, pathlib
+          p=pathlib.Path("android-bundled-source-prep/build/bundle-report.json")
+          r=json.loads(p.read_text())
+          r["nativeControlSource"]=os.environ["BB_NATIVE_BASELINE_SHA"]
+          r["preservedPublishedAssets"]=["mobile-user-overview.js","desktop-invoice-range-v1.js","telegram-invoice-share-v1.js"]
+          p.write_text(json.dumps(r,indent=2)+"\n")
+          PY
       - name: Verify bundled Receive Payment invoice date
         run: node android-bundled-source-prep/tools/test_ar_receive_invoice_date.js
       - name: Verify bundled stock allocation prefill date regression
