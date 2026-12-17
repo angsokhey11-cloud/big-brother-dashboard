@@ -196,6 +196,17 @@ document.open();document.write(html);document.close();""")
     mobile.write_text(source,encoding="utf-8")
     shutil.copy2(ROOT/"android/bb-bundled-update-settings.js",mobile.parent/"bb-bundled-update-settings.js")
 
+    # Preserve unrelated installed assets byte-for-byte from the independently
+    # checksum-verified published APK, rather than advancing them implicitly.
+    import os, zipfile
+    prior = os.environ.get("BB_AUDITED_BASELINE_APK")
+    if prior:
+        with zipfile.ZipFile(prior) as z:
+            for relative in ("big-brother-dashboard/mobile-user-overview.js",
+                             "big-brother-invoice-generator/desktop-invoice-range-v1.js",
+                             "big-brother-invoice-generator/telegram-invoice-share-v1.js"):
+                (assets / relative).write_bytes(z.read("assets/" + relative))
+        print("Preserved three unrelated published mobile assets")
     # The installed package owns UI versions. Rotate only the existing PWA
     # static-shell cache, not IndexedDB, saved credentials or business snapshots.
     # Include the staged assets and this script, not the Android signing version:
