@@ -22,6 +22,8 @@ def stage():
     assets = app / "src/main/assets"
     assets.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / "build/web", assets, dirs_exist_ok=True)
+    from paper_invoice_numbers import apply as apply_paper_invoice_numbers
+    apply_paper_invoice_numbers(assets)
     # Online routes now use the original current UI; cached routes remain offline-only.
     menu = assets / "big-brother-dashboard/mobile-main-menu-stockcontrol-v5.js"
     from history_fast import apply as apply_history_fast
