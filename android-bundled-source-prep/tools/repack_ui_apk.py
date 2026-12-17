@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build a UI-only APK from the exact checksum-verified published native payload.
-The normal Gradle build supplies reviewed UI assets and a version-only manifest.
+The normal Gradle build supplies reviewed UI assets. The published manifest is patched only in its two version fields.
 Neither the compiled candidate's executable code nor its optimization profiles
 are used. The result must be aligned, signed and independently audited again.
 """
@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import zipfile
+from manifest_version_only import release_manifest
 
 baseline, candidate, output, aapt = sys.argv[1:5]
 allowed = {"AndroidManifest.xml"} | {
@@ -34,7 +35,6 @@ def manifest_contract(apk):
     assert len(version) == 2, "Expected exactly two version attributes"
     return [line for line in lines if line not in version]
 
-assert manifest_contract(baseline) == manifest_contract(candidate), "Manifest differs beyond version attributes"
 with zipfile.ZipFile(baseline) as old, zipfile.ZipFile(candidate) as new:
     a, b = old.namelist(), new.namelist()
     assert len(a) == len(set(a)) and len(b) == len(set(b)), "Duplicate APK entries"
@@ -50,6 +50,7 @@ with zipfile.ZipFile(baseline) as old, zipfile.ZipFile(candidate) as new:
         for info in old.infolist():
             name = info.filename
             # Use published entry metadata and bytes for every unapproved file.
-            data = new.read(name) if name in allowed else old.read(name)
+            data = release_manifest(old.read(name)) if name == "AndroidManifest.xml" else (new.read(name) if name in allowed else old.read(name))
             out.writestr(info, data)
-print("UI-only unsigned APK prepared; native code and profiles unchanged")
+assert manifest_contract(baseline) == manifest_contract(output), "Patched manifest differs beyond version attributes"
+print("UI-only unsigned APK prepared; original manifest, native code and profiles preserved except version")
