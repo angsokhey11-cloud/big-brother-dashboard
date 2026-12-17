@@ -1,5 +1,6 @@
 """Read-only comparison of test APK against audited release, no installation."""
 import hashlib, sys, zipfile
+from manifest_version_only import release_manifest
 def contents(filename):
     with zipfile.ZipFile(filename) as z:
         names = z.namelist()
@@ -25,6 +26,8 @@ print("Changed APK entries:", sorted(changed))
 assert changed <= allowed, "Unexpected APK entry changes: "+str(changed-allowed)
 assert {"AndroidManifest.xml", "assets/big-brother-ar/ar-bank-wallet-picker-v1.js", "assets/big-brother-ar/all-receivable-engine-mobile.html", "assets/big-brother-dashboard/mobile.js"} <= changed, "Missing required update changes"
 assert not any(x.endswith((".dex", ".so")) or x.startswith("assets/dexopt/") for x in changed)
+with zipfile.ZipFile(sys.argv[1]) as old, zipfile.ZipFile(sys.argv[2]) as final:
+    assert final.read("AndroidManifest.xml") == release_manifest(old.read("AndroidManifest.xml")), "Unexpected manifest bytes"
 with zipfile.ZipFile(sys.argv[2]) as z:
     for name in ("mobile.js", "mobile-main-menu-stockcontrol-v5.js"):
         source = z.read("assets/big-brother-dashboard/" + name).decode()
