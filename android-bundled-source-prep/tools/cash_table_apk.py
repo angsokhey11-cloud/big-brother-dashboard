@@ -30,9 +30,9 @@ PINS = {
     ]
 }
 
-REPORT_REVISION = '06d8527e2ca9fad7ef722cc2aec39426cce5c22a'
+REPORT_REVISION = 'fb774bb49abc0a21d62a3abe08321ed1ce56565b'
 REPORT_FILES = {
-    "batch-v2-page.js": "b1f536eab0727fa6e6282c31bec46ec22d8c89bc44d7c4b975731fddba917cdc",
+    "batch-v2-page.js": "801f921218686122836aa54f150be273691dd2f2143ff82910a984e95cc6dc08",
     "batch-mobile.html": "af7d1c4e4ddb0d6cc7fa38cad3dd8cbfb334c2c1393ee7e8751408202692f920",
     "closed-batch-mobile.html": "69cc810a030a403dc1df051dab92ca1692cd43b377b3e31189c1d5b81c6654ee",
     "batch-report.html": "1ede4800ae0ce6a7ba0e40ee6ac62d02e8969eeecfc9a8304752a46ef4ed21fc",

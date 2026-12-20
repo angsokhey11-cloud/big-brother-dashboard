@@ -56,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           git init -q "$RUNNER_TEMP/report"
-          git -C "$RUNNER_TEMP/report" fetch --depth=1 https://github.com/angsokhey11-cloud/big-brother-stock-report.git 06d8527e2ca9fad7ef722cc2aec39426cce5c22a
+          git -C "$RUNNER_TEMP/report" fetch --depth=1 https://github.com/angsokhey11-cloud/big-brother-stock-report.git fb774bb49abc0a21d62a3abe08321ed1ce56565b
           git -C "$RUNNER_TEMP/report" checkout --detach FETCH_HEAD
           export BB_REPORT_REVISION="$(git -C "$RUNNER_TEMP/report" rev-parse HEAD)"
           echo "BB_REPORT_REVISION=$BB_REPORT_REVISION" >> "$GITHUB_ENV"
