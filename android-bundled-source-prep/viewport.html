@@ -1,0 +1,74 @@
+<style id="bb-available-screen">
+@media screen {
+  :root {
+    --bb-view:100vh;
+    --bb-view:100dvh;
+    --bb-top:env(safe-area-inset-top,0px);
+    --bb-foot:env(safe-area-inset-bottom,0px);
+    --bb-nav:calc(70px + var(--bb-foot));
+    --bb-head:calc(58px + var(--bb-top));
+  }
+  html.bb-bottom-nav-collapsed { --bb-nav:var(--bb-foot) }
+  html[data-bb-theme="premium-light"] #moduleScreen,
+  #moduleScreen.bb-offline-native { --bb-head:var(--bb-top) }
+  #mobileHome,#menuScreen,#moduleScreen,#loginScreen,#bootScreen,#settingsSheet {
+    top:var(--bb-offset,0px)!important;bottom:auto!important;
+    left:env(safe-area-inset-left,0px)!important;right:env(safe-area-inset-right,0px)!important;
+    width:auto!important;min-height:0!important;height:var(--bb-view)!important;
+    transform:none!important;box-shadow:none!important;
+  }
+  html #moduleScreen #moduleFrame, #moduleScreen #bbOfflineModulesScreen,
+  #moduleScreen .bb-mobile-module-transition-v3 {
+    top:var(--bb-head)!important;bottom:var(--bb-nav)!important;
+    height:max(0px,calc(100% - var(--bb-head) - var(--bb-nav)))!important;
+  }
+  #menuGrid { bottom:var(--bb-nav)!important;overflow:auto }
+  #mobileHome .mobile-scroll { padding-bottom:calc(var(--bb-nav) + 24px)!important }
+  #settingsSheet,#loginScreen {overflow:auto!important;grid-template-rows:minmax(0,1fr)}
+  #settingsSheet .sheet-card,#loginScreen .login-card {
+    max-height:calc(var(--bb-view) - var(--bb-top) - var(--bb-foot) - 28px)!important;
+    min-height:0!important;overflow:auto!important;max-width:100%;overscroll-behavior:contain;
+  }
+  #loginScreen input {font-size:max(16px,1rem)!important}
+  html .bb-bottom-nav-collapse {
+    right:calc(12px + env(safe-area-inset-right,0px));
+    bottom:calc(100% - var(--bb-offset,0px) - var(--bb-view) + var(--bb-nav) + 4px)!important;
+    min-width:42px;min-height:32px;
+  }
+}
+</style>
+<script>
+(()=>{
+  const root=document.documentElement, view=window.visualViewport;
+  let pending=false;
+  function resize(){
+    pending=false;
+    if(view && Math.abs(view.scale-1)>0.02)return;
+    root.style.setProperty('--bb-view',(view?.height || innerHeight)+'px');
+    root.style.setProperty('--bb-offset',(view?.offsetTop || 0)+'px');
+  }
+  function schedule(){if(!pending){pending=true;requestAnimationFrame(resize)}}
+  resize();
+  for(const event of ['resize','pageshow','orientationchange'])window.addEventListener(event,schedule);
+  view?.addEventListener('resize',schedule);
+  view?.addEventListener('scroll',schedule);
+  // Apply only inside the active mobile workspace, leaving printed invoices untouched.
+  document.addEventListener('load',event=>{
+    if(event.target.id!=='moduleFrame')return;
+    const doc=event.target.contentDocument;
+    if(!doc?.head || doc.getElementById('bb-module-fit'))return;
+    const style=doc.createElement('style');
+    style.id='bb-module-fit';
+    style.textContent=`@media screen {
+      dialog,[role="dialog"],.modal-content,.sheet-card {
+        box-sizing:border-box;max-width:100vw;max-height:100vh;max-height:100dvh;overflow:auto;
+      }
+      .table-wrap,.table-responsive,.table-scroll {min-width:0;max-width:100%;overflow-x:auto}
+      form input:not([type="checkbox"]):not([type="radio"]),form select,form textarea {
+        box-sizing:border-box;max-width:100%;min-width:0;
+      }
+    }`;
+    doc.head.append(style);
+  },true);
+})();
+</script>
