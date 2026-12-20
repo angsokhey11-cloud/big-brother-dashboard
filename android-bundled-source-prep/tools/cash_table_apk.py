@@ -1,8 +1,8 @@
-"""Scoped Daily Cash Collection UI-only release from published Android v3.0.50."""
+"""Scoped Daily Cash Collection UI-only release from published Android v3.0.51."""
 import hashlib, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
 from manifest_version_only import patch_manifest
 REVISION = "20261217-prefill-lock1"
-BASELINE = 30050
+BASELINE = 30051
 PACKAGE = "com.bigbrother.online.bundleddev"
 ROOT = "assets/"
 DASH = ROOT+"big-brother-dashboard/"
@@ -30,11 +30,11 @@ PINS = {
     ]
 }
 
-CASH_REVISION = '82ea9d7a6262b3a643d79e1aba8a586c11c95581'
+CASH_REVISION = 'a2e783e2542bcfabd025b1e204bf3851f286092b'
 CASH_FILES = {
-    "mobile.html": "eb15abf14dca26bb4e4f8f3b135ff788704c65f09c19221cb9f089bc18a69522",
-    "mobile-daily-cash-ui.js": "10d300d6f835fac4a6038dcf86e5b9f9d7a1e420cfab10928d47a866b374a766",
-    "mobile-daily-cash.css": "3ae2b77744f5b7cbc722e2786a524381075078f0ce810df256913a28fba32492"
+    "mobile.html": "647310012cd582807dce5df4be7c29cdff52205f2aa7e9da7743f1e55c14820b",
+    "mobile-daily-cash-ui.js": "bee045460ff29ad4732693f8dae743c8f11c26e074c86b50488c14482cea65aa",
+    "mobile-daily-cash.css": "0d945347a89d006271b624efbdfacace0268f075ecddd901286a3d4ad83f99bf"
 }
 CASH = ROOT+'big-brother-daily-cash-collection/'
 def expected(old,sources):
@@ -52,28 +52,28 @@ def expected(old,sources):
     for path in ('mobile.js','mobile-main-menu-stockcontrol-v5.js','mobile-main-menu-v3.js'):
         src=old.read(DASH+path)
         prefix=b'https://app.bigbrother.test/big-brother-daily-cash-collection/'
-        before=prefix+b'mobile.html?embed=1&v=20261220-table1'
+        before=prefix+b'mobile.html?embed=1&v=20261220-receipt2'
         assert src.count(before)==1
-        changes[DASH+path]=src.replace(before,prefix+b'mobile.html?embed=1&v=20261220-receipt2')
+        changes[DASH+path]=src.replace(before,prefix+b'mobile.html?embed=1&v=20261220-receipt3')
     for path in ('mobile.html','sw.js'):
         src=old.read(DASH+path)
         for script in (b'mobile.js',b'mobile-main-menu-stockcontrol-v5.js'):
-            tag=script+b'?v=20261220-table1'
+            tag=script+b'?v=20261220-receipt2'
             assert src.count(tag)==(1 if path=='mobile.html' else 2)
-            src=src.replace(tag,script+b'?v=20261220-receipt2')
+            src=src.replace(tag,script+b'?v=20261220-receipt3')
         if path=='sw.js':
-            assert src.count(b'bb-mobile-shell-bundled-dcc-table1')==1
-            src=src.replace(b'bb-mobile-shell-bundled-dcc-table1',b'bb-mobile-shell-bundled-receipt2')
+            assert src.count(b'bb-mobile-shell-bundled-receipt2')==1
+            src=src.replace(b'bb-mobile-shell-bundled-receipt2',b'bb-mobile-shell-bundled-receipt3')
         changes[DASH+path]=src
     assert len(changes)==9 and all(old.read(p)!=data for p,data in changes.items())
     return changes
 
 def validate_base(path, manifest_path):
     m=json.loads(pathlib.Path(manifest_path).read_text())
-    assert m["versionCode"]==BASELINE and m["package"]==PACKAGE and m["name"]=="BIG-BROTHER-Online-Bundled-DEV-30050.apk"
+    assert m["versionCode"]==BASELINE and m["package"]==PACKAGE and m["name"]=="BIG-BROTHER-Online-Bundled-DEV-30051.apk"
     assert m["channel"]=="bundled-online-dev" and m["size"]==pathlib.Path(path).stat().st_size
     assert hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()==m["sha256"],"Published baseline checksum mismatch"
-    assert m["sha256"]=="300c3e347e31ab7ee68887c2869254172d0dce837355aef3628b1320120d24ac"
+    assert m["sha256"]=="0d9b192bb56a3cd3995b4f21b61ac7d21ed4393d5823123fa6a7bacfdfef3ad2"
     return m["sha256"]
 
 mode, baseline, manifest, target, sources_dir=sys.argv[1:6]
@@ -108,5 +108,5 @@ with zipfile.ZipFile(baseline) as old:
             for p in names:
                 assert final.read(p)==replacements.get(p,old.read(p)), "Unexpected APK bytes: "+p
         print("PASS exact 9-entry delta; all remaining files including payment helpers, native DEX, libraries, permissions and unrelated modules unchanged")
-        print("Verified v3.0.50 baseline SHA256:",base_sha)
+        print("Verified v3.0.51 baseline SHA256:",base_sha)
     else: raise ValueError(mode)
