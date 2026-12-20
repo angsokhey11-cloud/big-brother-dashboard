@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const source=fs.readFileSync('index.html','utf8');
 const legacy=fs.readFileSync('legacy-dashboard-v3.40.html','utf8');
 const invoiceRoot='https://angsokhey11-cloud.github.io/big-brother-invoice-generator/';
-const version='20261123-batch-restore-sidecar1';
+const version='20261220-consolidated-wallet1';
 const required=[
  ['latest desktop URL',source.includes(invoiceRoot+'?embed=1&v='+version)],
  ['legacy Invoice URL matched',legacy.includes('invoice: "'+invoiceRoot+'?embed=1&v=20260924-cashbank1"')],
@@ -14,8 +14,8 @@ const required=[
  ['iframe guard matched',legacy.includes('          frame.contentWindow?.BB_INVOICE_GENERATOR_BUILD !==\n          expectedInvoiceBuild;')],
  ['latest invoice build used',source.includes('"      \'20260924-invoiceseq1\';"')],
  ['admin role from authenticated profile',source.includes('getProfile?.()?.user?.isAdmin === true')],
- ['admin pilot enabled',source.includes("if (isAdmin) next.searchParams.set('bbMultiBankPilot', '1');")],
- ['staff pilot flag removed',source.includes("else next.searchParams.delete('bbMultiBankPilot');")],
+ ['legacy admin pilot query enabled',source.includes("if (isAdmin) next.searchParams.set('bbMultiBankPilot', '1');")],
+ ['legacy pilot query removed for staff (not a wallet access gate)',source.includes("else next.searchParams.delete('bbMultiBankPilot');")],
  ['iframe URL version checked',source.includes("new URL(frame.src).searchParams.get('v')")],
  ['iframe pilot status checked',source.includes("new URL(frame.src).searchParams.get('bbMultiBankPilot')")],
  ['fresh legacy source requested',source.includes('legacy-dashboard-v3.40.html?v=20261122-nav-return1')],
