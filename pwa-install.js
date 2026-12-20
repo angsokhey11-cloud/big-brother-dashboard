@@ -98,7 +98,8 @@ function reloadWhenSafe(){
   // Never discard an in-progress invoice, payment, stock entry or login.
   if($('loginScreen')&&!$('loginScreen').hidden)return;
   if($('moduleScreen')&&!$('moduleScreen').hidden)return;
-  if(!homeVisible())return;
+  if(!homeVisible() || ($('settingsSheet')&&!$('settingsSheet').hidden))return;
+  if(document.activeElement?.matches('input,textarea,select,[contenteditable=true]'))return;
   bbSwReloading=true;
   location.reload();
 }
@@ -107,6 +108,11 @@ function registerWorker(){
 
   // A first-time device has no controller yet. Gaining its first controller
   // must never reload the login screen while the user is trying to type.
+  navigator.serviceWorker.addEventListener('message',event=>{
+    if(event.source!==navigator.serviceWorker.controller || event.data?.type!=='bb-shell-updated')return;
+    bbSwReloadPending=true;
+    reloadWhenSafe();
+  });
   const hadController=Boolean(navigator.serviceWorker.controller);
 
   navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{
@@ -123,10 +129,11 @@ function registerWorker(){
     };
     document.addEventListener('visibilitychange',foregroundCheck);
     document.addEventListener('visibilitychange',reloadWhenSafe);
+    document.addEventListener('focusout',()=>setTimeout(reloadWhenSafe,0));
     window.addEventListener('focus',()=>{check();reloadWhenSafe();});
     window.addEventListener('online',()=>{check();reloadWhenSafe();});
     const observer=new MutationObserver(()=>{if(bbSwReloadPending)queueMicrotask(reloadWhenSafe);});
-    for(const id of ['loginScreen','moduleScreen','mobileHome']){const el=$(id);if(el)observer.observe(el,{attributes:true,attributeFilter:['hidden']});}
+    for(const id of ['loginScreen','moduleScreen','mobileHome','settingsSheet']){const el=$(id);if(el)observer.observe(el,{attributes:true,attributeFilter:['hidden']});}
   }).catch(error=>console.warn('BIG BROTHER service worker:',error));
 }
 function loadMainMenuV4(){if(document.querySelector('script[data-bb-main-menu-v4]')||window.BBMobileRouteV4)return;const script=document.createElement('script');script.src='mobile-main-menu-v3.js?v=20261220-accounting-native1';script.async=false;script.dataset.bbMainMenuV4='1';document.body.appendChild(script)}

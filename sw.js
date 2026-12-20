@@ -1,5 +1,5 @@
 /* BIG BROTHER Mobile + Desktop PWA service worker V2.0 — Web Push */
-const CACHE='bb-mobile-shell-v206-update-delivery';
+const CACHE='bb-mobile-shell-v207-first-launch';
 const ORIGINAL_FALLBACKS={"/big-brother-batch-selling-tracker/index.html":"offline-original-tracker.html","/big-brother-sales-support/your-stock.html":"offline-original-your-stock.html","/big-brother-daily-cash-collection/legacy-google-v4.7.html":"offline-original-collection.html","/big-brother-daily-cash-collection/your-collection-mobile-cards-v1.html":"offline-original-collection-skin.html","/big-brother-daily-cash-collection/your-collection-mobile.html":"offline-original-collection-mobile.html","/invoice-history/legacy-google-v4.6.3.html":"offline-original-history.html","/big-brother-report/monthly-sales-mobile.html":"offline-original-monthly.html","/big-brother-report/monthly-product-groups-v1.js":"offline-original-monthly-groups.js","/big-brother-report/monthly-product-daily-v1.js":"offline-original-monthly-daily.js","/big-brother-report/monthly-daily-a4-export-v1.js":"offline-original-monthly-export.js","/big-brother-sales-support/index.html":"offline-original-support.html","/big-brother-sales-support/legacy-google-v1.10.html":"offline-original-support-engine.html","/big-brother-sales-support/dual-currency-sales-support-patch.js":"offline-original-support-currency.js"};
 const MOBILE_FILES=new Set([
   ...Object.values(ORIGINAL_FALLBACKS),
@@ -23,8 +23,8 @@ function injectRouter(html){
 /*
  * Mobile Performance V2
  * - Only the dashboard's public, versioned application files are cached.
- * - App shell is served immediately from cache after installation, then
- *   refreshed in the background so subsequent launches get new HTML.
+ * - Prefer current HTML on launch. Offline and stalled connections can
+ *   use the saved shell while a late update waits for a safe handoff.
  * - Versioned CSS/JS remains cache-first until its URL version changes.
  * - Never intercept authentication, Supabase APIs, user files, or writes.
  */
@@ -73,7 +73,7 @@ const PRECACHE=[
   './mobile-offline-daily-sale-v1.html?embed=1&v=20261128-shared-daily-v1',
   './mobile-offline-calculator-dual-currency-v1.js?v=20261028-sameui1',
   './mobile-offline-calculator-adapter-v1.js?v=20261028-seamless1','./mobile-offline-calculator-adapter-v1.js?v=20261128-shared-support-v1',
-  './pwa-install.js?v=20261220-safe-refresh1',
+  './pwa-install.js?v=20261220-first-launch2',
   './mobile-module-transition-v3.js?v=20261024-module-transition1',
   './bb-web-push-client-v1.js?v=20261025-webpush-v1',
   './mobile-ui-policy-v1.js?v=20260915-2',
@@ -105,7 +105,7 @@ self.addEventListener('install',event=>{
     // Other decorations remain optional; old worker stays active on failed install.
     const critical=new Set([
       './mobile-offline-workspace-v1.js?v=20261029-v6-liveget2',
-      './pwa-install.js?v=20261220-safe-refresh1',
+      './pwa-install.js?v=20261220-first-launch2',
       './mobile.js?v=20261220-accounting-native1',
       './mobile-main-menu-stockcontrol-v5.js?v=20261220-accounting-native1',
       './mobile-sales-support-home.js?v=20261128-shared-daily-v1-psc-menu213',
@@ -189,26 +189,45 @@ self.addEventListener('fetch',event=>{
   if(!withinMobileShell(url))return;
 
   if(fileName(url)==='mobile.html'){
-    // The fresh shell download never blocks displaying an installed app.
-    const refresh=fetch(request,{cache:'no-store'}).then(async response=>{
-      if(response.ok){
-        const cache=await caches.open(CACHE);
-        await cache.put(SHELL_URL,response.clone());
-      }
-      return response;
+    // Only public shell HTML is cached. Never wait for disk writes to render it.
+    const cache=caches.open(CACHE).catch(()=>null);
+    const saved=cache.then(c=>c?.match(SHELL_URL)).catch(()=>null);
+    const fresh=fetch(request,{cache:'no-store'}).then(async response=>{
+      if(!response.ok || response.redirected)return null;
+      const html=await response.text();
+      if(!html.includes('id="mobileHome"') || !html.includes('</html>'))return null;
+      return html;
     }).catch(()=>null);
-    event.waitUntil(refresh.then(()=>undefined));
-    event.respondWith((async()=>{
-      const cache=await caches.open(CACHE);
-      const cached=await cache.match(SHELL_URL);
-      // Give an online launch a bounded chance to receive the current shell.
-      // Preserve instant fallback for offline/slow devices and never clear user data.
-      const response=await Promise.race([refresh,new Promise(resolve=>setTimeout(()=>resolve(null),1200))]);
-      if(response?.ok)return shellResponse(response);
-      if(cached)return shellResponse(cached);
-      const retry=await refresh;
-      if(retry?.ok)return shellResponse(retry);
-      return new Response('BIG BROTHER mobile shell unavailable.',{status:503});
+    const stored=fresh.then(async html=>{
+      if(!html)return false;
+      const c=await cache;
+      if(!c)return false;
+      await c.put(SHELL_URL,new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+      return true;
+    }).catch(()=>false);
+    let usedFallback=false;
+    const launch=(async()=>{
+      let timer;
+      const timeout=new Promise(resolve=>{timer=setTimeout(()=>resolve(null),4000)});
+      const html=await Promise.race([fresh,timeout]);
+      clearTimeout(timer);
+      if(html)return shellResponse(new Response(html));
+      const cached=await saved;
+      if(cached){
+        usedFallback=true;
+        return shellResponse(cached.clone());
+      }
+      const retry=await fresh;
+      return retry?shellResponse(new Response(retry)):new Response('BIG BROTHER mobile shell unavailable.',{status:503});
+    })();
+    event.respondWith(launch);
+    event.waitUntil((async()=>{
+      await launch;
+      if(!await stored || !usedFallback || !event.resultingClientId)return;
+      if(await (await saved).text()===await fresh)return;
+      // Notify only this navigation. The page guards active forms and login.
+      const client=await self.clients.get(event.resultingClientId);
+      client?.postMessage({type:'bb-shell-updated'});
     })());
     return;
   }
