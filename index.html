@@ -1325,10 +1325,10 @@ body{
     /* Refresh only the desktop A/R workspace URLs after all route injections. */
     html=html.replaceAll(
       'big-brother-ar/?embed=1&view=your&v=20261001-ar-layout3',
-      'big-brother-ar/?embed=1&view=your&v=20261220-grouped-ledger2'
+      'big-brother-ar/?embed=1&view=your&v=20261220-refund-date3'
     ).replaceAll(
       'big-brother-ar/?embed=1&view=all&v=20261001-ar-layout3',
-      'big-brother-ar/?embed=1&view=all&v=20261220-grouped-ledger2'
+      'big-brother-ar/?embed=1&view=all&v=20261220-refund-date3'
     );
 
     /* Preserve the original working Stock Key-In button. Force the existing
@@ -1375,7 +1375,7 @@ body{
       +html.slice(dialogBodyClose);
 
     html=html.replace('big-brother-daily-sale-summary/?embed=1&v=1','big-brother-daily-sale-summary/?embed=1&v=20261217-wide-preview4');
-    html=html.replace('big-brother-daily-cash-collection/?embed=1&v=20261017-crossday1','big-brother-daily-cash-collection/?embed=1&v=20261217-date-salesman5');
+    html=html.replace('big-brother-daily-cash-collection/?embed=1&v=20261017-crossday1','big-brother-daily-cash-collection/?embed=1&v=20261220-recorded-expense-fx1');
     html=html.replace('</body>', '<scr'+'ipt src="dashboard-sidebar-toggle-v1.js?v=20261216-responsive-workspace1"></scr'+'ipt></body>');
     // Telegram Manager must load as an independent admin menu AFTER the
     // original Notification Center and all Dashboard feature integrations.
