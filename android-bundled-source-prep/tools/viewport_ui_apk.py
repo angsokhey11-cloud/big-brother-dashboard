@@ -1,8 +1,8 @@
-"""Scoped mobile viewport UI-only release from published Android v3.0.47."""
+"""Scoped mobile typography UI-only release from published Android v3.0.48."""
 import hashlib, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
 from manifest_version_only import patch_manifest
 REVISION = "20261217-prefill-lock1"
-BASELINE = 30047
+BASELINE = 30048
 PACKAGE = "com.bigbrother.online.bundleddev"
 ROOT = "assets/"
 DASH = ROOT+"big-brother-dashboard/"
@@ -37,16 +37,16 @@ def expected(old,sources):
     path=DASH+"mobile.html"
     html=old.read(path).decode()
     assert html.count("</head>")==html.count("viewport-fit=cover")==1
-    layout=(pathlib.Path(__file__).resolve().parents[1]/"viewport.html").read_text()
-    html=html.replace("viewport-fit=cover","viewport-fit=cover,interactive-widget=resizes-content").replace("</head>",layout+"</head>")
+    layout=(pathlib.Path(__file__).resolve().parents[1]/"typography.html").read_text()
+    html=html.replace("</head>",layout+"</head>")
     return {path:html.encode(),"AndroidManifest.xml":patch_manifest(old.read("AndroidManifest.xml"),code,name,BASELINE)}
 
 def validate_base(path, manifest_path):
     m=json.loads(pathlib.Path(manifest_path).read_text())
-    assert m["versionCode"]==BASELINE and m["package"]==PACKAGE and m["name"]=="BIG-BROTHER-Online-Bundled-DEV-30047.apk"
+    assert m["versionCode"]==BASELINE and m["package"]==PACKAGE and m["name"]=="BIG-BROTHER-Online-Bundled-DEV-30048.apk"
     assert m["channel"]=="bundled-online-dev" and m["size"]==pathlib.Path(path).stat().st_size
     assert hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()==m["sha256"],"Published baseline checksum mismatch"
-    assert m["sha256"]=="82886f16c9831185d7006b85c7ddb0e73616ead0ba3bdacf0dda6e408947f9f2"
+    assert m["sha256"]=="c074e75747197c7c849ef848f99726b7c881f64071ba72522e07ab7028403a6b"
     return m["sha256"]
 
 mode, baseline, manifest, target, sources_dir=sys.argv[1:6]
@@ -81,5 +81,5 @@ with zipfile.ZipFile(baseline) as old:
             for p in names:
                 assert final.read(p)==replacements.get(p,old.read(p)), "Unexpected APK bytes: "+p
         print("PASS exact two-entry delta; all remaining files including payment helpers, native DEX, libraries, permissions and accounting modules unchanged")
-        print("Verified v3.0.47 baseline SHA256:",base_sha)
+        print("Verified v3.0.48 baseline SHA256:",base_sha)
     else: raise ValueError(mode)
