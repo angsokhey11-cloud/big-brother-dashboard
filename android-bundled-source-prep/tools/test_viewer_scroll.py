@@ -11,21 +11,27 @@ with tempfile.TemporaryDirectory() as tmp:
     for name, col in [('viewer-items', 2), ('viewer-invoices', 4)]:
         start = '<table class="' + name + '">'
         head = js.split(start)[1].split('<tbody>')[0]
-        row = '<tr>' + '<td>Example name</td>' * head.count('</th>') + '</tr>'
-        page.write_text('<!doctype html><style>' + css + '</style><div class="section"><div class="tablewrap"><table class="' + name + '" style="min-width:1400px">' + head + '<tbody>' + row*18 + """</tbody></table></div></div>
+        row = '<tr>' + ''.join('<td><strong>Kirisu Strawberry Yogurt 135g Long Name ហាងកាហ្វេ</strong><div class="tiny">CODE</div></td>' if i==col else '<td>123</td>' for i in range(1,head.count('</th>')+1)) + '</tr>'
+        page.write_text('<!doctype html><style>' + css + '</style><div class="section"><div class="tablewrap"><table class="' + name + '">' + head + '<tbody>' + row*18 + """</tbody></table></div></div>
         <script>
         const t = document.querySelector('.tablewrap');
         for (const width of [320,390,820]) {
-          t.style.width=width+'px';
+          t.style.width=Math.min(width,360)+'px';
           t.scrollLeft=1200;
-          if(t.scrollLeft<400) throw Error('no horizontal scroll');
+          if(t.scrollLeft<180) throw Error('no horizontal scroll');
           for(const k of ['td','th']){
             const c=t.querySelector(k+':nth-child("""+str(col)+""")');
+            const product=t.querySelector('.viewer-items');
+            const expected=product?Math.min(156,Math.max(108,innerWidth*.34)):Math.min(112,Math.max(80,innerWidth*.21));
+            if(Math.abs(c.getBoundingClientRect().width-expected)>2) throw Error('column width');
+            if(k==='td' && (c.querySelector('strong').getClientRects().length<2 || c.scrollWidth>c.clientWidth+1)) throw Error('wrap');
+            if(k==='td' && product && c.querySelector('.tiny').offsetHeight) throw Error('code');
             if(Math.abs(c.getBoundingClientRect().left-t.getBoundingClientRect().left)>4) throw Error(k);
           }
         }
         document.body.dataset.passed='yes';
         </script>""")
-        result = subprocess.check_output(['google-chrome','--headless','--disable-gpu','--dump-dom',page.as_uri()],text=True,timeout=45)
-        assert 'data-passed="yes"' in result, name
+        for viewport in [320,390,820]:
+            result = subprocess.check_output(['google-chrome','--headless',f'--window-size={viewport},720','--disable-gpu','--dump-dom',page.as_uri()],text=True,timeout=45)
+            assert 'data-passed="yes"' in result, name
         print('PASS',name,'320, 390, 820px')

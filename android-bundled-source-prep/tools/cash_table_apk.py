@@ -1,8 +1,8 @@
-"""Scoped Batch workspace UI-only release from published Android v3.0.54."""
+"""Scoped Batch workspace UI-only release from published Android v3.0.55."""
 import hashlib, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
 from manifest_version_only import patch_manifest
 REVISION = "20261217-prefill-lock1"
-BASELINE = 30054
+BASELINE = 30055
 PACKAGE = "com.bigbrother.online.bundleddev"
 ROOT = "assets/"
 DASH = ROOT+"big-brother-dashboard/"
@@ -30,11 +30,10 @@ PINS = {
     ]
 }
 
-REPORT_REVISION = '1dbb5edd1c6a89217eb0554d68eb6bc17a8f2771'
+REPORT_REVISION = '8c98bb5cf7d7e0654e5774f5d579143174302974'
 REPORT_FILES = {
-    "batch-v2-page.js": "5f543227d9639bb60738eb07b75dda30370c22243e7626c0468d22aaf77329da",
-    "batch-mobile.html": "06398e2866885299cf8c890b387094915bade5b6f0c5bde8aa56fdba78a0e03f",
-    "closed-batch-mobile.html": "adacd8fa0d58feefd5171842c1d6a45e8ef87d513610c0dc6bb0664d729dac4b"
+    "closed-batch-mobile.html": "52db7fc00f9be1e104f8b35c846d2baf59b70442fd8966f129bc17e0f8ad80c9",
+    "batch-mobile.html": "e0c0e89341dffe65d28d94465f228a65b60c2dcd61e32f5c2f989c72493212fb"
 }
 REPORT = ROOT+"big-brother-stock-report/"
 def expected(old,sources):
@@ -49,15 +48,15 @@ def expected(old,sources):
         data=(repo/path).read_bytes()
         assert hashlib.sha256(data).hexdigest()==digest and b'angsokhey11-cloud.github.io' not in data,path
         changes[REPORT+path]=data
-    assert len(changes)==4 and all(old.read(p)!=data for p,data in changes.items())
+    assert len(changes)==3 and all(old.read(p)!=data for p,data in changes.items())
     return changes
 
 def validate_base(path, manifest_path):
     m=json.loads(pathlib.Path(manifest_path).read_text())
-    assert m["versionCode"]==BASELINE and m["package"]==PACKAGE and m["name"]=="BIG-BROTHER-Online-Bundled-DEV-30054.apk"
+    assert m["versionCode"]==BASELINE and m["package"]==PACKAGE and m["name"]=="BIG-BROTHER-Online-Bundled-DEV-30055.apk"
     assert m["channel"]=="bundled-online-dev" and m["size"]==pathlib.Path(path).stat().st_size
     assert hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()==m["sha256"],"Published baseline checksum mismatch"
-    assert m["sha256"]=="9f306c5f3396a0778460db1cc18b40e90d523decaed8956901a69779c74e7dd5"
+    assert m["sha256"]=="d19b09f880f223eec27a621b8c04b2c61bbd3a7176a75a84e5fda3b3ee3a2f21"
     return m["sha256"]
 
 mode, baseline, manifest, target, sources_dir=sys.argv[1:6]
@@ -91,6 +90,6 @@ with zipfile.ZipFile(baseline) as old:
             assert set(final.namelist())==set(names)
             for p in names:
                 assert final.read(p)==replacements.get(p,old.read(p)), "Unexpected APK bytes: "+p
-        print("PASS exact 4-entry delta; all remaining files including payment helpers, native DEX, libraries, permissions and unrelated modules unchanged")
-        print("Verified v3.0.54 baseline SHA256:",base_sha)
+        print("PASS exact 3-entry delta; all remaining files including payment helpers, native DEX, libraries, permissions and unrelated modules unchanged")
+        print("Verified v3.0.55 baseline SHA256:",base_sha)
     else: raise ValueError(mode)
