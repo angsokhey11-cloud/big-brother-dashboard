@@ -98,6 +98,7 @@ function reloadWhenSafe(){
   // Never discard an in-progress invoice, payment, stock entry or login.
   if($('loginScreen')&&!$('loginScreen').hidden)return;
   if($('moduleScreen')&&!$('moduleScreen').hidden)return;
+  if(!homeVisible())return;
   bbSwReloading=true;
   location.reload();
 }
@@ -110,23 +111,25 @@ function registerWorker(){
 
   navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{
     const check=()=>reg.update().catch(()=>{});
-    check();
-
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
       if(!hadController)return;
       bbSwReloadPending=true;
       reloadWhenSafe();
     });
 
+    check();
     const foregroundCheck=()=>{
       if(document.visibilityState==='visible')check();
     };
     document.addEventListener('visibilitychange',foregroundCheck);
     document.addEventListener('visibilitychange',reloadWhenSafe);
-    window.addEventListener('focus',check);
+    window.addEventListener('focus',()=>{check();reloadWhenSafe();});
+    window.addEventListener('online',()=>{check();reloadWhenSafe();});
+    const observer=new MutationObserver(()=>{if(bbSwReloadPending)queueMicrotask(reloadWhenSafe);});
+    for(const id of ['loginScreen','moduleScreen','mobileHome']){const el=$(id);if(el)observer.observe(el,{attributes:true,attributeFilter:['hidden']});}
   }).catch(error=>console.warn('BIG BROTHER service worker:',error));
 }
-function loadMainMenuV4(){if(document.querySelector('script[data-bb-main-menu-v4]')||window.BBMobileRouteV4)return;const script=document.createElement('script');script.src='mobile-main-menu-v3.js?v=20260915-4';script.async=false;script.dataset.bbMainMenuV4='1';document.body.appendChild(script)}
+function loadMainMenuV4(){if(document.querySelector('script[data-bb-main-menu-v4]')||window.BBMobileRouteV4)return;const script=document.createElement('script');script.src='mobile-main-menu-v3.js?v=20261220-accounting-native1';script.async=false;script.dataset.bbMainMenuV4='1';document.body.appendChild(script)}
 function loadMobilePolicy(){if(document.querySelector('script[data-bb-mobile-policy-v1]')||window.BBMobileUIPolicyV1)return;const script=document.createElement('script');script.src='mobile-ui-policy-v1.js?v=20260915-2';script.async=false;script.dataset.bbMobilePolicyV1='1';document.body.appendChild(script)}
 function loadNavigationV5(){if(document.querySelector('script[data-bb-navigation-v5]')||window.BBMobileNavigationV5)return;const script=document.createElement('script');script.src='mobile-navigation-v5.js?v=20260920-history6';script.async=false;script.dataset.bbNavigationV5='1';document.body.appendChild(script)}
 function loadThemeV1(){if(document.querySelector('script[data-bb-theme-v1]')||window.BBMobileThemeV1)return;const script=document.createElement('script');script.src='mobile-theme-v1.js?v=20260916-2';script.async=false;script.dataset.bbThemeV1='1';document.body.appendChild(script)}
