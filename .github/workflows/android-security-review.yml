@@ -54,7 +54,9 @@ jobs:
           with zipfile.ZipFile(apk) as z:
               assert z.testzip() is None
               expected={'assets/'+str(p.relative_to(assets)):p for p in assets.rglob('*') if p.is_file()}
-              delivered={n for n in z.namelist() if n.startswith('assets/') and not n.endswith('/')}
+              profiles={'assets/dexopt/baseline.prof','assets/dexopt/baseline.profm'}
+              assert profiles<=set(z.namelist()), 'Generated ART profiles missing'
+              delivered={n for n in z.namelist() if n.startswith('assets/') and not n.endswith('/') and n not in profiles}
               assert delivered==set(expected),(delivered-set(expected),set(expected)-delivered)
               for name,p in expected.items():assert z.read(name)==p.read_bytes(),name
               dex=b''.join(z.read(n) for n in z.namelist() if re.fullmatch(r'classes\d*\.dex',n))

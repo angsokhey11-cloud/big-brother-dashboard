@@ -30,6 +30,8 @@ def stage(apk,cache=None):
         for info in z.infolist():
             if not info.filename.startswith('assets/') or info.is_dir():continue
             name=info.filename.removeprefix('assets/');p=pathlib.PurePosixPath(name)
+            # These compiler-generated ART profiles must be regenerated for new native DEX.
+            if name in {'dexopt/baseline.prof','dexopt/baseline.profm'}:continue
             assert not p.is_absolute() and '..' not in p.parts and '\\' not in name
             b=z.read(info);target=assets/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(b);baseline[name]=digest(b)
     # Apply exact previously reviewed repair, not live PWA source.
