@@ -1,0 +1,72 @@
+name: BIG BROTHER Android security review (unsigned)
+on:
+  push:
+    branches: [android-security-review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.ref == 'refs/heads/android-security-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Retrieve exact audited published payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30061.apk --dir "$RUNNER_TEMP"
+      - name: Prepare hardened native shell and verified accounting assets
+        run: python3 android-bundled-source-prep/tools/stage_security_review.py "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30061.apk"
+      - name: Compile unsigned release candidate (no signing or publication)
+        env:
+          BB_STABLE_VERSION_CODE: '30062'
+          BB_STABLE_VERSION_NAME: '3.0.62'
+        run: gradle --no-daemon -p android-bundled-source-prep/build/android assembleRelease
+      - name: Verify actual output permissions, package and accounting assets
+        run: |
+          set -euo pipefail
+          root=android-bundled-source-prep/build
+          apk="$root/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "$apk"
+          aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/bb-security-badging.txt"
+          grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='30062' versionName='3.0.62-bundled-dev'" "$RUNNER_TEMP/bb-security-badging.txt"
+          ! grep -q 'application-debuggable' "$RUNNER_TEMP/bb-security-badging.txt"
+          "$aapt" dump permissions "$apk" > "$RUNNER_TEMP/bb-security-permissions.txt"
+          python3 - "$apk" "$root/android/app/src/main/assets" "$RUNNER_TEMP/bb-security-permissions.txt" <<'PY'
+          import zipfile,pathlib,sys,re
+          apk,assets,perms=sys.argv[1:];assets=pathlib.Path(assets)
+          allowed={'android.permission.INTERNET','android.permission.ACCESS_NETWORK_STATE','android.permission.POST_NOTIFICATIONS','android.permission.CAMERA','android.permission.ACCESS_COARSE_LOCATION','android.permission.ACCESS_FINE_LOCATION','android.permission.WAKE_LOCK','com.google.android.c2dm.permission.RECEIVE','com.bigbrother.online.bundleddev.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
+          actual=set(re.findall(r"uses-permission(?:-sdk-\d+)?: name='([^']+)'",pathlib.Path(perms).read_text()))
+          assert actual==allowed,(actual-allowed,allowed-actual)
+          with zipfile.ZipFile(apk) as z:
+              assert z.testzip() is None
+              expected={'assets/'+str(p.relative_to(assets)):p for p in assets.rglob('*') if p.is_file()}
+              delivered={n for n in z.namelist() if n.startswith('assets/') and not n.endswith('/')}
+              assert delivered==set(expected),(delivered-set(expected),set(expected)-delivered)
+              for name,p in expected.items():assert z.read(name)==p.read_bytes(),name
+              dex=b''.join(z.read(n) for n in z.namelist() if re.fullmatch(r'classes\d*\.dex',n))
+              assert b'BBNativeAppUpdate' in dex and b'Catalog identity mismatch' in dex
+              assert b'ACTION_MANAGE_UNKNOWN_APP_SOURCES' not in dex and b'application/vnd.android.package-archive' not in dex
+          print('PASS exact staged web assets, least-privilege APK permission set, and read-only update bridge')
+          PY
+      - name: Upload review report only (no APK)
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-security-review-report
+          path: |
+            android-bundled-source-prep/build/security-review-report.json
+            ${{ runner.temp }}/bb-security-permissions.txt
+            ${{ runner.temp }}/bb-security-badging.txt

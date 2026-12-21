@@ -246,6 +246,9 @@ document.open();document.write(html);document.close();""")
     print("Remaining external hosts (static references):", ", ".join(sorted(external)))
 
 
+    stage_native(app)
+
+def stage_native(app, managed_updates=False):
     java = app / "src/main/java/com/bigbrother/online"
     for name in ("MainActivity.java", "BBNativeFileActions.java", "BBNativePrint.java"):
         p = java / name
@@ -356,11 +359,16 @@ document.open();document.write(html);document.close();""")
             s = replace_once(s, "        super.onPause();", "        if(bundledUpdate!=null)bundledUpdate.pause();\n        super.onPause();")
             s = replace_once(s, "        super.onResume();", "        super.onResume();\n        if(bundledUpdate!=null){bundledUpdate.resume();reconnectHandler.postDelayed(()->{if(bundledUpdate!=null)bundledUpdate.check();},250);}")
             s = replace_once(s, "        if(nativePrint!=null)nativePrint.destroy();", "        if(bundledUpdate!=null){bundledUpdate.destroy();bundledUpdate=null;}\n        if(nativePrint!=null)nativePrint.destroy();")
+        if name == "MainActivity.java":
+            s = replace_once(s, '            } else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {\n                permission = Manifest.permission.RECORD_AUDIO;','')
+            s = replace_once(s, '            else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)\n                && hasAndroidPermission(Manifest.permission.RECORD_AUDIO))\n                allowed.add(resource);','')
+            s = replace_once(s, '        config.setAllowFileAccess(false);','        config.setAllowFileAccess(false);\n        config.setAllowFileAccessFromFileURLs(false);\n        config.setAllowUniversalAccessFromFileURLs(false);\n        config.setSafeBrowsingEnabled(true);\n        WebView.setWebContentsDebuggingEnabled(false);')
+            s = s.replace("Restrict camera, microphone and location", "Restrict camera and location")
         p.write_text(s, encoding="utf-8")
-    shutil.copy2(ROOT / "android/BundledUpdate.java", java / "BundledUpdate.java")
+    shutil.copy2(ROOT / ("android/ManagedUpdate.java" if managed_updates else "android/BundledUpdate.java"), java / "BundledUpdate.java")
     shutil.copy2(ROOT / "android/UpdateTruckView.java", java / "UpdateTruckView.java")
     paths=app/"src/main/res/xml/bb_camera_paths.xml"
-    paths.write_text(replace_once(paths.read_text(encoding="utf-8"), "</paths>", '    <cache-path name="apk_updates" path="apk_updates/"/>\n</paths>'), encoding="utf-8")
+    if not managed_updates: paths.write_text(replace_once(paths.read_text(encoding="utf-8"), "</paths>", '    <cache-path name="apk_updates" path="apk_updates/"/>\n</paths>'), encoding="utf-8")
     p=app/"build.gradle"
     s=p.read_text(encoding="utf-8")
     s=replace_once(s,"applicationId 'com.bigbrother.online'","applicationId 'com.bigbrother.online.bundleddev'")
@@ -369,7 +377,10 @@ document.open();document.write(html);document.close();""")
     p.write_text(s,encoding="utf-8")
     p=app/"src/main/AndroidManifest.xml"
     s=replace_once(p.read_text(encoding="utf-8"),'android:label="BIG BROTHER Online"','android:label="BIG BROTHER Mobile"')
-    s=replace_once(s,'    <uses-permission android:name="android.permission.INTERNET"/>','    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>')
+    if not managed_updates: s=replace_once(s,'    <uses-permission android:name="android.permission.INTERNET"/>','    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>')
+    for permission in ("RECORD_AUDIO", "READ_CONTACTS", "BLUETOOTH_CONNECT"):
+        s = re.sub(r'^\s*<uses-permission android:name="android\.permission\.'+permission+r'"/>\s*$', '', s, flags=re.M)
+    s = re.sub(r'^\s*<uses-feature android:name="android\.hardware\.microphone" android:required="false"/>\s*$', '', s, flags=re.M)
     p.write_text(s,encoding="utf-8")
     icon=app/"src/main/res/drawable-nodpi/launcher.png"
     icon.parent.mkdir(parents=True,exist_ok=True)

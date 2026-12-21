@@ -1,0 +1,48 @@
+{
+  "html2canvas.min.js": {
+    "url": "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+    "sha256": "e87e550794322e574a1fda0c1549a3c70dae5a93d9113417a429016838eab8cb",
+    "size": 198689,
+    "aliases": [
+      "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"
+    ]
+  },
+  "html2pdf.bundle.min.js": {
+    "url": "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js",
+    "sha256": "85e6ee9ce246e3ae4424313f7e46a5ed860a28d757811de8dc9c43f306049d65",
+    "size": 905956
+  },
+  "pdf-lib.min.js": {
+    "url": "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js",
+    "sha256": "0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f",
+    "size": 525099,
+    "aliases": [
+      "https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"
+    ]
+  },
+  "xlsx.full.min.js": {
+    "url": "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+    "sha256": "c9506197caf809a075b6dee1da0d36fb19da7158ffe8a88e7b0c96c5d8623c99",
+    "size": 881727
+  },
+  "pdfobject.min.js": {
+    "url": "https://cdnjs.cloudflare.com/ajax/libs/pdfobject/2.1.1/pdfobject.min.js",
+    "sha256": "ad83d7ddd5eaf0d879df612f092d9fa1ec93826cdb702f2efa70a4feb12d2970",
+    "size": 5541
+  },
+  "leaflet.js": {
+    "url": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+    "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a",
+    "size": 147552
+  },
+  "Sortable.min.js": {
+    "url": "https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js",
+    "sha256": "6d0a831fc19b4bae851797ad3393157e861afb7862459c11226359b27e2c4337",
+    "size": 45092
+  },
+  "supabase.min.js": {
+    "url": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.min.js",
+    "sha256": "fbde52aab1700a3b308087ae78b41fb5192e7a952d81d5d08238763ce3245dd8",
+    "size": 218610
+  }
+}
