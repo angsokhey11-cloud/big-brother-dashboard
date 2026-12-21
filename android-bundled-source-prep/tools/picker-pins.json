@@ -1,0 +1,19 @@
+{
+  "sources": {
+    "big-brother-purchase-recorder/index.html": {
+      "repo": "big-brother-purchase-recorder",
+      "ref": "ee07013d28a02d46e3488cddad97a1a03de90686",
+      "blob": "9775f64563d2433df7504f94327bc88ee4c4ad4c",
+      "before": "ef449374042c14a652a0859f83db3ecfecc133e4656cc5bbe3cadd37e6afc635",
+      "after": "131cc5624fc4dbd4afe49f3e9b5b5d03c8caf0c185b3499695d8152833f3fa84"
+    },
+    "big-brother-purchase-recorder/mobile.html": {
+      "repo": "big-brother-purchase-recorder",
+      "ref": "ee07013d28a02d46e3488cddad97a1a03de90686",
+      "blob": "6f34ba2daf027eae61d573148d48313bc1077068",
+      "before": "3e45a4a426aede177d94b40d43f65a3b2b9f5cb4640de907a2fa7d35c06b6c9e",
+      "after": "7d94faf3a3af43dfab6abfa24d873b7a4484c874d9d0d4ddd83b4c4c90033aef"
+    }
+  },
+  "patches": {}
+}
