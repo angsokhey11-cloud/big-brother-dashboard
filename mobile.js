@@ -55,9 +55,9 @@ const ROUTES={
   'expense-monthly-report':{tab:'reports',icon:'💸',label:'Monthly Expense',url:'https://angsokhey11-cloud.github.io/big-brother-expenses/monthly-report.html?embed=1&v=1'},
 
   'purchase-create':{tab:'more',icon:'🛒',label:'Create Purchase',url:'https://angsokhey11-cloud.github.io/big-brother-purchase-recorder/mobile.html?embed=1&v=20261221-fx1'},
-  'purchase-history':{tab:'more',icon:'📚',label:'Purchase History',url:'https://angsokhey11-cloud.github.io/big-brother-puchase-history/mobile.html?embed=1&v=20261221-fx1'},
-  'purchase-payable':{tab:'more',icon:'💵',label:'Purchase Payable',url:'https://angsokhey11-cloud.github.io/big-brother-purchase-payable-invoice/mobile.html?embed=1&v=20261221-fx1'},
-  'purchase-payment-history':{tab:'more',icon:'💳',label:'Purchase Payments',url:'https://angsokhey11-cloud.github.io/big-brother-purchase-payment-history/mobile.html?embed=1&v=20261221-fx1'},
+  'purchase-history':{tab:'more',icon:'📚',label:'Purchase History',url:'https://angsokhey11-cloud.github.io/big-brother-puchase-history/mobile.html?embed=1&v=20261221-purchase-ui2'},
+  'purchase-payable':{tab:'more',icon:'💵',label:'Purchase Payable',url:'https://angsokhey11-cloud.github.io/big-brother-purchase-payable-invoice/mobile.html?embed=1&v=20261221-purchase-ui2'},
+  'purchase-payment-history':{tab:'more',icon:'💳',label:'Purchase Payments',url:'https://angsokhey11-cloud.github.io/big-brother-purchase-payment-history/mobile.html?embed=1&v=20261221-purchase-ui2'},
   'expense-add':{tab:'more',icon:'➕',label:'Add Expense',url:'https://angsokhey11-cloud.github.io/big-brother-expenses/?embed=1&view=add-expense&v=20260920-iosdecimal1'},
   'expense-accrued':{tab:'more',icon:'⏳',label:'Accrued Expense',url:'https://angsokhey11-cloud.github.io/big-brother-expenses/?embed=1&view=accrued-expenses&v=17'},
   'daily-cash':{tab:'more',icon:'💵',label:'Daily Cash',url:'https://angsokhey11-cloud.github.io/big-brother-expenses/daily-cash.html?embed=1&v=20260920-vaultfx1'},
