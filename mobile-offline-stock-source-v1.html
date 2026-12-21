@@ -2086,57 +2086,8 @@ function totalGood(
    DATA
    ============================================================ */
 
-const BB_LIVE_STOCK_TOP_ORDER=[
-  'KIR-2L-GRP',
-  'KIR-830-GRP',
-  'FF-2L',
-  'AF-2L',
-  'VP-2L',
-  'OM-2L',
-  'GF-190',
-  'GF-1L',
-  'GFJ-1L',
-  'KIR-135-GRP',
-  'CMP-220ml-GRP'
-];
-
-const BB_LIVE_STOCK_TOP_ALIASES={
-  'Kirisu Milk 2L':'KIR-2L-GRP',
-  'Kirisu Milk 830ml':'KIR-830-GRP',
-  'Kirisu Milk  830ml':'KIR-830-GRP',
-  'Kirisu Yogurt':'KIR-135-GRP',
-  'Kirisu Milk Yogurt':'KIR-135-GRP',
-  'Champei Milk 220ml':'CMP-220ml-GRP'
-};
-
-const BB_LIVE_STOCK_CHILD_ORDER=[
-  'KIR3-2L',
-  'KIRB-2L',
-  'KIR0-830',
-  'KIR3-830',
-  'KIRP-Y135',
-  'KIRS-Y135',
-  'KIRV-Y135',
-  'CH-O220',
-  'CHM-220',
-  'CHP-220',
-  'CHS-220',
-  'CHT-220'
-];
-
-const BB_LIVE_STOCK_TOP_RANK=
-  new Map(
-    BB_LIVE_STOCK_TOP_ORDER.map(
-      (key,index)=>[key,index]
-    )
-  );
-
-const BB_LIVE_STOCK_CHILD_RANK=
-  new Map(
-    BB_LIVE_STOCK_CHILD_ORDER.map(
-      (key,index)=>[key,index]
-    )
-  );
+const BB_LIVE_STOCK_TOP_RANK={has:code=>Boolean(window.BBProductOrder?.map.has(code)),get:code=>window.BBProductOrder?.map.get(code)??9999};
+const BB_LIVE_STOCK_CHILD_RANK=BB_LIVE_STOCK_TOP_RANK;
 
 function liveStockTopKey(item){
   const groupCode=
@@ -2156,7 +2107,7 @@ function liveStockTopKey(item){
   const groupName=
     String(item?.groupName||'').trim();
 
-  return BB_LIVE_STOCK_TOP_ALIASES[groupName]||groupName;
+  return groupName;
 }
 
 function liveStockTopRank(item){
@@ -3129,6 +3080,7 @@ async function loadReport(
       );
 
 
+    await import('../big-brother-products-editor/company-product-order.js?v=20261221-order1').then(()=>window.BBProductOrder.ready()).catch(()=>null);
     report =
       data;
 

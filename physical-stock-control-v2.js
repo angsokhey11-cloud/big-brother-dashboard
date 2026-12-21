@@ -48,7 +48,8 @@ function changePreviewDate(value){const state=previewState();$('date').value=cla
 function stepPreviewDate(delta){const d=new Date(date()+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+delta);changePreviewDate(d.toISOString().slice(0,10))}
 function cambodiaToday(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Phnom_Penh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function summary(){return isDatedPreview()?dailyPreviewSummary(viewReport,day.records,date()):(screen==='count'?day.daily?.summary:day.summary)||[]}
-function codes(){return summary().map(s=>s.product_code)}
+const bbOrderLoading=import('../big-brother-products-editor/company-product-order.js?v=20261221-order1').then(()=>window.BBProductOrder.ready()).catch(()=>null);
+function codes(){return summary().map(s=>s.product_code).sort((a,b)=>(window.BBProductOrder?.rank(a)??999999)-(window.BBProductOrder?.rank(b)??999999))}
 function reportCodes(){return summary().filter(s=>['opening','stock_in','stock_out','additional','closing'].some(k=>Number(s[k]||0)!==0)).map(s=>s.product_code)}
 function balance(c){return Number(summary().find(s=>s.product_code===c)?.closing||0)}
 function displayQty(v){return Number(v).toLocaleString('en-US',{maximumFractionDigits:8})}
