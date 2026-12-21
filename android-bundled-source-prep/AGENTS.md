@@ -1,0 +1,3 @@
+# BIG BROTHER Android build instructions
+
+Read SECURITY-BASELINE.md before any Android APK feature change, build, signing or publication. V3.0.63 is the approved security baseline; do not use the pre-V63 native patch/release path. For scoped web changes, require the V63 baseline guard on the final signed APK. Keep the installer and microphone permission removed. Do not change the security baseline or distribution method without explicit approval and security review. Do not publish merely because CI passes; obtain the user's approval and normal Play Protect check. Windows and PWA remain separate release targets.
