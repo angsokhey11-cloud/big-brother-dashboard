@@ -1,0 +1,198 @@
+{
+  "sources": {
+    "big-brother-stock-managemenet/mobile.html": {
+      "repo": "big-brother-stock-managemenet",
+      "ref": "2a039ab149a3f089c5ce372f0a3ce95d9e8264f7",
+      "blob": "bdb33555f9edbeb093e45de1fcbbd0c66b67535d",
+      "before": "beb9072dbc4ad83e7dd613638fb04f6ad66873802a238b649b6ebf50e808a580",
+      "after": "cf8d0252750f3ed0c36ff7a33354a1905cf22705f7aa988e235d344bd45d226b"
+    },
+    "big-brother-stock-managemenet/back-sale-prefill-v1.js": {
+      "repo": "big-brother-stock-managemenet",
+      "ref": "2a039ab149a3f089c5ce372f0a3ce95d9e8264f7",
+      "blob": "cdf126356f299993dddca6159a91af827b2d70b6",
+      "before": "ddbaad6cb68aeebbae4e4338253af747d8a89ef9e96ef77e85cfd25229159f39",
+      "after": "b4d720144bb9a960eb915150adf1916852a7070452b18e85f25c985492cb88f9"
+    },
+    "big-brother-stock-managemenet/batch-transfer-prefill-v1.js": {
+      "repo": "big-brother-stock-managemenet",
+      "ref": "2a039ab149a3f089c5ce372f0a3ce95d9e8264f7",
+      "blob": "2a33c63679e1ab6ee3f62c0a8ea55c9c2c72ba45",
+      "before": "55b1dd225f6d618b0c1ad1a27a7407a88f6319963a759109e5c7e14dd9cd897e",
+      "after": "d82254912a06f6bf09834dd99ae9337c5f14708ad1464b3df31e53b8cf06de59"
+    },
+    "big-brother-stock-managemenet/desktop-keyin-parity-v1.js": {
+      "repo": "big-brother-stock-managemenet",
+      "ref": "2a039ab149a3f089c5ce372f0a3ce95d9e8264f7",
+      "blob": "1c9f9e49d097ef425478fa05f1b6aab68a617756",
+      "before": "66b122daf7f23b593f156c4da612913ad71548be86aa89c052e69fa273be5d54",
+      "after": "12c4344cc2f3ebec6332348b9bf56256cf9c0e0b21d573ef8ea6daf9110d27a2"
+    },
+    "big-brother-stock-managemenet/stock-allocation-prefill-v1.js": {
+      "repo": "big-brother-stock-managemenet",
+      "ref": "2a039ab149a3f089c5ce372f0a3ce95d9e8264f7",
+      "blob": "36c9129c0bfac1e98bf5046021dad60418258e1b",
+      "before": "5aec85bc686a5593832870d13491495adfcd738cfc5217feb62ef434ab3a5b03",
+      "after": "0198e0d074c1b377753da8ff2a12adbe455c06dd14e6e7e66e31ded0ebb457bd"
+    },
+    "big-brother-stock-allocation/back-sale-mobile.html": {
+      "repo": "big-brother-stock-allocation",
+      "ref": "3314a7c2c09df65b62b85544c099f79123addcc4",
+      "blob": "e069174f90e564a9840fb8030aa6ec25ee947d0d",
+      "before": "55da0b8c2bd446695c9bf214198bae4dc834fa554c453e2f5ee6f7a7cecac514",
+      "after": "f1f359bff7c1a7a2aa628d167b93c29ab351643107a2a52995b9333dbc6e0090"
+    },
+    "big-brother-stock-allocation/mobile.html": {
+      "repo": "big-brother-stock-allocation",
+      "ref": "3314a7c2c09df65b62b85544c099f79123addcc4",
+      "blob": "ae2271f2da7709c43628ba890b4eb4a99bda320a",
+      "before": "dd51f87aa1bf843fcb473e1dcbe3a9885dcd1c149244b218984fa570e467ad1a",
+      "after": "ce0d98e092f2684c28c980daa237224c2a206567d9ac37e5a0ec5e9b51b1d746"
+    },
+    "big-brother-stock-allocation/batch-transfer.html": {
+      "repo": "big-brother-stock-allocation",
+      "ref": "3314a7c2c09df65b62b85544c099f79123addcc4",
+      "blob": "a9bc0f403d3238c3599dae98bf1b56085b320491",
+      "before": "d64aa7269a370f68e0a0d185c05775d32278e799151628a15eb35986ee748500",
+      "after": "5fd046d5e2b7e38a1d9cd9729f5bbc8f0cb7fcf8f5a3d05589debf3ed3d47680"
+    },
+    "big-brother-sales-support/index.html": {
+      "repo": "big-brother-sales-support",
+      "ref": "78fa1702c9884632f3c6ee5e9db25f3a933d1bf9",
+      "blob": "66bf1ad711547a414e6fd5daaf82978f6c1a66f5",
+      "before": "85f38bb96e3f5c80eb9c4c27c17c188368bff4303c5c3c03755c2ff1793611f6",
+      "after": "672fe826b033c9a595e7de5aa1024ef3fdb6ac81def21366a9092ea49c8e93d8"
+    },
+    "big-brother-sales-support/report-damage.html": {
+      "repo": "big-brother-sales-support",
+      "ref": "78fa1702c9884632f3c6ee5e9db25f3a933d1bf9",
+      "blob": "b6975deeb84c4c162242b55e66988acfe467582a",
+      "before": "e85fd344c2d2aaacd5af619e072251a4d47dd96eb5b8a365af1abf4f4b8ddf5a",
+      "after": "77d86e090fae018e207f4ae9c2979686c83c13d41c3fabd2298fc47a42bc7a31"
+    },
+    "big-brother-dashboard/mobile-offline-stock-source-v1.html": {
+      "repo": "big-brother-dashboard",
+      "ref": "8ca2906b266974128f81f23db57ebcb68f222076",
+      "blob": "0eed5d2121e3dc5860ba5a5777cf380a651e9a65",
+      "before": "9f48abf989f34908797bec1b28cee0f9a9aa3f1a5ff0dbeba7eb21026ba259ad",
+      "after": "f31b0192854b529384a8dea1adaa670b0eba26ea950dac96abe665b211d2d37d"
+    },
+    "big-brother-dashboard/offline-original-support.html": {
+      "repo": "big-brother-dashboard",
+      "ref": "8ca2906b266974128f81f23db57ebcb68f222076",
+      "blob": "66bf1ad711547a414e6fd5daaf82978f6c1a66f5",
+      "before": "85f38bb96e3f5c80eb9c4c27c17c188368bff4303c5c3c03755c2ff1793611f6",
+      "after": "672fe826b033c9a595e7de5aa1024ef3fdb6ac81def21366a9092ea49c8e93d8"
+    },
+    "big-brother-stock-report/index.html": {
+      "repo": "big-brother-stock-report",
+      "ref": "d35a26abf5be979f848534c0ce329a38308b2292",
+      "blob": "b7727e2f6743481e5550444e76bd30f5616fb477",
+      "before": "e793bb79259aa55325e0ca12642876e6825404e81fe7f13bc8d30f943568b89b",
+      "after": "6c1a314b546c695964aeca20cb6c6682e5f36261824946d384d223c556317cd7"
+    },
+    "big-brother-stock-report/batch-v2-page.js": {
+      "repo": "big-brother-stock-report",
+      "ref": "d35a26abf5be979f848534c0ce329a38308b2292",
+      "blob": "f760462e03cb205214b6c916de2b0f0ae90f71a9",
+      "before": "5f543227d9639bb60738eb07b75dda30370c22243e7626c0468d22aaf77329da",
+      "after": "ac6b601f116a37e6b0179723001c7aaba1fa6c8600c24728c51fcdd055934d06"
+    },
+    "big-brother-products-editor/index.html": {
+      "repo": "big-brother-products-editor",
+      "ref": "d23614bd4cf47256d822295aa8f06092598e540d",
+      "blob": "e4d34a8f9167e61f3d709ce10a370c51a9a83c8a",
+      "before": "5e6a099499502b95527259a6f0194979036097339c29c7ddb99cdc74053be42b",
+      "after": "d1b28794927520c6744cc5e1c34c6fe39c4e235f8d71ca7b55cdd1b40a59a0e6"
+    },
+    "big-brother-products-editor/mobile-product-details.html": {
+      "repo": "big-brother-products-editor",
+      "ref": "d23614bd4cf47256d822295aa8f06092598e540d",
+      "blob": "ba3378c168245005b8da489713fbafdd8178ace3",
+      "before": null,
+      "after": "a20657b680e47ed0bb4ab68fa9e933844703c5c69a8f5444442c2fdb3cd67bfd"
+    },
+    "big-brother-products-editor/company-product-order.js": {
+      "repo": "big-brother-products-editor",
+      "ref": "d23614bd4cf47256d822295aa8f06092598e540d",
+      "blob": "fe782b810ac3dbe20ecad4aedc851311acb784b7",
+      "before": null,
+      "after": "9739cdbc4574532a40c43ad4fc020c410fa4bf53e076b969e43033af554abc02"
+    },
+    "big-brother-products-editor/product-arrangement.css": {
+      "repo": "big-brother-products-editor",
+      "ref": "d23614bd4cf47256d822295aa8f06092598e540d",
+      "blob": "4ccbb29fee5a66ab70fbc5810d6cfdf72967b8c8",
+      "before": null,
+      "after": "e3b2922735ff1b7613537999615102f0b0d9be1f233c7f712dd67da5a1100b2d"
+    },
+    "big-brother-products-editor/product-arrangement.js": {
+      "repo": "big-brother-products-editor",
+      "ref": "d23614bd4cf47256d822295aa8f06092598e540d",
+      "blob": "ff5140efe62d907157325df89810447765d69abf",
+      "before": null,
+      "after": "9f8b6985ab90ddebd84f88aa7a72d4c2c3c96c97be4cfe1625fdabb066522cd0"
+    },
+    "big-brother-products-editor/mobile-product-details.js": {
+      "repo": "big-brother-products-editor",
+      "ref": "d23614bd4cf47256d822295aa8f06092598e540d",
+      "blob": "203ebd55ff26dbc10c7735f4d62d841de6b31fd9",
+      "before": null,
+      "after": "940453096646f4521d5d37b0b18aa39bd2dbeb8f4489d90793d1d0d6b726338d"
+    },
+    "big-brother-products-editor/mobile-product-details.css": {
+      "repo": "big-brother-products-editor",
+      "ref": "d23614bd4cf47256d822295aa8f06092598e540d",
+      "blob": "6ba6840ff77196ffe201d6ec9248955d8806bedb",
+      "before": null,
+      "after": "384f963c6a4d56bf172023ba02f40b2e3a994644448f2f609b150aff3b29e7dd"
+    }
+  },
+  "patches": {
+    "big-brother-dashboard/mobile-main-menu-stockcontrol-v5.js": {
+      "before": "e01a1d4ad2bae5919a4ab6eeadf918cce632ddf2708a61c9d8f465b593de54dd",
+      "after": "8e78c1575e4a8d42c266117ae98afe8c122ba2f1016fcae0a49cf845322f5a8d",
+      "diff": "--- base\n+++ updated\n@@ -165,7 +165,7 @@\n  'clients-add':'https://app.bigbrother.test/big-brother-clients-editor/index.html?embed=1&view=add&v=10',\n  'clients-details':'https://app.bigbrother.test/big-brother-clients-editor/index.html?embed=1&view=details&v=10',\n  'products-add':'https://app.bigbrother.test/big-brother-products-editor/index.html?embed=1&view=add&v=20260930-service2',\n- 'products-details':'https://app.bigbrother.test/big-brother-products-editor/index.html?embed=1&view=details&v=20260930-service2',\n+ 'products-details':'https://app.bigbrother.test/big-brother-products-editor/mobile-product-details.html?embed=1&view=details&v=20261221-order1',\n  'master-expense-categories':'https://app.bigbrother.test/big-brother-master-data/expense-categories.html?embed=1&v=21',\n  'master-audit-center':'https://app.bigbrother.test/big-brother-master-data/audit-center.html?embed=1&v=20260927-1',\n  'admin-deposit-history':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=deposit-history',\n"
+    },
+    "big-brother-dashboard/mobile.js": {
+      "before": "864d93c1714f4d9dd44657ad88b73152ab5066997c6d36c1c7bf22ce9a656935",
+      "after": "727bc6ed92966e05900f6920cdbb26caa66e61011a4ef016db880866afff8602",
+      "diff": "--- base\n+++ updated\n@@ -72,7 +72,7 @@\n   'clients-add':{tab:'more',icon:'\ud83c\udfe2',label:'Add Client',url:'https://app.bigbrother.test/big-brother-clients-editor/index.html?embed=1&view=add&v=10'},\n   'clients-details':{tab:'more',icon:'\ud83c\udfed',label:'Client Details',url:'https://app.bigbrother.test/big-brother-clients-editor/index.html?embed=1&view=details&v=10'},\n   'products-add':{tab:'more',icon:'\ud83e\udd5b',label:'Add Product',url:'https://app.bigbrother.test/big-brother-products-editor/index.html?embed=1&view=add&v=10'},\n-  'products-details':{tab:'more',icon:'\ud83d\udce6',label:'Product Details',url:'https://app.bigbrother.test/big-brother-products-editor/index.html?embed=1&view=details&v=10'},\n+  'products-details':{tab:'more',icon:'\ud83d\udce6',label:'Product Details',url:'https://app.bigbrother.test/big-brother-products-editor/mobile-product-details.html?embed=1&view=details&v=20261221-order1'},\n   'master-expense-categories':{tab:'more',icon:'\ud83d\udcb8',label:'Expense Categories',url:'https://app.bigbrother.test/big-brother-master-data/expense-categories.html?embed=1&v=21'},\n   'master-audit-center':{tab:'more',icon:'\ud83d\udee1\ufe0f',label:'Audit & Correction Center',url:'https://app.bigbrother.test/big-brother-master-data/audit-center.html?embed=1&v=20260927-2'},\n   'staff-relation':{tab:'more',icon:'\ud83e\udd1d',label:'Staff Relation',url:'https://app.bigbrother.test/big-brother-staff-relation/mobile.html?embed=1&v=20261025-admin-onbehalf2'},\n"
+    },
+    "big-brother-dashboard/mobile.html": {
+      "before": "9ad757c8ce70d051ac284c04d09ba44d2170943c555bf9a1f2d6425ed4023c88",
+      "after": "aad3736078381d69d2430d31c5d39c7fc0369e67f08b5aca30ae76f04ef2a9b4",
+      "diff": "--- base\n+++ updated\n@@ -1615,7 +1615,7 @@\n   <script src=\"mobile-function-icons-v1.js?v=20261025-receivable-collection-v2-psc1\"></script>\n   <script src=\"mobile-offline-workspace-v1.js?v=20261029-v6-liveget2\"></script>\n   <script src=\"mobile.js?v=20261220-receipt3\"></script>\n-  <script data-bb-main-menu-v4 src=\"mobile-main-menu-stockcontrol-v5.js?v=20261220-receipt3\"></script>\n+  <script data-bb-main-menu-v4 src=\"mobile-main-menu-stockcontrol-v5.js?v=20261221-order1\"></script>\n   <script data-bb-user-overview-v4 src=\"mobile-user-overview.js?v=20261107-perf-overview-staff1\"></script>\n   <script data-bb-navigation-v5 src=\"mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1\"></script>\n   <script data-bb-ios-decimal-v1 src=\"mobile-ios-decimal-v1.js?v=20260920-iosdecimal3\"></script>\n"
+    },
+    "big-brother-dashboard/physical-stock-control-v2.js": {
+      "before": "3e05ee3a10854ba0579b56518f0049c3b1ed5b70f0b8bec73a7352d128d8dc73",
+      "after": "1d108d8115dcb8b09cef4f719f2697cd26dd1961fc8f411e6a1c6b4a7a8067f7",
+      "diff": "--- base\n+++ updated\n@@ -46,7 +46,8 @@\n function stepPreviewDate(delta){const d=new Date(date()+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+delta);changePreviewDate(d.toISOString().slice(0,10))}\n function cambodiaToday(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Phnom_Penh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}\n function summary(){return isDatedPreview()?dailyPreviewSummary(viewReport,day.records,date()):(screen==='count'?day.daily?.summary:day.summary)||[]}\n-function codes(){return summary().map(s=>s.product_code)}\n+const bbOrderLoading=import('../big-brother-products-editor/company-product-order.js?v=20261221-order1').then(()=>window.BBProductOrder.ready()).catch(()=>null);\n+function codes(){return summary().map(s=>s.product_code).sort((a,b)=>(window.BBProductOrder?.rank(a)??999999)-(window.BBProductOrder?.rank(b)??999999))}\n function reportCodes(){return summary().filter(s=>['opening','stock_in','stock_out','additional','closing'].some(k=>Number(s[k]||0)!==0)).map(s=>s.product_code)}\n function balance(c){return Number(summary().find(s=>s.product_code===c)?.closing||0)}\n function displayQty(v){return Number(v).toLocaleString('en-US',{maximumFractionDigits:8})}\n"
+    },
+    "big-brother-dashboard/mobile-main-menu-v3.js": {
+      "before": "0e6acfc540771e06680e3b262306a4904869c5653603f9bb50b280426ae6c572",
+      "after": "ee21fea9b91a9802722c9f94f3508d82c958270913e42a868cf8bf80245fc38c",
+      "diff": "--- base\n+++ updated\n@@ -161,7 +161,7 @@\n  'clients-add':'https://app.bigbrother.test/big-brother-clients-editor/index.html?embed=1&view=add&v=10',\n  'clients-details':'https://app.bigbrother.test/big-brother-clients-editor/index.html?embed=1&view=details&v=10',\n  'products-add':'https://app.bigbrother.test/big-brother-products-editor/index.html?embed=1&view=add&v=20260930-service2',\n- 'products-details':'https://app.bigbrother.test/big-brother-products-editor/index.html?embed=1&view=details&v=20260930-service2',\n+ 'products-details':'https://app.bigbrother.test/big-brother-products-editor/mobile-product-details.html?embed=1&view=details&v=20261221-order1',\n  'master-expense-categories':'https://app.bigbrother.test/big-brother-master-data/expense-categories.html?embed=1&v=21',\n  'master-audit-center':'https://app.bigbrother.test/big-brother-master-data/audit-center.html?embed=1&v=20260927-1',\n  'admin-deposit-history':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=deposit-history',\n"
+    },
+    "big-brother-dashboard/sw.js": {
+      "before": "3cf164d0090498629f99c5f51188d0289224a2fd19286314f9d7039bfb34efee",
+      "after": "a0d29a8ecb23c25927b7efa13c2a125f1b50d33b1006b924b791ceb8bdd713b6",
+      "diff": "--- base\n+++ updated\n@@ -1,5 +1,5 @@\n /* BIG BROTHER Mobile + Desktop PWA service worker V2.0 \u2014 Web Push */\n-const CACHE='bb-mobile-shell-bundled-receipt3';\n+const CACHE='bb-mobile-shell-v208-product-order';\n const ORIGINAL_FALLBACKS={\"/big-brother-batch-selling-tracker/index.html\":\"offline-original-tracker.html\",\"/big-brother-sales-support/your-stock.html\":\"offline-original-your-stock.html\",\"/big-brother-daily-cash-collection/legacy-google-v4.7.html\":\"offline-original-collection.html\",\"/big-brother-daily-cash-collection/your-collection-mobile-cards-v1.html\":\"offline-original-collection-skin.html\",\"/big-brother-daily-cash-collection/your-collection-mobile.html\":\"offline-original-collection-mobile.html\",\"/invoice-history/legacy-google-v4.6.3.html\":\"offline-original-history.html\",\"/big-brother-report/monthly-sales-mobile.html\":\"offline-original-monthly.html\",\"/big-brother-report/monthly-product-groups-v1.js\":\"offline-original-monthly-groups.js\",\"/big-brother-report/monthly-product-daily-v1.js\":\"offline-original-monthly-daily.js\",\"/big-brother-report/monthly-daily-a4-export-v1.js\":\"offline-original-monthly-export.js\",\"/big-brother-sales-support/index.html\":\"offline-original-support.html\",\"/big-brother-sales-support/legacy-google-v1.10.html\":\"offline-original-support-engine.html\",\"/big-brother-sales-support/dual-currency-sales-support-patch.js\":\"offline-original-support-currency.js\"};\n const MOBILE_FILES=new Set([\n   ...Object.values(ORIGINAL_FALLBACKS),\n@@ -39,7 +39,7 @@\n   './mobile-function-icons-v1.js?v=20261025-receivable-collection-v2-psc1',\n   './mobile-offline-workspace-v1.js?v=20261029-v6-liveget2',\n   './mobile.js?v=20261220-receipt3',\n-  './mobile-main-menu-stockcontrol-v5.js?v=20261220-receipt3',\n+  './mobile-main-menu-stockcontrol-v5.js?v=20261221-order1',\n   './mobile-user-overview.js?v=20261107-perf-overview-staff1',\n   './mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1',\n   './mobile-ios-decimal-v1.js?v=20260920-iosdecimal3',\n@@ -106,7 +106,7 @@\n     const critical=new Set([\n       './mobile-offline-workspace-v1.js?v=20261029-v6-liveget2',\n       './mobile.js?v=20261220-receipt3',\n-      './mobile-main-menu-stockcontrol-v5.js?v=20261220-receipt3',\n+      './mobile-main-menu-stockcontrol-v5.js?v=20261221-order1',\n       './mobile-sales-support-home.js?v=20261128-shared-daily-v1-psc-menu211',\n       './mobile-user-overview.js?v=20261107-perf-overview-staff1',\n       './mobile-original-photo-cache-v1.js?v=20261028-photo-cache1',\n"
+    },
+    "big-brother-dashboard/mobile-functions/mobile.html": {
+      "before": "1eca7f604e2f28bd81ff8ad9360cfcda212226b0b33f95eb61c4f00f651330a3",
+      "after": "a00a6e78d1a36e697f606cc19182f9c40f56e304e3fbe820a3836080093a3f0c",
+      "diff": "--- base\n+++ updated\n@@ -15,7 +15,7 @@\n <script>\n (function(){\n 'use strict';\n-const TARGETS={\"invoice\":\"https://app.bigbrother.test/big-brother-invoice-generator/index.html\",\"history\":\"https://app.bigbrother.test/invoice-history/index.html?embed=1&v=471\",\"sale-return\":\"https://app.bigbrother.test/big-brother-invoice-reversal/index.html?embed=1&v=1\",\"reversal-history\":\"https://app.bigbrother.test/big-brother-invoice-reversal/history.html?embed=1&v=20260914-1\",\"payment-history\":\"https://app.bigbrother.test/big-brother-payment-history/index.html?embed=1&type=invoice&v=1\",\"daily-sale-summary\":\"https://app.bigbrother.test/big-brother-daily-sale-summary/index.html?embed=1&v=1\",\"daily-cash-collection\":\"https://app.bigbrother.test/big-brother-daily-cash-collection/index.html?embed=1&v=1\",\"stock-keyin\":\"https://app.bigbrother.test/big-brother-stock-managemenet/index.html?embed=1&view=keyin&v=20\",\"stock-damaged\":\"https://app.bigbrother.test/big-brother-stock-managemenet/index.html?embed=1&view=damaged&v=20\",\"stock-report\":\"https://app.bigbrother.test/big-brother-stock-report/index.html?embed=1&v=30\",\"batch-report\":\"https://app.bigbrother.test/big-brother-stock-report/batch-report.html?embed=1&v=10\",\"closed-batch\":\"https://app.bigbrother.test/big-brother-stock-report/closed-batch.html?embed=1&v=10\",\"stock-transactions\":\"https://app.bigbrother.test/big-brother-stock-report/transactions.html?embed=1&v=10\",\"stock-alerts\":\"https://app.bigbrother.test/big-brother-admin-work/company-control.html?embed=1&view=stock-alerts&v=1\",\"monthly-sales-report\":\"https://app.bigbrother.test/big-brother-report/monthly-sales.html?embed=1&v=20260913-4\",\"income-statement-report\":\"https://app.bigbrother.test/big-brother-report/income-statement.html?embed=1&v=20260914-2\",\"purchase-order-report\":\"https://app.bigbrother.test/big-brother-report/purchase-order-report.html?embed=1&v=20260913-4\",\"cogs-daily\":\"https://app.bigbrother.test/big-brother-cogs/daily.html?embed=1&v=20260912-2\",\"cogs-monthly\":\"https://app.bigbrother.test/big-brother-cogs/monthly.html?embed=1&v=20260912-2\",\"expense-monthly-report\":\"https://app.bigbrother.test/big-brother-expenses/monthly-report.html?embed=1&v=1\",\"purchase-create\":\"https://app.bigbrother.test/big-brother-purchase-recorder/mobile.html?embed=1&v=20261102-calculator2\",\"purchase-history\":\"https://app.bigbrother.test/big-brother-puchase-history/index.html?embed=1&v=1\",\"purchase-payable\":\"https://app.bigbrother.test/big-brother-purchase-payable-invoice/index.html?embed=1&v=1\",\"purchase-payment-history\":\"https://app.bigbrother.test/big-brother-purchase-payment-history/index.html?embed=1&v=1\",\"expense-add\":\"https://app.bigbrother.test/big-brother-expenses/index.html?embed=1&view=add-expense&v=17\",\"expense-accrued\":\"https://app.bigbrother.test/big-brother-expenses/index.html?embed=1&view=accrued-expenses&v=17\",\"expense-history\":\"https://app.bigbrother.test/big-brother-expenses/index.html?embed=1&view=expense-history&v=17\",\"ar-all\":\"https://app.bigbrother.test/big-brother-ar/index.html?embed=1&view=all&v=2\",\"ar-your\":\"https://app.bigbrother.test/big-brother-ar/index.html?embed=1&view=your&v=3\",\"ar-payment-history\":\"https://app.bigbrother.test/big-brother-payment-history/index.html?embed=1&type=receivable&v=1\",\"ar-daily-receivable-cash\":\"https://app.bigbrother.test/big-brother-daily-receivable-cash-summary/index.html?embed=1\",\"customers-add\":\"https://app.bigbrother.test/big-brother-customers-editor/index.html?embed=1&view=add&v=21\",\"customers-map\":\"https://app.bigbrother.test/big-brother-customers-editor/index.html?embed=1&view=map&v=21\",\"customers-details\":\"https://app.bigbrother.test/big-brother-customers-editor/index.html?embed=1&view=details&v=21\",\"clients-add\":\"https://app.bigbrother.test/big-brother-clients-editor/index.html?embed=1&view=add&v=10\",\"clients-details\":\"https://app.bigbrother.test/big-brother-clients-editor/index.html?embed=1&view=details&v=10\",\"products-add\":\"https://app.bigbrother.test/big-brother-products-editor/index.html?embed=1&view=add&v=10\",\"products-details\":\"https://app.bigbrother.test/big-brother-products-editor/index.html?embed=1&view=details&v=10\",\"master-expense-categories\":\"https://app.bigbrother.test/big-brother-master-data/expense-categories.html?embed=1&v=20260912-3\",\"admin-pending-receivable\":\"https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=pending-receivable\",\"admin-pending-daily-cash\":\"https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=pending-daily-cash\",\"admin-pending-deposit\":\"https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=pending-deposit\",\"admin-deposit-history\":\"https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=deposit-history\",\"admin-staff-request\":\"https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261102-review-list1\",\"admin-request\":\"https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=admin-request\",\"admin-user-permissions\":\"https://app.bigbrother.test/big-brother-admin-work/user-permissions.html?embed=1&v=1\",\"staff-relation\":\"https://app.bigbrother.test/big-brother-staff-relation/index.html?embed=1&v=20260913-1\",\"notification-center\":\"https://app.bigbrother.test/big-brother-admin-work/company-control.html?embed=1&view=notifications&v=1\"};\n+const TARGETS={\"invoice\":\"https://app.bigbrother.test/big-brother-invoice-generator/index.html\",\"history\":\"https://app.bigbrother.test/invoice-history/index.html?embed=1&v=471\",\"sale-return\":\"https://app.bigbrother.test/big-brother-invoice-reversal/index.html?embed=1&v=1\",\"reversal-history\":\"https://app.bigbrother.test/big-brother-invoice-reversal/history.html?embed=1&v=20260914-1\",\"payment-history\":\"https://app.bigbrother.test/big-brother-payment-history/index.html?embed=1&type=invoice&v=1\",\"daily-sale-summary\":\"https://app.bigbrother.test/big-brother-daily-sale-summary/index.html?embed=1&v=1\",\"daily-cash-collection\":\"https://app.bigbrother.test/big-brother-daily-cash-collection/index.html?embed=1&v=1\",\"stock-keyin\":\"https://app.bigbrother.test/big-brother-stock-managemenet/index.html?embed=1&view=keyin&v=20\",\"stock-damaged\":\"https://app.bigbrother.test/big-brother-stock-managemenet/index.html?embed=1&view=damaged&v=20\",\"stock-report\":\"https://app.bigbrother.test/big-brother-stock-report/index.html?embed=1&v=30\",\"batch-report\":\"https://app.bigbrother.test/big-brother-stock-report/batch-report.html?embed=1&v=10\",\"closed-batch\":\"https://app.bigbrother.test/big-brother-stock-report/closed-batch.html?embed=1&v=10\",\"stock-transactions\":\"https://app.bigbrother.test/big-brother-stock-report/transactions.html?embed=1&v=10\",\"stock-alerts\":\"https://app.bigbrother.test/big-brother-admin-work/company-control.html?embed=1&view=stock-alerts&v=1\",\"monthly-sales-report\":\"https://app.bigbrother.test/big-brother-report/monthly-sales.html?embed=1&v=20260913-4\",\"income-statement-report\":\"https://app.bigbrother.test/big-brother-report/income-statement.html?embed=1&v=20260914-2\",\"purchase-order-report\":\"https://app.bigbrother.test/big-brother-report/purchase-order-report.html?embed=1&v=20260913-4\",\"cogs-daily\":\"https://app.bigbrother.test/big-brother-cogs/daily.html?embed=1&v=20260912-2\",\"cogs-monthly\":\"https://app.bigbrother.test/big-brother-cogs/monthly.html?embed=1&v=20260912-2\",\"expense-monthly-report\":\"https://app.bigbrother.test/big-brother-expenses/monthly-report.html?embed=1&v=1\",\"purchase-create\":\"https://app.bigbrother.test/big-brother-purchase-recorder/mobile.html?embed=1&v=20261102-calculator2\",\"purchase-history\":\"https://app.bigbrother.test/big-brother-puchase-history/index.html?embed=1&v=1\",\"purchase-payable\":\"https://app.bigbrother.test/big-brother-purchase-payable-invoice/index.html?embed=1&v=1\",\"purchase-payment-history\":\"https://app.bigbrother.test/big-brother-purchase-payment-history/index.html?embed=1&v=1\",\"expense-add\":\"https://app.bigbrother.test/big-brother-expenses/index.html?embed=1&view=add-expense&v=17\",\"expense-accrued\":\"https://app.bigbrother.test/big-brother-expenses/index.html?embed=1&view=accrued-expenses&v=17\",\"expense-history\":\"https://app.bigbrother.test/big-brother-expenses/index.html?embed=1&view=expense-history&v=17\",\"ar-all\":\"https://app.bigbrother.test/big-brother-ar/index.html?embed=1&view=all&v=2\",\"ar-your\":\"https://app.bigbrother.test/big-brother-ar/index.html?embed=1&view=your&v=3\",\"ar-payment-history\":\"https://app.bigbrother.test/big-brother-payment-history/index.html?embed=1&type=receivable&v=1\",\"ar-daily-receivable-cash\":\"https://app.bigbrother.test/big-brother-daily-receivable-cash-summary/index.html?embed=1\",\"customers-add\":\"https://app.bigbrother.test/big-brother-customers-editor/index.html?embed=1&view=add&v=21\",\"customers-map\":\"https://app.bigbrother.test/big-brother-customers-editor/index.html?embed=1&view=map&v=21\",\"customers-details\":\"https://app.bigbrother.test/big-brother-customers-editor/index.html?embed=1&view=details&v=21\",\"clients-add\":\"https://app.bigbrother.test/big-brother-clients-editor/index.html?embed=1&view=add&v=10\",\"clients-details\":\"https://app.bigbrother.test/big-brother-clients-editor/index.html?embed=1&view=details&v=10\",\"products-add\":\"https://app.bigbrother.test/big-brother-products-editor/index.html?embed=1&view=add&v=10\",\"products-details\":\"https://app.bigbrother.test/big-brother-products-editor/mobile-product-details.html?embed=1&view=details&v=20261221-order1\",\"master-expense-categories\":\"https://app.bigbrother.test/big-brother-master-data/expense-categories.html?embed=1&v=20260912-3\",\"admin-pending-receivable\":\"https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=pending-receivable\",\"admin-pending-daily-cash\":\"https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=pending-daily-cash\",\"admin-pending-deposit\":\"https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=pending-deposit\",\"admin-deposit-history\":\"https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=deposit-history\",\"admin-staff-request\":\"https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261102-review-list1\",\"admin-request\":\"https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=admin-request\",\"admin-user-permissions\":\"https://app.bigbrother.test/big-brother-admin-work/user-permissions.html?embed=1&v=1\",\"staff-relation\":\"https://app.bigbrother.test/big-brother-staff-relation/index.html?embed=1&v=20260913-1\",\"notification-center\":\"https://app.bigbrother.test/big-brother-admin-work/company-control.html?embed=1&view=notifications&v=1\"};\n const route=new URLSearchParams(location.search).get('route')||'';\n const target=TARGETS[route];\n if(!target){\n"
+    },
+    "big-brother-invoice-generator/mobile.html": {
+      "before": "2966dfe191f2872a70e64bb86580d4972ce000b4d4fce1df6442be9bb8755617",
+      "after": "dc781e8a4ee8744b3937ef49e62b7e24476ed69011eb8d9a6b0ad662581b357f",
+      "diff": "--- base\n+++ updated\n@@ -250,6 +250,7 @@\n         +'<link rel=\"stylesheet\" href=\"mobile-invoice.css?v=20260925-currency2\">\\n'\n         +'<link rel=\"stylesheet\" href=\"mobile-invoice-preview.css?v=20260914-1\">\\n'\n         +'<link rel=\"stylesheet\" href=\"telegram-invoice-share-v1.css?v=20260920-digitalinvoice1\">\\n'\n+        +'<scr'+'ipt src=\"../big-brother-products-editor/company-product-order.js?v=20261221-order1\"></scr'+'ipt>'\n         +html.slice(headClose);\n \n       /*\n@@ -301,6 +302,7 @@\n         +'\\n'\n         +html.slice(bodyCloseIndex);\n \n+      html=html.replace('</body>','<scr'+'ipt>(function(){const base=getInvoiceSearchPool;getInvoiceSearchPool=function(){const rows=base.apply(this,arguments);return rows.slice().sort((a,b)=>window.BBProductOrder?.compare(a,b)||0)};document.getElementById(\"productSearch\")?.addEventListener(\"focus\",()=>window.BBProductOrder?.ready().then(()=>{if(document.getElementById(\"productSearch\")?.value)document.getElementById(\"productSearch\").dispatchEvent(new Event(\"input\"))}));window.BBProductOrder?.ready().then(()=>{if(document.getElementById(\"productSearch\")?.value)document.getElementById(\"productSearch\").dispatchEvent(new Event(\"input\"))});})();</scr'+'ipt></body>');\n       document.open();\n       document.write(html);\n       document.close();\n"
+    },
+    "big-brother-invoice-generator/desktop-product-picker-v1.js": {
+      "before": "f14ae5c0dbc7d49b2541584758b999221c7bbf93c3b89c8f036530692b7fccf4",
+      "after": "5cdc4acc2cf3885f5cac05267fe58d73c7a0f8c79ba158a23ff43ca5f89e071c",
+      "diff": "--- base\n+++ updated\n@@ -13,24 +13,11 @@\n   const PAGE_SIZE=7;\n   const EPS=0.000001;\n \n-  const PRODUCT_ORDER=[\n-    'KIR3-2L','KIRB-2L','KIR0-830','KIR3-830',\n-    'FF-2L','AF-2L','VP-2L','OM-2L',\n-    'GF-190','GF-1L','GFJ-1L',\n-    'KIRP-Y135','KIRS-Y135','KIRV-Y135',\n-    'CH-O220','CHM-220','CHP-220','CHS-220','CHT-220'\n-  ];\n-  const GROUP_ORDER=[\n-    'KIR-2L-GRP','KIR-830-GRP',\n-    'FF-2L','AF-2L','VP-2L','OM-2L',\n-    'GF-190','GF-1L','GFJ-1L',\n-    'KIR-135-GRP','CMP-220ML-GRP'\n-  ];\n-\n-  const PRODUCT_RANK=new Map(PRODUCT_ORDER.map((code,index)=>[code,index]));\n-  const GROUP_RANK=new Map(GROUP_ORDER.map((code,index)=>[code,index]));\n-\n-  const clean=value=>String(value==null?'':value).trim();\n+  const PRODUCT_RANK={has:code=>Boolean(window.BBProductOrder?.map.has(code)),get:code=>window.BBProductOrder?.map.get(code)??9999};\n+  const GROUP_RANK=PRODUCT_RANK;\n+  const bbOrderLoading=import('../big-brother-products-editor/company-product-order.js?v=20261221-order1').then(()=>window.BBProductOrder.ready()).catch(()=>null);\n+\n+const clean=value=>String(value==null?'':value).trim();\n   const num=value=>{\n     const n=Number(value);\n     return Number.isFinite(n)?n:0;\n@@ -640,6 +627,8 @@\n       return;\n     }\n \n+    await bbOrderLoading;\n+    await window.BBProductOrder?.ready();\n     open=true;\n     page=0;\n     searchQuery='';\n"
+    }
+  }
+}

@@ -22,13 +22,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Retrieve published v3.0.57 and its checksum manifest
+      - name: Retrieve published v3.0.58 and its checksum manifest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30057.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
-          echo "BB_AUDITED_BASELINE_APK=$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30057.apk" >> "$GITHUB_ENV"
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30058.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
+          echo "BB_AUDITED_BASELINE_APK=$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30058.apk" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -52,17 +52,15 @@ jobs:
           echo "BB_STABLE_KEYSTORE_FILE=$key" >> "$GITHUB_ENV"
           echo "BB_STABLE_VERSION_CODE=$((30000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "BB_STABLE_VERSION_NAME=3.0.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
-      - name: Prepare scoped purchase APK and run regression
+      - name: Prepare scoped product-order APK and run regression
         run: |
           set -euo pipefail
           git init -q "$RUNNER_TEMP/report"
-          git -C "$RUNNER_TEMP/report" fetch --depth=1 https://github.com/angsokhey11-cloud/big-brother-stock-report.git 8c98bb5cf7d7e0654e5774f5d579143174302974
+          git -C "$RUNNER_TEMP/report" fetch --depth=1 https://github.com/angsokhey11-cloud/big-brother-stock-report.git d35a26abf5be979f848534c0ce329a38308b2292
           git -C "$RUNNER_TEMP/report" checkout --detach FETCH_HEAD
-          export BB_REPORT_REVISION="$(git -C "$RUNNER_TEMP/report" rev-parse HEAD)"
-          echo "BB_REPORT_REVISION=$BB_REPORT_REVISION" >> "$GITHUB_ENV"
           node --check "$RUNNER_TEMP/report/batch-v2-page.js"
           python3 android-bundled-source-prep/tools/test_viewer_scroll.py "$RUNNER_TEMP/report"
-          python3 android-bundled-source-prep/tools/cash_table_apk.py build "$BB_AUDITED_BASELINE_APK" "$RUNNER_TEMP/bb-mobile-update.json" "$RUNNER_TEMP/bb-ui-unsigned.apk" "$RUNNER_TEMP/bb-approved-prefill-sources" "$RUNNER_TEMP/report"
+          python3 android-bundled-source-prep/tools/order_apk.py build "$BB_AUDITED_BASELINE_APK" "$RUNNER_TEMP/bb-mobile-update.json" "$RUNNER_TEMP/bb-ui-unsigned.apk" "$RUNNER_TEMP/bb-approved-prefill-sources"
           node android-bundled-source-prep/tools/test_prefill_lock.cjs "$RUNNER_TEMP/bb-approved-prefill-sources"
       - name: Align, sign, and verify update with existing certificate
         env:
@@ -83,16 +81,16 @@ jobs:
           "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/bb-badging.txt"
           grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='$BB_STABLE_VERSION_CODE' versionName='$BB_STABLE_VERSION_NAME-bundled-dev'" "$RUNNER_TEMP/bb-badging.txt"
-      - name: Audit final signed APK against exact v3.0.57 baseline
+      - name: Audit final signed APK against exact v3.0.58 baseline
         run: |
           set -euo pipefail
-          python3 android-bundled-source-prep/tools/cash_table_apk.py audit "$BB_AUDITED_BASELINE_APK" "$RUNNER_TEMP/bb-mobile-update.json" "$RUNNER_TEMP/bb-bundled-artifacts/BIG-BROTHER-Online-Bundled-DEV.apk" "$RUNNER_TEMP/bb-approved-prefill-sources" "$RUNNER_TEMP/report"
+          python3 android-bundled-source-prep/tools/order_apk.py audit "$BB_AUDITED_BASELINE_APK" "$RUNNER_TEMP/bb-mobile-update.json" "$RUNNER_TEMP/bb-bundled-artifacts/BIG-BROTHER-Online-Bundled-DEV.apk" "$RUNNER_TEMP/bb-approved-prefill-sources"
           cd "$RUNNER_TEMP/bb-bundled-artifacts"
           sha256sum BIG-BROTHER-Online-Bundled-DEV.apk > BIG-BROTHER-Online-Bundled-DEV.apk.sha256
           python3 - <<'PY'
           import json, pathlib, os
           baseline=json.loads((pathlib.Path(os.environ["RUNNER_TEMP"])/"bb-mobile-update.json").read_text())
-          pathlib.Path("bundle-report.json").write_text(json.dumps({"nativeBaselineVersion":30057,"nativeBaselineSha256":baseline["sha256"],"scope":"Responsive purchase history, payable, payments and received quantity corrections","verifiedDeltaEntries":8,"nativePayloadPolicy":"All unapproved entries byte-identical"},indent=2)+"\n")
+          pathlib.Path("bundle-report.json").write_text(json.dumps({"nativeBaselineVersion":30058,"nativeBaselineSha256":baseline["sha256"],"scope":"Company product arrangement, mobile Product Details, shared product ordering","verifiedDeltaEntries":31,"nativePayloadPolicy":"All unapproved entries byte-identical"},indent=2)+"\n")
           PY
       - uses: actions/upload-artifact@v4
         with:
