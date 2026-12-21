@@ -22,13 +22,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Retrieve published v3.0.56 and its checksum manifest
+      - name: Retrieve published v3.0.57 and its checksum manifest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30056.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
-          echo "BB_AUDITED_BASELINE_APK=$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30056.apk" >> "$GITHUB_ENV"
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30057.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
+          echo "BB_AUDITED_BASELINE_APK=$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30057.apk" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -83,7 +83,7 @@ jobs:
           "$tools/zipalign" -c -P 16 4 "$apk"
           "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/bb-badging.txt"
           grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='$BB_STABLE_VERSION_CODE' versionName='$BB_STABLE_VERSION_NAME-bundled-dev'" "$RUNNER_TEMP/bb-badging.txt"
-      - name: Audit final signed APK against exact v3.0.56 baseline
+      - name: Audit final signed APK against exact v3.0.57 baseline
         run: |
           set -euo pipefail
           python3 android-bundled-source-prep/tools/cash_table_apk.py audit "$BB_AUDITED_BASELINE_APK" "$RUNNER_TEMP/bb-mobile-update.json" "$RUNNER_TEMP/bb-bundled-artifacts/BIG-BROTHER-Online-Bundled-DEV.apk" "$RUNNER_TEMP/bb-approved-prefill-sources" "$RUNNER_TEMP/report"
@@ -92,7 +92,7 @@ jobs:
           python3 - <<'PY'
           import json, pathlib, os
           baseline=json.loads((pathlib.Path(os.environ["RUNNER_TEMP"])/"bb-mobile-update.json").read_text())
-          pathlib.Path("bundle-report.json").write_text(json.dumps({"nativeBaselineVersion":30056,"nativeBaselineSha256":baseline["sha256"],"scope":"Currency purchase entry, history editor, payable batches and payments","verifiedDeltaEntries":11,"nativePayloadPolicy":"All unapproved entries byte-identical"},indent=2)+"\n")
+          pathlib.Path("bundle-report.json").write_text(json.dumps({"nativeBaselineVersion":30057,"nativeBaselineSha256":baseline["sha256"],"scope":"Responsive purchase history, payable, payments and received quantity corrections","verifiedDeltaEntries":8,"nativePayloadPolicy":"All unapproved entries byte-identical"},indent=2)+"\n")
           PY
       - uses: actions/upload-artifact@v4
         with:

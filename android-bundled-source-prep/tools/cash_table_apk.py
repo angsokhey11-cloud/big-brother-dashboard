@@ -1,8 +1,8 @@
-"""Scoped purchase workspace release from published Android v3.0.56."""
+"""Scoped purchase workspace release from published Android v3.0.57."""
 import hashlib, json, os, pathlib, re, subprocess, sys, tempfile, zipfile
 from manifest_version_only import patch_manifest
 REVISION = "20261217-prefill-lock1"
-BASELINE = 30056
+BASELINE = 30057
 PACKAGE = "com.bigbrother.online.bundleddev"
 ROOT = "assets/"
 DASH = ROOT+"big-brother-dashboard/"
@@ -37,45 +37,33 @@ REPORT_FILES = {
 }
 REPORT = ROOT+"big-brother-stock-report/"
 PURCHASE_FILES = {
-    "big-brother-purchase-payable-invoice/mobile.html": [
-        "9fb32b69265a2dec5c88840631f7a94fade0251c",
-        "7f564badaf6deb7133e9b2c3913c6127b01d5737"
-    ],
     "big-brother-purchase-payable-invoice/index.html": [
-        "9fb32b69265a2dec5c88840631f7a94fade0251c",
-        "f985b31bd353a5b4e12cbd06f08785a628d1ef85"
-    ],
-    "big-brother-purchase-payment-history/mobile.html": [
-        "21a244deb3cd8f359a3d24ee5b716fac3d9c6ff6",
-        "c51455af3b4a843a9e48c237c1751a62034336ca"
-    ],
-    "big-brother-purchase-payment-history/index.html": [
-        "21a244deb3cd8f359a3d24ee5b716fac3d9c6ff6",
-        "ea4b9a05bf116e56faffb79a474f26deb545a60f"
-    ],
-    "big-brother-purchase-recorder/mobile-purchase.js": [
-        "f160c05ed1acd7ea299843ce5e86427a24302270",
-        "8644481ce38f2d12e53c06aa981da153598ef86f"
-    ],
-    "big-brother-puchase-history/purchase-edit-v1.js": [
-        "7bbf4725f5b9399e16adcd1e61e70d6914c7494a",
-        "2bce8bb5c94105738699520cd0630c6ea08b24bf"
-    ],
-    "big-brother-purchase-recorder/mobile.html": [
-        "f160c05ed1acd7ea299843ce5e86427a24302270",
-        "8eaf55d132123eed94bea3bd4ab33a9872bb28c5"
+        "d26fa4c738572d74d2a3d6a00feb42ca9296840e",
+        "f5ef92e3a12b0afc7896393f91c9db9d158b02a6"
     ],
     "big-brother-puchase-history/index.html": [
-        "7bbf4725f5b9399e16adcd1e61e70d6914c7494a",
-        "86d2decb4345641b00b341437db750d48f473772"
+        "dbf6f1ade8bc76fe483528ad6d17e28913545aac",
+        "f8e2311016c11a668aae38a3a94695ee5c0934b1"
     ],
-    "big-brother-purchase-recorder/index.html": [
-        "f160c05ed1acd7ea299843ce5e86427a24302270",
-        "dbe8f938238c698643a3753115e5f927a596639a"
+    "big-brother-purchase-payment-history/index.html": [
+        "1d00b308e29655737921fa30dcdfb8ce4b5e7103",
+        "9f0d7ca3a4ee95ba95c5911eba856ece6b706c0f"
     ],
     "big-brother-puchase-history/mobile.html": [
-        "7bbf4725f5b9399e16adcd1e61e70d6914c7494a",
-        "7a991651270b0e0e1ed708265dac6e039011f0bc"
+        "dbf6f1ade8bc76fe483528ad6d17e28913545aac",
+        "867ed7fcb2e60963a281193972977ae12b8d7fb9"
+    ],
+    "big-brother-purchase-payable-invoice/mobile.html": [
+        "d26fa4c738572d74d2a3d6a00feb42ca9296840e",
+        "ff443208d8a29987fc3698056cf28b58ec54ac1d"
+    ],
+    "big-brother-purchase-payment-history/mobile.html": [
+        "1d00b308e29655737921fa30dcdfb8ce4b5e7103",
+        "a926217afda33bb9a9e5da7d18f29ca78c88b058"
+    ],
+    "big-brother-puchase-history/purchase-edit-v1.js": [
+        "dbf6f1ade8bc76fe483528ad6d17e28913545aac",
+        "36e12a7840848499ce7f0b5f13a509a9689e65d3"
     ]
 }
 def expected(old,sources):
@@ -94,28 +82,31 @@ def expected(old,sources):
     for path,(revision,blob) in PURCHASE_FILES.items():
         project,filename=path.split('/')
         src=folder/project
-        if not src.exists():
-            subprocess.run(['git','init','-q',str(src)],check=True)
-            subprocess.run(['git','-C',str(src),'fetch','--depth=1','https://github.com/angsokhey11-cloud/'+project+'.git',revision],check=True)
-        data=subprocess.check_output(['git','-C',str(src),'show',revision+':'+filename])
+        if (src/filename).is_file():
+            data=(src/filename).read_bytes()
+        else:
+            if not (src/'.git').is_dir():
+                subprocess.run(['git','init','-q',str(src)],check=True)
+                subprocess.run(['git','-C',str(src),'fetch','--depth=1','https://github.com/angsokhey11-cloud/'+project+'.git',revision],check=True)
+            data=subprocess.check_output(['git','-C',str(src),'show',revision+':'+filename])
         assert hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()==blob,path
         data=data.replace(b'https://angsokhey11-cloud.github.io/',b'https://app.bigbrother.test/')
         assert b'angsokhey11-cloud.github.io' not in data,path
         if filename.endswith('.js'):
             subprocess.run(['node','--check'],input=data,check=True)
-        if filename=='purchase-edit-v1.js': assert b'editStamp' in data and b'peRate' in data
+        if filename=='purchase-edit-v1.js': assert b'quantityEditVersion' in data and b'receivedQty' in data
         if project.endswith('payable-invoice') and filename=='index.html': assert b'batchTender' in data and b'settleCurrency' in data
-        if project.endswith('recorder') and filename=='mobile-purchase.js': assert b'mobileRate' in data and b'supplierEdit' in data
+        if filename=='index.html': assert b'visibleCount=30' in data and b'p_limit:null' in data
         changes[ROOT+path]=data
-    assert len(changes)==11 and all(old.read(p)!=data for p,data in changes.items())
+    assert len(changes)==8 and all(old.read(p)!=data for p,data in changes.items())
     return changes
 
 def validate_base(path, manifest_path):
     m=json.loads(pathlib.Path(manifest_path).read_text())
-    assert m["versionCode"]==BASELINE and m["package"]==PACKAGE and m["name"]=="BIG-BROTHER-Online-Bundled-DEV-30056.apk"
+    assert m["versionCode"]==BASELINE and m["package"]==PACKAGE and m["name"]=="BIG-BROTHER-Online-Bundled-DEV-30057.apk"
     assert m["channel"]=="bundled-online-dev" and m["size"]==pathlib.Path(path).stat().st_size
     assert hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()==m["sha256"],"Published baseline checksum mismatch"
-    assert m["sha256"]=="d658e5ccaf359bb90a96bfc5a71e10caaff52f378071f85f297242a62df6869e"
+    assert m["sha256"]=="8613d798324b7967ca83a773987ae2a231c1a8c79ad6546bac5b34bbca049868"
     return m["sha256"]
 
 mode, baseline, manifest, target, sources_dir=sys.argv[1:6]
@@ -149,6 +140,6 @@ with zipfile.ZipFile(baseline) as old:
             assert set(final.namelist())==set(names)
             for p in names:
                 assert final.read(p)==replacements.get(p,old.read(p)), "Unexpected APK bytes: "+p
-        print("PASS exact 11-entry delta; all remaining files including stock helpers, native DEX, libraries, permissions and unrelated modules unchanged")
-        print("Verified v3.0.56 baseline SHA256:",base_sha)
+        print("PASS exact 8-entry delta; all remaining files including stock helpers, native DEX, libraries, permissions and unrelated modules unchanged")
+        print("Verified v3.0.57 baseline SHA256:",base_sha)
     else: raise ValueError(mode)
