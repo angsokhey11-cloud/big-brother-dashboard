@@ -1,0 +1,68 @@
+name: Publish verified V63 Android development update
+on:
+  push:
+    branches: [android-v63-dev-update]
+    paths: [".github/workflows/publish-v63-development-update.yml"]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: bb-bundled-dev-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/android-v63-dev-update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Retrieve the previously signed and audited V63 candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          gh run view 50775526734 --json conclusion,headSha > run.json
+          python3 -c 'import json; r=json.load(open("run.json")); assert r["conclusion"] == "success" and r["headSha"] == "8ef734a2edc4d758ff57d0e4443ccb851ee67ce1"'
+          gh run download 50775526734 --name BIG-BROTHER-v3.0.63-security-assessment --dir release-files
+          cd release-files
+          sha256sum -c BIG-BROTHER-v3.0.63-review.apk.sha256
+          mv BIG-BROTHER-v3.0.63-review.apk BIG-BROTHER-Online-Bundled-DEV-30063.apk
+      - name: Publish only to the existing Android development update channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd release-files
+          tag=bundled-online-dev
+          file=BIG-BROTHER-Online-Bundled-DEV-30063.apk
+          gh release view "$tag" --json isDraft,isPrerelease,assets > release.json
+          gh release download "$tag" --pattern bb-mobile-update.json --dir .
+          python3 - <<'PY'
+          import json
+          r=json.load(open("release.json"))
+          assert r["isPrerelease"] and not r["isDraft"]
+          f=json.load(open("bb-mobile-update.json"))
+          assert f["versionCode"] == 30062
+          assert f["sha256"] == "045bbddf2ed46f5d3b21fc0eb40325ab39aafcb724b7d1a1df45a01d337e5acc"
+          assert f["package"] == "com.bigbrother.online.bundleddev"
+          assert not any(a["name"]=="BIG-BROTHER-Online-Bundled-DEV-30063.apk" for a in r["assets"])
+          PY
+          gh release upload "$tag" "$file"
+          mkdir -p check-apk
+          gh release download "$tag" --pattern "$file" --dir check-apk
+          cmp "$file" "check-apk/$file"
+          python3 - <<'PY'
+          import json, pathlib, hashlib
+          p=pathlib.Path("BIG-BROTHER-Online-Bundled-DEV-30063.apk")
+          f=json.load(open("bb-mobile-update.json"))
+          f.update(versionCode=30063,name=p.name,size=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),url="https://github.com/angsokhey11-cloud/big-brother-dashboard/releases/download/bundled-online-dev/"+p.name)
+          pathlib.Path("bb-mobile-update.json").write_text(json.dumps(f,separators=(",",":"))+"\n")
+          PY
+          gh release upload "$tag" bb-mobile-update.json --clobber
+          mkdir -p check-feed
+          gh release download "$tag" --pattern bb-mobile-update.json --dir check-feed
+          cmp bb-mobile-update.json check-feed/bb-mobile-update.json
+          cat check-feed/bb-mobile-update.json
+          echo "Published signed V63 development candidate; Google Play Protect status not verified."
