@@ -45,8 +45,9 @@ def stage(apk,cache=None):
     for name,pin in lock.items():
         assert re.fullmatch(r'[A-Za-z0-9._-]+\.js',name)
         (dest/name).write_bytes(checked_vendor(name,pin,cache))
-        for url in [pin['url']]+pin.get('aliases',[]):
+        for url in pin.get('replaces',[pin['url']]+pin.get('aliases',[])):
             replacements[url.encode()]=('/big-brother-dashboard/security-vendor/'+name).encode()
+    subprocess.run(['node',str(tools/'test_security_sheetjs.cjs'),str(dest/'xlsx.full.min.js')],check=True)
     counts={u.decode():0 for u in replacements}
     expected_changes={'big-brother-invoice-generator/mobile.html'}
     for path in sorted(assets.rglob('*')):
