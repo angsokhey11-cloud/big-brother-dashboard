@@ -1,4 +1,4 @@
-"""Prepare a source-built, unsigned security-review candidate from the exact approved web assets.
+"""Prepare a source-built, unsigned security-review candidate from the exact published V62 web assets.
 No release credentials, distribution or update-feed mutations.
 """
 import hashlib,json,pathlib,re,shutil,subprocess,sys,urllib.request,zipfile
@@ -18,7 +18,7 @@ def checked_vendor(name,pin,cache):
     return b
 def stage(apk,cache=None):
     raw=apk.read_bytes()
-    assert digest(raw)=='f515bb5bf148640d7e525a75fa1eb150ee2cd535e0a8e60146b79c062ca68e1f','Wrong retained published APK'
+    assert digest(raw)=='045bbddf2ed46f5d3b21fc0eb40325ab39aafcb724b7d1a1df45a01d337e5acc','Wrong retained published APK'
     if STAGE.exists():shutil.rmtree(STAGE)
     shutil.copytree(REPO/'android-online-app',STAGE,ignore=shutil.ignore_patterns('build','.gradle','local.properties','.git'))
     app=STAGE/'app';assets=app/'src/main/assets'
@@ -34,13 +34,11 @@ def stage(apk,cache=None):
             if name in {'dexopt/baseline.prof','dexopt/baseline.profm'}:continue
             assert not p.is_absolute() and '..' not in p.parts and '\\' not in name
             b=z.read(info);target=assets/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(b);baseline[name]=digest(b)
-    # Apply exact previously reviewed repair, not live PWA source.
+    # Verify the V62 loader repair is already present; do not patch it again.
     review=json.loads((tools/'loader-pins.json').read_text())
     assert not review['sources'] and set(review['patches'])=={'big-brother-invoice-generator/mobile.html'}
     for path,p in review['patches'].items():
-        target=assets/path;assert digest(target.read_bytes())==p['before']
-        subprocess.run(['patch','--batch','--fuzz=0',str(target)],input=p['diff'].encode(),check=True,capture_output=True)
-        assert digest(target.read_bytes())==p['after']
+        target=assets/path;assert digest(target.read_bytes())==p['after'], 'V62 invoice repair missing'
     lock=json.loads((tools/'security-vendor-lock.json').read_text())
     dest=assets/'big-brother-dashboard/security-vendor';dest.mkdir()
     replacements={}
@@ -51,7 +49,7 @@ def stage(apk,cache=None):
             replacements[url.encode()]=('/big-brother-dashboard/security-vendor/'+name).encode()
     subprocess.run(['node',str(tools/'test_security_sheetjs.cjs'),str(dest/'xlsx.full.min.js')],check=True)
     counts={u.decode():0 for u in replacements}
-    expected_changes={'big-brother-invoice-generator/mobile.html'}
+    expected_changes=set()
     for path in sorted(assets.rglob('*')):
         if not path.is_file() or path.suffix not in {'.html','.js','.mjs','.css'} or dest in path.parents:continue
         old=path.read_bytes();new=old
@@ -61,7 +59,7 @@ def stage(apk,cache=None):
             path.write_bytes(new);expected_changes.add(path.relative_to(assets).as_posix())
     # Rotate only static shell cache; do not clear credentials, accounting storage, or sessions.
     sw=assets/'big-brother-dashboard/sw.js';old=sw.read_text()
-    new,n=re.subn(r"const CACHE='bb-mobile-shell-[^']+';", "const CACHE='bb-mobile-shell-security-review-1';",old)
+    new,n=re.subn(r"const CACHE='bb-mobile-shell-[^']+';", "const CACHE='bb-mobile-shell-security-review-63';",old)
     assert n==1;sw.write_text(new);expected_changes.add(sw.relative_to(assets).as_posix())
     final={p.relative_to(assets).as_posix():digest(p.read_bytes()) for p in assets.rglob('*') if p.is_file()}
     assert set(baseline)<=set(final)
@@ -78,7 +76,7 @@ def stage(apk,cache=None):
     updater=(java/'BundledUpdate.java').read_text()
     assert all(x not in updater for x in ('canRequestPackageInstalls','application/vnd.android.package-archive','ACTION_MANAGE_UNKNOWN_APP_SOURCES','FileProvider'))
     assert 'apk_updates' not in (app/'src/main/res/xml/bb_camera_paths.xml').read_text()
-    (ROOT/'build/security-review-report.json').write_text(json.dumps({'baseline':30061,'unchanged_assets':len(baseline)-len(expected_changes),'changed_assets':sorted(expected_changes),'dependency_url_replacements':counts,'local_pinned_dependencies':lock,'distribution':'unsigned review only; no installation or release'},indent=2)+'\n')
+    (ROOT/'build/security-review-report.json').write_text(json.dumps({'baseline':30062,'unchanged_assets':len(baseline)-len(expected_changes),'changed_assets':sorted(expected_changes),'dependency_url_replacements':counts,'local_pinned_dependencies':lock,'distribution':'review candidate only; no public updater or release'},indent=2)+'\n')
     print('PASS preserved',len(baseline)-len(expected_changes),'unchanged assets;',len(expected_changes),'reviewed asset changes;',len(lock),'integrity-locked local dependencies; no self-install or microphone permission')
 if __name__=='__main__':
     stage(pathlib.Path(sys.argv[1]),pathlib.Path(sys.argv[2]) if len(sys.argv)>2 else None)

@@ -1,0 +1,111 @@
+name: BIG BROTHER V63 hardened Android security assessment
+on:
+  push:
+    branches: [android-v63-security-review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.ref == 'refs/heads/android-v63-security-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Retrieve exact audited published payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30062.apk --dir "$RUNNER_TEMP"
+      - name: Prepare hardened native shell and verified accounting assets
+        run: python3 android-bundled-source-prep/tools/stage_security_review.py "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30062.apk"
+      - name: Compile unsigned release candidate (no signing or publication)
+        env:
+          BB_STABLE_VERSION_CODE: '30063'
+          BB_STABLE_VERSION_NAME: '3.0.63'
+        run: gradle --no-daemon -p android-bundled-source-prep/build/android assembleRelease
+      - name: Verify actual output permissions, package and accounting assets
+        run: |
+          set -euo pipefail
+          root=android-bundled-source-prep/build
+          apk="$root/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "$apk"
+          aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/bb-security-badging.txt"
+          grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='30063' versionName='3.0.63-bundled-dev'" "$RUNNER_TEMP/bb-security-badging.txt"
+          ! grep -q 'application-debuggable' "$RUNNER_TEMP/bb-security-badging.txt"
+          "$aapt" dump permissions "$apk" > "$RUNNER_TEMP/bb-security-permissions.txt"
+          python3 - "$apk" "$root/android/app/src/main/assets" "$RUNNER_TEMP/bb-security-permissions.txt" <<'PY'
+          import zipfile,pathlib,sys,re
+          apk,assets,perms=sys.argv[1:];assets=pathlib.Path(assets)
+          allowed={'android.permission.INTERNET','android.permission.ACCESS_NETWORK_STATE','android.permission.POST_NOTIFICATIONS','android.permission.CAMERA','android.permission.ACCESS_COARSE_LOCATION','android.permission.ACCESS_FINE_LOCATION','android.permission.WAKE_LOCK','com.google.android.c2dm.permission.RECEIVE','com.bigbrother.online.bundleddev.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
+          actual=set(re.findall(r"uses-permission(?:-sdk-\d+)?: name='([^']+)'",pathlib.Path(perms).read_text()))
+          assert actual==allowed,(actual-allowed,allowed-actual)
+          with zipfile.ZipFile(apk) as z:
+              assert z.testzip() is None
+              expected={'assets/'+str(p.relative_to(assets)):p for p in assets.rglob('*') if p.is_file()}
+              profiles={'assets/dexopt/baseline.prof','assets/dexopt/baseline.profm'}
+              assert profiles<=set(z.namelist()), 'Generated ART profiles missing'
+              delivered={n for n in z.namelist() if n.startswith('assets/') and not n.endswith('/') and n not in profiles}
+              assert delivered==set(expected),(delivered-set(expected),set(expected)-delivered)
+              for name,p in expected.items():assert z.read(name)==p.read_bytes(),name
+              dex=b''.join(z.read(n) for n in z.namelist() if re.fullmatch(r'classes\d*\.dex',n))
+              assert b'BBNativeAppUpdate' in dex and b'Catalog identity mismatch' in dex
+              assert b'ACTION_MANAGE_UNKNOWN_APP_SOURCES' not in dex and b'application/vnd.android.package-archive' not in dex
+          print('PASS exact staged web assets, least-privilege APK permission set, and read-only update bridge')
+          PY
+
+      - name: Sign candidate with existing identity and verify APK
+        env:
+          KEYSTORE_B64: ${{ secrets.BB_STABLE_KEYSTORE_B64 }}
+          BB_STABLE_KEYSTORE_PASSWORD: ${{ secrets.BB_STABLE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64"
+          test -n "$BB_STABLE_KEYSTORE_PASSWORD"
+          key="$RUNNER_TEMP/bb-v63-signing.p12"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t ' | base64 --decode > "$key"
+          trap 'rm -f "$key"' EXIT
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          original="$("$tools/apksigner" verify --print-certs "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30062.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          expected="$(keytool -exportcert -storetype PKCS12 -keystore "$key" -storepass "$BB_STABLE_KEYSTORE_PASSWORD" -alias bigbrother | sha256sum | cut -d' ' -f1)"
+          [[ "$original" == "$expected" ]]
+          [[ "$expected" == "c27ddbafc45c108113e3401b64a603dd1f792fbfada8c53a355465c42643ce7c" ]]
+          root=android-bundled-source-prep/build
+          "$tools/zipalign" -P 16 -f 4 "$root/android/app/build/outputs/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/v63-aligned.apk"
+          mkdir -p "$RUNNER_TEMP/v63-review"
+          apk="$RUNNER_TEMP/v63-review/BIG-BROTHER-v3.0.63-review.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias bigbrother --ks-pass env:BB_STABLE_KEYSTORE_PASSWORD --key-pass env:BB_STABLE_KEYSTORE_PASSWORD --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/v63-aligned.apk"
+          "$tools/apksigner" verify --verbose "$apk"
+          [[ "$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')" == "$expected" ]]
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt" dump badging "$apk" | grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='30063' versionName='3.0.63-bundled-dev'"
+          python3 - "$apk" "$root/android/app/build/outputs/apk/release/app-release-unsigned.apk" <<'PYTHON'
+          import zipfile,sys
+          with zipfile.ZipFile(sys.argv[1]) as a, zipfile.ZipFile(sys.argv[2]) as b:
+              assert a.testzip() is None
+              assert set(a.namelist())==set(b.namelist())
+              for n in a.namelist(): assert a.read(n)==b.read(n),n
+          print("PASS signed candidate retains every audited payload entry")
+          PYTHON
+          cp "$root/security-review-report.json" "$RUNNER_TEMP/bb-security-permissions.txt" "$RUNNER_TEMP/bb-security-badging.txt" "$RUNNER_TEMP/v63-review/"
+          cd "$RUNNER_TEMP/v63-review"
+          sha256sum BIG-BROTHER-v3.0.63-review.apk | tee BIG-BROTHER-v3.0.63-review.apk.sha256
+      - name: Upload candidate for security assessment (not a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIG-BROTHER-v3.0.63-security-assessment
+          path: ${{ runner.temp }}/v63-review/*
+          retention-days: 7
+          if-no-files-found: error
