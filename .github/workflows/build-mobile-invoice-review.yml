@@ -1,0 +1,54 @@
+name: Build BIG BROTHER mobile invoice review candidate
+on:
+  push:
+    branches: [mobile-v2-development]
+    paths:
+      - 'android-bundled-source-prep/tools/loader_apk.py'
+      - 'android-bundled-source-prep/tools/loader-pins.json'
+      - '.github/workflows/build-mobile-invoice-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundled-online:
+    if: github.ref == 'refs/heads/mobile-v2-development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve published v3.0.61 and its checksum manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30061.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
+          echo "BB_AUDITED_BASELINE_APK=$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30061.apk" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Test binary manifest version patch
+        run: python3 android-bundled-source-prep/tools/test_manifest_version_only.py
+      - name: Set candidate version for static review
+        run: |
+          echo "BB_STABLE_VERSION_CODE=30062" >> "$GITHUB_ENV"
+          echo "BB_STABLE_VERSION_NAME=3.0.62" >> "$GITHUB_ENV"
+      - name: Prepare scoped mobile invoice loader review APK and run regression
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/report"
+          git -C "$RUNNER_TEMP/report" fetch --depth=1 https://github.com/angsokhey11-cloud/big-brother-stock-report.git d35a26abf5be979f848534c0ce329a38308b2292
+          git -C "$RUNNER_TEMP/report" checkout --detach FETCH_HEAD
+          node --check "$RUNNER_TEMP/report/batch-v2-page.js"
+          python3 android-bundled-source-prep/tools/test_viewer_scroll.py "$RUNNER_TEMP/report"
+          python3 android-bundled-source-prep/tools/loader_apk.py build "$BB_AUDITED_BASELINE_APK" "$RUNNER_TEMP/bb-mobile-update.json" "$RUNNER_TEMP/bb-ui-unsigned.apk" "$RUNNER_TEMP/bb-approved-prefill-sources"
+          node android-bundled-source-prep/tools/test_prefill_lock.cjs "$RUNNER_TEMP/bb-approved-prefill-sources"
+      - name: Verify unsigned candidate delta (not for installation)
+        run: |
+          set -euo pipefail
+          python3 android-bundled-source-prep/tools/loader_apk.py audit "$BB_AUDITED_BASELINE_APK" "$RUNNER_TEMP/bb-mobile-update.json" "$RUNNER_TEMP/bb-ui-unsigned.apk" "$RUNNER_TEMP/bb-approved-prefill-sources"
+          echo "Review-only candidate. No signing or publication."

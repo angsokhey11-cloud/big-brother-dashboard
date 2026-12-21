@@ -1,0 +1,10 @@
+{
+  "sources": {},
+  "patches": {
+    "big-brother-invoice-generator/mobile.html": {
+      "before": "8b67514c3c5f6f780cabff2d16f872bd081a49bcb7c4109f52f54e724e27850b",
+      "after": "b60da9de64c1f4a13bfc6cece2931a6ab604342c200f24b7d290080cb8f299ff",
+      "diff": "--- mobile.html\n+++ mobile.html\n@@ -302,7 +302,7 @@\n         +'\\n'\n         +html.slice(bodyCloseIndex);\n \n-      html=html.replace('</body>','<scr'+'ipt>(function(){const base=getInvoiceSearchPool;getInvoiceSearchPool=function(){const rows=base.apply(this,arguments);return rows.slice().sort((a,b)=>window.BBProductOrder?.compare(a,b)||0)};document.getElementById(\"productSearch\")?.addEventListener(\"focus\",()=>window.BBProductOrder?.ready().then(()=>{if(document.getElementById(\"productSearch\")?.value)document.getElementById(\"productSearch\").dispatchEvent(new Event(\"input\"))}));window.BBProductOrder?.ready().then(()=>{if(document.getElementById(\"productSearch\")?.value)document.getElementById(\"productSearch\").dispatchEvent(new Event(\"input\"))});})();</scr'+'ipt></body>');\n+      const bbOrderBody=html.toLowerCase().lastIndexOf('</body>');if(bbOrderBody<0)throw Error('Invoice body missing');html=html.slice(0,bbOrderBody)+'<scr'+'ipt>(function(){const base=getInvoiceSearchPool;getInvoiceSearchPool=function(){const rows=base.apply(this,arguments);return rows.slice().sort((a,b)=>window.BBProductOrder?.compare(a,b)||0)};document.getElementById(\"productSearch\")?.addEventListener(\"focus\",()=>window.BBProductOrder?.ready().then(()=>{if(document.getElementById(\"productSearch\")?.value)document.getElementById(\"productSearch\").dispatchEvent(new Event(\"input\"))}));window.BBProductOrder?.ready().then(()=>{if(document.getElementById(\"productSearch\")?.value)document.getElementById(\"productSearch\").dispatchEvent(new Event(\"input\"))});})();</scr'+'ipt>'+html.slice(bbOrderBody);\n       document.open();\n       document.write(html);\n       document.close();\n"
+    }
+  }
+}
