@@ -1,0 +1,23 @@
+{
+  "sources": {
+    "big-brother-invoice-generator/batch-selling-date-window-v1.js": {
+      "repo": "big-brother-invoice-generator",
+      "ref": "34eaf45f6c04d0ca2eb7c975ee99586259042a66",
+      "blob": "5a2ae9503c319efcf3e0a123b480d2eb6ae18bd5",
+      "before": "2f50f1da4d56844c9ac6918691927440e45accbe704f0c2010e317d32050b1de",
+      "after": "5eb8a6c070a20087323d07544bcc575cec1ff275da55be6a68ced06c00a75f69"
+    }
+  },
+  "patches": {
+    "big-brother-invoice-generator/index.html": {
+      "before": "1626b08c08e488bfb0a505dbd4b0df240f9b03c3e1905d281bf5c042ebe52166",
+      "after": "796ccaeb234cf7794b1061fc194b3134135c809fc2b24bc88b70a6ce28dd613a",
+      "diff": "--- index.html\n+++ index.html\n@@ -569,7 +569,7 @@\n         '<scr'+'ipt src=\"preview/multi-source-wallet-preview.js?v=20261026-dev2\"></scr'+'ipt>\\n'\n         +\n         '<scr'+'ipt src=\"preview/multi-source-wallet-panel.js?v=20261027-customer-isolation1\"></scr'+'ipt>\\n'\n-        +'<scr'+'ipt src=\"batch-selling-date-window-v1.js?v=20261118-sticky-batch-date-v2\"></scr'+'ipt>\\n'\n+        +'<scr'+'ipt src=\"batch-selling-date-window-v1.js?v=20261221-row-order-date3\"></scr'+'ipt>\\n'\n \n         +\n \n"
+    },
+    "big-brother-invoice-generator/mobile.html": {
+      "before": "dc781e8a4ee8744b3937ef49e62b7e24476ed69011eb8d9a6b0ad662581b357f",
+      "after": "8b67514c3c5f6f780cabff2d16f872bd081a49bcb7c4109f52f54e724e27850b",
+      "diff": "--- mobile.html\n+++ mobile.html\n@@ -285,7 +285,7 @@\n         +'<scr'+'ipt src=\"invoice-bank-currency-equivalent-v1.js?v=20261217-payment-balance1\"></scr'+'ipt>\\n'\n         +'<scr'+'ipt src=\"customer-keyboard-navigation-v1.js?v=20261010-portal-location5\"></scr'+'ipt>\\n'\n         +'<scr'+'ipt src=\"invoice-currency-safety-v1.js?v=20261004-currency-safety1\"></scr'+'ipt>\\n'\n-        +'<scr'+'ipt src=\"batch-selling-date-window-v1.js?v=20261118-sticky-batch-date-v2\"></scr'+'ipt>\\n'\n+        +'<scr'+'ipt src=\"batch-selling-date-window-v1.js?v=20261221-row-order-date3\"></scr'+'ipt>\\n'\n         +'<scr'+'ipt src=\"invoice-browser-bubble-v1.js?v=20261122-2\"></scr'+'ipt>\\n'\n         ;\n \n"
+    }
+  }
+}
