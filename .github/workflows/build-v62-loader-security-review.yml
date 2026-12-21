@@ -1,0 +1,95 @@
+name: Build BIG BROTHER v3.0.62 signed candidate for security assessment
+on:
+  push:
+    branches: [android-v62-loader-review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundled-online:
+    if: github.ref == 'refs/heads/android-v62-loader-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve published v3.0.61 and its checksum manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30061.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
+          echo "BB_AUDITED_BASELINE_APK=$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30061.apk" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Test binary manifest version patch
+        run: python3 android-bundled-source-prep/tools/test_manifest_version_only.py
+      - name: Set candidate version for static review
+        run: |
+          echo "BB_STABLE_VERSION_CODE=30062" >> "$GITHUB_ENV"
+          echo "BB_STABLE_VERSION_NAME=3.0.62" >> "$GITHUB_ENV"
+      - name: Prepare scoped mobile invoice loader review APK and run regression
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/report"
+          git -C "$RUNNER_TEMP/report" fetch --depth=1 https://github.com/angsokhey11-cloud/big-brother-stock-report.git d35a26abf5be979f848534c0ce329a38308b2292
+          git -C "$RUNNER_TEMP/report" checkout --detach FETCH_HEAD
+          node --check "$RUNNER_TEMP/report/batch-v2-page.js"
+          python3 android-bundled-source-prep/tools/test_viewer_scroll.py "$RUNNER_TEMP/report"
+          python3 android-bundled-source-prep/tools/loader_apk.py build "$BB_AUDITED_BASELINE_APK" "$RUNNER_TEMP/bb-mobile-update.json" "$RUNNER_TEMP/bb-ui-unsigned.apk" "$RUNNER_TEMP/bb-approved-prefill-sources"
+          node android-bundled-source-prep/tools/test_prefill_lock.cjs "$RUNNER_TEMP/bb-approved-prefill-sources"
+      - name: Verify unsigned candidate delta (not for installation)
+        run: |
+          set -euo pipefail
+          python3 android-bundled-source-prep/tools/loader_apk.py audit "$BB_AUDITED_BASELINE_APK" "$RUNNER_TEMP/bb-mobile-update.json" "$RUNNER_TEMP/bb-ui-unsigned.apk" "$RUNNER_TEMP/bb-approved-prefill-sources"
+      - name: Prepare permanent signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.BB_STABLE_KEYSTORE_B64 }}
+          BB_STABLE_KEYSTORE_PASSWORD: ${{ secrets.BB_STABLE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64"
+          test -n "$BB_STABLE_KEYSTORE_PASSWORD"
+          key="$RUNNER_TEMP/bb-bundled-signing.p12"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t ' | base64 --decode > "$key"
+          keytool -list -storetype PKCS12 -keystore "$key" -storepass "$BB_STABLE_KEYSTORE_PASSWORD" -alias bigbrother >/dev/null
+          echo "BB_STABLE_KEYSTORE_FILE=$key" >> "$GITHUB_ENV"
+      - name: Align, sign, and verify update with existing certificate
+        env:
+          BB_STABLE_KEYSTORE_PASSWORD: ${{ secrets.BB_STABLE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          expected="$(keytool -exportcert -storetype PKCS12 -keystore "$BB_STABLE_KEYSTORE_FILE" -storepass "$BB_STABLE_KEYSTORE_PASSWORD" -alias bigbrother | sha256sum | cut -d' ' -f1)"
+          original="$("$tools/apksigner" verify --print-certs "$BB_AUDITED_BASELINE_APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          [[ "$original" == "$expected" ]]
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/bb-ui-unsigned.apk" "$RUNNER_TEMP/bb-ui-aligned.apk"
+          mkdir -p "$RUNNER_TEMP/bb-bundled-artifacts"
+          apk="$RUNNER_TEMP/bb-bundled-artifacts/BIG-BROTHER-v3.0.62-review.apk"
+          "$tools/apksigner" sign --ks "$BB_STABLE_KEYSTORE_FILE" --ks-type PKCS12 --ks-key-alias bigbrother --ks-pass env:BB_STABLE_KEYSTORE_PASSWORD --key-pass env:BB_STABLE_KEYSTORE_PASSWORD --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/bb-ui-aligned.apk"
+          "$tools/apksigner" verify --verbose "$apk"
+          actual="$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          [[ "$actual" == "$expected" ]]
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/bb-badging.txt"
+          grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='$BB_STABLE_VERSION_CODE' versionName='$BB_STABLE_VERSION_NAME-bundled-dev'" "$RUNNER_TEMP/bb-badging.txt"
+      - name: Audit final signed candidate (no release)
+        run: |
+          set -euo pipefail
+          python3 android-bundled-source-prep/tools/loader_apk.py audit "$BB_AUDITED_BASELINE_APK" "$RUNNER_TEMP/bb-mobile-update.json" "$RUNNER_TEMP/bb-bundled-artifacts/BIG-BROTHER-v3.0.62-review.apk" "$RUNNER_TEMP/bb-approved-prefill-sources"
+          cd "$RUNNER_TEMP/bb-bundled-artifacts"
+          sha256sum BIG-BROTHER-v3.0.62-review.apk | tee BIG-BROTHER-v3.0.62-review.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BIG-BROTHER-v3.0.62-security-assessment
+          path: ${{ runner.temp }}/bb-bundled-artifacts/*
+          if-no-files-found: error
+          retention-days: 7
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/bb-bundled-signing.p12"
