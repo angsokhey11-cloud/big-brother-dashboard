@@ -1,0 +1,3 @@
+# V66 Stock-Flow mobile menu correction
+
+Follow-up to the previously authorized Stock-Flow publication. Corrects the remaining native mobile menu labels reported by the owner. No native permissions, accounting rules or dependencies changed. Candidate b362bc3eaa1bdcad664506c1c81b42f3b7b2cc2d, build 51137927537, artifact 17582080651, APK SHA-256 84fc781ee8be481f9ca3e3f5ad6df6bb35e114c648d3befec1285c8c5e7cabcf. Existing V63 security baseline guard passed. The V66 device Play Protect result remains unreported; normal device protections stay enabled. Publish only the exact verified build to the existing dev channel.

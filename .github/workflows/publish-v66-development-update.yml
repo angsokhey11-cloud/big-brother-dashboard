@@ -1,0 +1,81 @@
+name: Publish verified V66 Android development update
+on:
+  push:
+    branches: [android-v66-dev-update]
+    paths: [".github/workflows/publish-v66-development-update.yml"]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: bb-bundled-dev-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/android-v66-dev-update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Retrieve the exact signed and build-verified V66 candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          gh run view 51137927537 --json conclusion,headSha > run.json
+          gh api "repos/$GH_REPO/actions/artifacts/17582080651" > artifact.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open("run.json"))
+          assert r["conclusion"]=="success" and r["headSha"]=="b362bc3eaa1bdcad664506c1c81b42f3b7b2cc2d"
+          a=json.load(open("artifact.json"))
+          assert a["id"]==17582080651 and a["name"]=="BIG-BROTHER-v3.0.66-security-assessment" and not a["expired"]
+          assert a["workflow_run"]["id"]==51137927537
+          assert a["digest"]=="sha256:5561e304f76a77057f104aa4e6cf0e6e279ac86f8a718730df86cb1993506623"
+          PY
+          gh run download 51137927537 --name BIG-BROTHER-v3.0.66-security-assessment --dir release-files
+          cd release-files
+          sha256sum -c BIG-BROTHER-v3.0.66-review.apk.sha256
+          echo "84fc781ee8be481f9ca3e3f5ad6df6bb35e114c648d3befec1285c8c5e7cabcf  BIG-BROTHER-v3.0.66-review.apk" | sha256sum -c -
+          mv BIG-BROTHER-v3.0.66-review.apk BIG-BROTHER-Online-Bundled-DEV-30066.apk
+      - name: Publish only to the existing Android development update channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd release-files
+          tag=bundled-online-dev
+          file=BIG-BROTHER-Online-Bundled-DEV-30066.apk
+          gh release view "$tag" --json isDraft,isPrerelease,assets > release.json
+          gh release download "$tag" --pattern bb-mobile-update.json --dir .
+          python3 - <<'PY'
+          import json
+          r=json.load(open("release.json"))
+          assert r["isPrerelease"] and not r["isDraft"]
+          f=json.load(open("bb-mobile-update.json"))
+          assert f["versionCode"]==30065 and f["sha256"]=="00adb4795835ff54012653496f404dbf5e041b9d9b9625427cebc6103ce54064"
+          assert f["package"]=="com.bigbrother.online.bundleddev" and f["channel"]=="bundled-online-dev"
+          assert f["name"]=="BIG-BROTHER-Online-Bundled-DEV-30065.apk"
+          assert any(a["name"]==f["name"] for a in r["assets"])
+          assert not any(a["name"]=="BIG-BROTHER-Online-Bundled-DEV-30066.apk" for a in r["assets"])
+          PY
+          gh release upload "$tag" "$file"
+          mkdir -p check-apk
+          gh release download "$tag" --pattern "$file" --dir check-apk
+          cmp "$file" "check-apk/$file"
+          python3 - <<'PY'
+          import json,pathlib,hashlib
+          p=pathlib.Path("BIG-BROTHER-Online-Bundled-DEV-30066.apk")
+          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest=="84fc781ee8be481f9ca3e3f5ad6df6bb35e114c648d3befec1285c8c5e7cabcf"
+          f=json.load(open("bb-mobile-update.json"))
+          f.update(versionCode=30066,name=p.name,size=p.stat().st_size,sha256=digest,url="https://github.com/angsokhey11-cloud/big-brother-dashboard/releases/download/bundled-online-dev/"+p.name)
+          pathlib.Path("bb-mobile-update.json").write_text(json.dumps(f,separators=(",",":"))+"\n")
+          PY
+          gh release upload "$tag" bb-mobile-update.json --clobber
+          mkdir -p check-feed
+          gh release download "$tag" --pattern bb-mobile-update.json --dir check-feed
+          cmp bb-mobile-update.json check-feed/bb-mobile-update.json
+          cat check-feed/bb-mobile-update.json
+          echo "Published exact signed V66 candidate and verified Android update feed."
