@@ -1,5 +1,5 @@
 /* BIG BROTHER Mobile + Desktop PWA service worker V2.0 — Web Push */
-const CACHE='bb-mobile-shell-v210-stock-flow-layout';
+const CACHE='bb-mobile-shell-v211-stock-flow-qty';
 const ORIGINAL_FALLBACKS={"/big-brother-batch-selling-tracker/index.html":"offline-original-tracker.html","/big-brother-sales-support/your-stock.html":"offline-original-your-stock.html","/big-brother-daily-cash-collection/legacy-google-v4.7.html":"offline-original-collection.html","/big-brother-daily-cash-collection/your-collection-mobile-cards-v1.html":"offline-original-collection-skin.html","/big-brother-daily-cash-collection/your-collection-mobile.html":"offline-original-collection-mobile.html","/invoice-history/legacy-google-v4.6.3.html":"offline-original-history.html","/big-brother-report/monthly-sales-mobile.html":"offline-original-monthly.html","/big-brother-report/monthly-product-groups-v1.js":"offline-original-monthly-groups.js","/big-brother-report/monthly-product-daily-v1.js":"offline-original-monthly-daily.js","/big-brother-report/monthly-daily-a4-export-v1.js":"offline-original-monthly-export.js","/big-brother-sales-support/index.html":"offline-original-support.html","/big-brother-sales-support/legacy-google-v1.10.html":"offline-original-support-engine.html","/big-brother-sales-support/dual-currency-sales-support-patch.js":"offline-original-support-currency.js"};
 const MOBILE_FILES=new Set([
   ...Object.values(ORIGINAL_FALLBACKS),
@@ -38,8 +38,8 @@ const PRECACHE=[
   './pwa-install.css?v=20260920-ios1',
   './mobile-function-icons-v1.js?v=20261223-flow1',
   './mobile-offline-workspace-v1.js?v=20261029-v6-liveget2',
-  './mobile.js?v=20261223-flow3',
-  './mobile-main-menu-stockcontrol-v5.js?v=20261223-flow3',
+  './mobile.js?v=20261223-flow4',
+  './mobile-main-menu-stockcontrol-v5.js?v=20261223-flow4',
   './mobile-user-overview.js?v=20261210-auth-refresh2',
   './mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1',
   './mobile-ios-decimal-v1.js?v=20260920-iosdecimal3',
@@ -106,8 +106,8 @@ self.addEventListener('install',event=>{
     const critical=new Set([
       './mobile-offline-workspace-v1.js?v=20261029-v6-liveget2',
       './pwa-install.js?v=20261220-first-launch2',
-      './mobile.js?v=20261223-flow3',
-      './mobile-main-menu-stockcontrol-v5.js?v=20261223-flow3',
+      './mobile.js?v=20261223-flow4',
+      './mobile-main-menu-stockcontrol-v5.js?v=20261223-flow4',
       './mobile-sales-support-home.js?v=20261128-shared-daily-v1-psc-menu213',
       './mobile-user-overview.js?v=20261210-auth-refresh2',
       './mobile-original-photo-cache-v1.js?v=20261028-photo-cache1',
