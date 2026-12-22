@@ -36,7 +36,7 @@ const META={
  'ar-payment-history':['Receivable','🧾','Receivable Payments'],
  'ar-daily-receivable-cash':['Receivable','💵','Daily Receivable Cash'],
 
- 'stock-keyin':['Stock','📦','Stock In / Out'],
+ 'stock-keyin':['Stock','📦','Stock-Flow'],
  'stock-damaged':['Stock','⚠️','Damaged Stock'],
  'stock-damaged-report':['Stock','📋','Damaged Stock Report'],
  'stock-damaged-cleared':['Stock','✅','Cleared Damaged Stock'],

@@ -39,7 +39,7 @@ stock-control-allocation|Stock Control|📦|Stock Allocation
 stock-control-batch-transfer|Stock Control|🔀|Batch Transfer
 stock-control-back-sale|Stock Control|↩️|Back Sale
 physical-stock-control|Stock Control|▤|Physical Stock Control
-stock-keyin|Stock|📦|Stock In / Out
+stock-keyin|Stock|📦|Stock-Flow
 stock-damaged|Stock|⚠️|Damaged Stock
 stock-report|Stock|📋|Stock Report
 batch-report|Stock|🗂️|Batch Report
