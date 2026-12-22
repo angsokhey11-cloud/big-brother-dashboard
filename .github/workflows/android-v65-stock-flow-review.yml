@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           git init -q "$RUNNER_TEMP/stock-source"
-          git -C "$RUNNER_TEMP/stock-source" fetch --depth=1 https://github.com/angsokhey11-cloud/big-brother-stock-managemenet.git 038991273029fe03b00db00d3d7d400b4e6a3274
+          git -C "$RUNNER_TEMP/stock-source" fetch --depth=1 https://github.com/angsokhey11-cloud/big-brother-stock-managemenet.git 8f9c8bc498b1ee2ea2ae5466dac99f72df5fa1f0
           git -C "$RUNNER_TEMP/stock-source" checkout --detach FETCH_HEAD
           node --check "$RUNNER_TEMP/stock-source/stock-flow.js"
           git init -q "$RUNNER_TEMP/invoice-source"
