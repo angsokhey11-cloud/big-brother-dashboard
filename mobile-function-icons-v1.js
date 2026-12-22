@@ -73,7 +73,7 @@
     'sales-support-your-invoices':'receipt','sales-support-your-receivable':'receivable-one',
     'sales-support-successful-delivery':'circle-check',
     'stock-control-allocation':'packages','stock-control-batch-transfer':'arrow-left-right',
-    'stock-control-back-sale':'rotate-ccw','stock-keyin':'package','stock-damaged':'alert-triangle',
+    'stock-control-back-sale':'rotate-ccw','stock-keyin':'arrow-left-right','stock-damaged':'alert-triangle',
     'stock-damaged-report':'clipboard-list','stock-damaged-cleared':'circle-check',
     'stock-damaged-accounting':'calculator','stock-report':'warehouse','batch-report':'layers',
     'closed-batch':'archive','stock-transactions':'arrow-left-right',

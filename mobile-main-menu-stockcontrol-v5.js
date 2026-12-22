@@ -38,7 +38,7 @@ const META={
  'ar-payment-history':['Receivable','🧾','Receivable Payments'],
  'ar-daily-receivable-cash':['Receivable','💵','Daily Receivable Cash'],
 
- 'stock-keyin':['Stock','📦','Stock In / Out'],
+ 'stock-keyin':['Stock','📦','Stock-Flow'],
  'stock-damaged':['Stock','⚠️','Damaged Stock'],
  'stock-damaged-report':['Stock','📋','Damaged Stock Report'],
  'stock-damaged-cleared':['Stock','✅','Cleared Damaged Stock'],
@@ -116,7 +116,7 @@ const MOBILE={
  'ar-your':'https://angsokhey11-cloud.github.io/big-brother-ar/your-receivable-mobile.html?embed=1&v=20261220-refund-date3',
  'ar-payment-history':'https://angsokhey11-cloud.github.io/big-brother-payment-history/receivable-mobile.html?embed=1&v=20261018-receivable-date',
 
- 'stock-keyin':'https://angsokhey11-cloud.github.io/big-brother-stock-managemenet/mobile.html?embed=1&v=20261217-prefill-lock1',
+ 'stock-keyin':'https://angsokhey11-cloud.github.io/big-brother-stock-managemenet/mobile.html?embed=1&v=20261223-flow1',
  'stock-damaged-report':'https://angsokhey11-cloud.github.io/big-brother-stock-report/damage-stock-report-mobile.html?embed=1&v=20260915-3',
  'stock-damaged-cleared':'https://angsokhey11-cloud.github.io/big-brother-stock-report/damaged-stock-cleared-mobile.html?embed=1&v=20260915-2',
  'stock-damaged-accounting':'https://angsokhey11-cloud.github.io/big-brother-damaged-stock/accounting-mobile.html?embed=1&v=20260915-3',
