@@ -885,7 +885,7 @@ body{
       [
         "    const url = moduleName === 'invoice' ? (() => {",
         "      const next = new URL(MODULE_URLS.invoice);",
-        "      if (location.hostname !== 'app.bigbrother.test') next.searchParams.set('v', '20261222-compact-picker1');",
+        "      if (location.hostname !== 'app.bigbrother.test') next.searchParams.set('v', '20261222-smart-customer1');",
         "      const isAdmin = window.BBDashboardAdapter?.getProfile?.()?.user?.isAdmin === true;",
         "      if (isAdmin) next.searchParams.set('bbMultiBankPilot', '1');",
         "      else next.searchParams.delete('bbMultiBankPilot');",
