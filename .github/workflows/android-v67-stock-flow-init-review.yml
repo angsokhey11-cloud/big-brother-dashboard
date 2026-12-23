@@ -1,0 +1,94 @@
+name: BIG BROTHER V67 stock-flow signed assessment
+on:
+  push:
+    branches: [mobile-v2-development]
+    paths:
+      - '.github/workflows/android-v67-stock-flow-init-review.yml'
+      - 'android-bundled-source-prep/tools/stock_flow_init_apk.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.ref == 'refs/heads/mobile-v2-development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'build-tools;35.0.0'
+      - name: Retrieve exact V63 security baseline and released V66
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30063.apk --pattern BIG-BROTHER-Online-Bundled-DEV-30066.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          baseline=root/'BIG-BROTHER-Online-Bundled-DEV-30063.apk'
+          previous=root/'BIG-BROTHER-Online-Bundled-DEV-30066.apk'
+          f=json.loads((root/'bb-mobile-update.json').read_bytes())
+          assert f['package']=='com.bigbrother.online.bundleddev' and f['channel']=='bundled-online-dev'
+          assert f['versionCode']==30066 and f['name']==previous.name and f['size']==previous.stat().st_size
+          assert hashlib.sha256(baseline.read_bytes()).hexdigest()=='3fcfacf6a988b28938fabad3ff8bd60011abeb927e6cf143a8fb0fc53ab63627'
+          assert hashlib.sha256(previous.read_bytes()).hexdigest()==f['sha256']=='84fc781ee8be481f9ca3e3f5ad6df6bb35e114c648d3befec1285c8c5e7cabcf'
+          print('PASS exact V63 and V66 update-feed baseline')
+          PY
+      - name: Fetch reviewed Stock-Flow UI source and regression-check both loaders
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/stock-source"
+          git -C "$RUNNER_TEMP/stock-source" fetch --depth=1 https://github.com/angsokhey11-cloud/big-brother-stock-managemenet.git a6166c6a3b9d26899584f4803b0c4ae778aefce0
+          git -C "$RUNNER_TEMP/stock-source" checkout --detach FETCH_HEAD
+          node --check "$RUNNER_TEMP/stock-source/stock-flow.js"
+          node --check "$RUNNER_TEMP/stock-source/desktop-keyin-parity-v1.js"
+          node "$RUNNER_TEMP/stock-source/tests/stock-flow-init.cjs"
+          python3 android-bundled-source-prep/tools/stock_flow_init_apk.py build "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30063.apk" "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30066.apk" "$RUNNER_TEMP/stock-source" "$RUNNER_TEMP/v67-unsigned.apk" --extract "$RUNNER_TEMP/apk-stock"
+          mkdir -p "$RUNNER_TEMP/apk-stock/tests"
+          cp "$RUNNER_TEMP/stock-source/tests/stock-flow-init.cjs" "$RUNNER_TEMP/apk-stock/tests/"
+          node "$RUNNER_TEMP/apk-stock/tests/stock-flow-init.cjs"
+      - name: Sign with permanent certificate and enforce V63 baseline guard
+        env:
+          KEYSTORE_B64: ${{ secrets.BB_STABLE_KEYSTORE_B64 }}
+          BB_STABLE_KEYSTORE_PASSWORD: ${{ secrets.BB_STABLE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64"
+          test -n "$BB_STABLE_KEYSTORE_PASSWORD"
+          dir=android-bundled-source-prep/tools
+          key="$RUNNER_TEMP/bb-v67-signing.p12"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t ' | base64 --decode > "$key"
+          trap 'rm -f "$key"' EXIT
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          baseline="$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30063.apk"
+          expected=c27ddbafc45c108113e3401b64a603dd1f792fbfada8c53a355465c42643ce7c
+          [[ "$("$tools/apksigner" verify --print-certs "$baseline" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')" == "$expected" ]]
+          [[ "$(keytool -exportcert -storetype PKCS12 -keystore "$key" -storepass "$BB_STABLE_KEYSTORE_PASSWORD" -alias bigbrother | sha256sum | cut -d' ' -f1)" == "$expected" ]]
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/v67-unsigned.apk" "$RUNNER_TEMP/v67-aligned.apk"
+          mkdir -p "$RUNNER_TEMP/v67-review"
+          apk="$RUNNER_TEMP/v67-review/BIG-BROTHER-v3.0.67-review.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias bigbrother --ks-pass env:BB_STABLE_KEYSTORE_PASSWORD --key-pass env:BB_STABLE_KEYSTORE_PASSWORD --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/v67-aligned.apk"
+          python3 "$dir/stock_flow_init_apk.py" audit "$baseline" "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30066.apk" "$RUNNER_TEMP/stock-source" "$apk"
+          python3 "$dir/verify_v63_security_baseline.py" "$baseline" "$apk" 30067 --build-tools "$tools"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/v67-review/badging.txt"
+          grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='30067' versionName='3.0.67-bundled-dev'" "$RUNNER_TEMP/v67-review/badging.txt"
+          ! grep -q 'application-debuggable' "$RUNNER_TEMP/v67-review/badging.txt"
+          "$tools/aapt" dump permissions "$apk" > "$RUNNER_TEMP/v67-review/permissions.txt"
+          ! grep -E 'REQUEST_INSTALL_PACKAGES|RECORD_AUDIO' "$RUNNER_TEMP/v67-review/permissions.txt"
+          cd "$RUNNER_TEMP/v67-review"
+          sha256sum BIG-BROTHER-v3.0.67-review.apk | tee BIG-BROTHER-v3.0.67-review.apk.sha256
+      - name: Upload signed assessment only (normal Play Protect check required)
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIG-BROTHER-v3.0.67-security-assessment
+          path: ${{ runner.temp }}/v67-review/*
+          retention-days: 7
+          if-no-files-found: error
