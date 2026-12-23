@@ -1,4 +1,6 @@
-# BIG BROTHER Android security baseline — V3.0.63
+# BIG BROTHER Android security baseline — V3.0.63 (historical)
+
+**Superseded for all new Android builds by [SECURITY-BASELINE-V68.md](SECURITY-BASELINE-V68.md).** Preserve this document and its original guard for historical V63–V67 assessment only. Future normal UI/accounting updates must use the V68 native baseline, retaining browser delivery.
 
 **Status:** On 21-Dec-2026, Sokkhey Ang confirmed that the published V63 passed Google Play Protect on his phone. V59 had previously been accepted; V60, V61 and V62 were blocked. This is a user-reported device result, not a universal clearance or proof of which change fixed the warning.
 

@@ -1,4 +1,4 @@
-# V68 browser-delivery review — not yet a release
+# V68 browser-delivery review — published 23-Dec-2026
 
 Owner approved restoring automatic version discovery, the native update prompt and truck, and opening the exact approved APK URL in the browser on 23-Dec-2026. The app does not download, save, inspect, or install APK files itself. Android/browser download confirmation and normal installation approval (including Play Protect) remain in force. No promise of silent installation, browser download progress, or universal Play Protect acceptance.
 
@@ -8,3 +8,6 @@ Owner approved restoring automatic version discovery, the native update prompt a
 - Show a non-blocking background check on activity resume, no more than once per 15 minutes; prompt once for each offered version in an activity lifetime, manual check/settings still available. No automatic browser launch, no automatic installation, no fake progress. Failed connection leaves accounting interface available.
 - Assessment workflow checks signed asset identity, pure Java catalog policy tests, preservation of asset/resource bytes, permissions, manifest identity, DEX installer absence, existing signer and alignment. Device checks remain essential: normal Play Protect, upgrades over V66 without clearing data, settings, offline startup, browser handoff, camera/GPS/notifications/file output, authenticated accounting and Stock Flow regression.
 - Do not publish before normal device assessment and explicit approval. After the signed V68 candidate passes on-device checks and is released, establish its exact SHA as the new immutable native baseline in a separately reviewed guard for future web-only updates. Do not disable or weaken the original V63 guard in the interim.
+
+## Publication result
+Owner confirmed normal security check passed on 23-Dec-2026. Exact signed assessment promoted by run 51248581279 with SHA-256 `aaea6edef7ddd8265ef61cadf0e0e57bc0dc3b5e0d9325b52a289fc46aeb7552`. Release bytes and manifest re-download matched; use SECURITY-BASELINE-V68.md for future updates. Device-specific report is not universal Play Protect clearance or full Android/accounting regression coverage.

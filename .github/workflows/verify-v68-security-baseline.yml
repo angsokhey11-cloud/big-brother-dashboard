@@ -1,0 +1,57 @@
+name: Validate immutable V68 Android release baseline
+on:
+  push:
+    branches: [mobile-v2-development]
+    paths:
+      - '.github/workflows/verify-v68-security-baseline.yml'
+      - 'android-bundled-source-prep/tools/verify_v68_security_baseline.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/mobile-v2-development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'build-tools;35.0.0'
+      - name: Verify exact V68 published APK and new immutable native guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30068.apk --dir "$RUNNER_TEMP"
+          apk="$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30068.apk"
+          dir=android-bundled-source-prep/tools
+          python3 "$dir/verify_v68_security_baseline.py" "$apk" "$apk" 30068 --build-tools "$ANDROID_HOME/build-tools/35.0.0"
+          export PYTHONPATH="$dir"
+          python3 - "$apk" <<'PY'
+          import pathlib,sys,tempfile,zipfile
+          from manifest_version_only import patch_manifest
+          from verify_v68_security_baseline import check_payload, entries
+          base=pathlib.Path(sys.argv[1])
+          payload=entries(base)
+          version=patch_manifest(payload['AndroidManifest.xml'],30069,'3.0.69-bundled-dev',baseline_code=30068)
+          with tempfile.TemporaryDirectory() as temp:
+              candidate=pathlib.Path(temp)/'unsigned-validation-only.apk'
+              def write(changes):
+                  with zipfile.ZipFile(candidate,'w',zipfile.ZIP_DEFLATED) as z:
+                      for k,v in payload.items():
+                          z.writestr(k,changes.get(k,v))
+              write({'AndroidManifest.xml':version})
+              check_payload(base,candidate,30069)
+              for protected in ('classes.dex',next(n for n in payload if n.startswith('assets/big-brother-dashboard/security-vendor/') and n.endswith('.js'))):
+                  write({'AndroidManifest.xml':version,protected:payload[protected]+b'tamper'})
+                  try: check_payload(base,candidate,30069)
+                  except ValueError: pass
+                  else: raise AssertionError('Protected change accepted: '+protected)
+          print('PASS V68 guard accepts only reviewed manifest version delta and rejects DEX/vendor tampering')
+          PY
