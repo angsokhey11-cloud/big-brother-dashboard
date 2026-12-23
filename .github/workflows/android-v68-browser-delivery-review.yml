@@ -1,0 +1,126 @@
+name: BIG BROTHER V68 browser delivery signed assessment
+on:
+  push:
+    branches: [mobile-v2-development]
+    paths:
+      - '.github/workflows/android-v68-browser-delivery-review.yml'
+      - 'android-bundled-source-prep/android/BrowserDeliveryUpdate.java'
+      - 'android-bundled-source-prep/android/UpdateCatalog.java'
+      - 'android-bundled-source-prep/tools/stage_browser_update_review.py'
+      - 'android-bundled-source-prep/tools/TestUpdateCatalog.java'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    if: github.ref == 'refs/heads/mobile-v2-development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Verify unchanged V63 native source and test strict update catalog
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 8ef734a2edc4d758ff57d0e4443ccb851ee67ce1
+          git diff --exit-code 8ef734a2edc4d758ff57d0e4443ccb851ee67ce1 HEAD -- android-online-app android-bundled-source-prep/tools/stage_android.py android-bundled-source-prep/android/ManagedUpdate.java android-bundled-source-prep/android/UpdateTruckView.java native-mobile-v2/app/src/online/res/drawable-nodpi/bb_brand.png
+          dir=android-bundled-source-prep
+          javac -d "$RUNNER_TEMP/update-tests" "$dir/android/UpdateCatalog.java" "$dir/tools/TestUpdateCatalog.java"
+          java -cp "$RUNNER_TEMP/update-tests" com.bigbrother.online.TestUpdateCatalog
+      - name: Retrieve exact signed V67 assessment without changing the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/angsokhey11-cloud/big-brother-dashboard/actions/artifacts/17625538434 > "$RUNNER_TEMP/v67-artifact.json"
+          python3 - <<'PY'
+          import json,os,pathlib
+          a=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'v67-artifact.json').read_bytes())
+          assert a['id']==17625538434 and a['name']=='BIG-BROTHER-v3.0.67-security-assessment' and not a['expired']
+          assert a['digest']=='sha256:f1909677a747fed31aecd775887713adfadf4566a9586919a8c48bd182d1a497'
+          assert a['workflow_run']['id']==51245478476 and a['workflow_run']['head_sha']=='2316ba376e9b68a95bad7597efb1bbd1f124cac1'
+          PY
+          gh run download 51245478476 --name BIG-BROTHER-v3.0.67-security-assessment --dir "$RUNNER_TEMP/v67"
+          cd "$RUNNER_TEMP/v67"
+          echo '36eba80e3478818af2ef3cf148e3b897ca0b5bd9ee243a0bd143b365170e5cb4  BIG-BROTHER-v3.0.67-review.apk' | sha256sum -c -
+      - name: Prepare V63 hardened native shell and exact V67 accounting assets
+        run: python3 android-bundled-source-prep/tools/stage_browser_update_review.py stage "$RUNNER_TEMP/v67/BIG-BROTHER-v3.0.67-review.apk"
+      - name: Compile unsigned release candidate (no signing or publication)
+        env:
+          BB_STABLE_VERSION_CODE: '30068'
+          BB_STABLE_VERSION_NAME: '3.0.68'
+        run: gradle --no-daemon -p android-bundled-source-prep/build/android assembleRelease
+      - name: Verify actual output permissions, package and accounting assets
+        run: |
+          set -euo pipefail
+          root=android-bundled-source-prep/build
+          apk="$root/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "$apk"
+          aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/bb-security-badging.txt"
+          grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='30068' versionName='3.0.68-bundled-dev'" "$RUNNER_TEMP/bb-security-badging.txt"
+          ! grep -q 'application-debuggable' "$RUNNER_TEMP/bb-security-badging.txt"
+          "$aapt" dump permissions "$apk" > "$RUNNER_TEMP/bb-security-permissions.txt"
+          python3 android-bundled-source-prep/tools/stage_browser_update_review.py audit "$RUNNER_TEMP/v67/BIG-BROTHER-v3.0.67-review.apk" "$apk"
+          "$aapt" dump permissions "$RUNNER_TEMP/v67/BIG-BROTHER-v3.0.67-review.apk" > "$RUNNER_TEMP/v67-permissions.txt"
+          # The package name is unchanged; all permissions must exactly match V67.
+          diff -u "$RUNNER_TEMP/v67-permissions.txt" "$RUNNER_TEMP/bb-security-permissions.txt"
+          ! grep -E 'REQUEST_INSTALL_PACKAGES|RECORD_AUDIO' "$RUNNER_TEMP/bb-security-permissions.txt"
+
+
+      - name: Sign candidate with existing identity and verify APK
+        env:
+          KEYSTORE_B64: ${{ secrets.BB_STABLE_KEYSTORE_B64 }}
+          BB_STABLE_KEYSTORE_PASSWORD: ${{ secrets.BB_STABLE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64"
+          test -n "$BB_STABLE_KEYSTORE_PASSWORD"
+          key="$RUNNER_TEMP/bb-v68-signing.p12"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t ' | base64 --decode > "$key"
+          trap 'rm -f "$key"' EXIT
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          original="$("$tools/apksigner" verify --print-certs "$RUNNER_TEMP/v67/BIG-BROTHER-v3.0.67-review.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          expected="$(keytool -exportcert -storetype PKCS12 -keystore "$key" -storepass "$BB_STABLE_KEYSTORE_PASSWORD" -alias bigbrother | sha256sum | cut -d' ' -f1)"
+          [[ "$original" == "$expected" ]]
+          [[ "$expected" == "c27ddbafc45c108113e3401b64a603dd1f792fbfada8c53a355465c42643ce7c" ]]
+          root=android-bundled-source-prep/build
+          "$tools/zipalign" -P 16 -f 4 "$root/android/app/build/outputs/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/v68-aligned.apk"
+          mkdir -p "$RUNNER_TEMP/v68-review"
+          apk="$RUNNER_TEMP/v68-review/BIG-BROTHER-v3.0.68-review.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias bigbrother --ks-pass env:BB_STABLE_KEYSTORE_PASSWORD --key-pass env:BB_STABLE_KEYSTORE_PASSWORD --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/v68-aligned.apk"
+          "$tools/apksigner" verify --verbose "$apk"
+          [[ "$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')" == "$expected" ]]
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt" dump badging "$apk" | grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='30068' versionName='3.0.68-bundled-dev'"
+          python3 - "$apk" "$root/android/app/build/outputs/apk/release/app-release-unsigned.apk" <<'PYTHON'
+          import zipfile,sys
+          with zipfile.ZipFile(sys.argv[1]) as a, zipfile.ZipFile(sys.argv[2]) as b:
+              assert a.testzip() is None
+              assert set(a.namelist())==set(b.namelist())
+              for n in a.namelist(): assert a.read(n)==b.read(n),n
+          print("PASS signed candidate retains every audited payload entry")
+          PYTHON
+          python3 android-bundled-source-prep/tools/stage_browser_update_review.py audit "$RUNNER_TEMP/v67/BIG-BROTHER-v3.0.67-review.apk" "$apk"
+          cp "$RUNNER_TEMP/bb-security-permissions.txt" "$RUNNER_TEMP/bb-security-badging.txt" "$RUNNER_TEMP/v68-review/"
+          cd "$RUNNER_TEMP/v68-review"
+          sha256sum BIG-BROTHER-v3.0.68-review.apk | tee BIG-BROTHER-v3.0.68-review.apk.sha256
+      - name: Upload candidate for security assessment (not a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIG-BROTHER-v3.0.68-security-assessment
+          path: ${{ runner.temp }}/v68-review/*
+          retention-days: 7
+          if-no-files-found: error
