@@ -1,0 +1,3 @@
+# Owner approval: immutable V68 native baseline
+
+On 24-Dec-2026, Sokkhey Ang explicitly selected “Yes — use verified v68 as the new baseline” after review of the exact published V68 hash, retained browser updater, same signing identity and preserved security controls. The V63 guard remains intact. SECURITY-BASELINE-V68.md describes the accepted scope. V69 accounting-only signed assessment run 51525232440, candidate SHA-256 28754daae56883d02f62d00b5b35d677fe09237462cc2309cf9d083062a14b06 passed build integrity and security checks. This approval establishes the new native baseline, not a device Play Protect result for the V69 candidate; publication of V69 still requires normal device assessment and owner confirmation. No feed mutation in this commit.
