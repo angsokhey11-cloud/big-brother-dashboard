@@ -1,0 +1,95 @@
+name: BIG BROTHER V69 A/R filter signed assessment
+on:
+  push:
+    branches: [android-v69-dev-update]
+    paths:
+      - '.github/workflows/android-v69-ar-filter-review.yml'
+      - 'android-bundled-source-prep/tools/ar_filter_apk.py'
+      - 'android-bundled-source-prep/tools/ar-filter-v69-pins.json'
+      - 'android-bundled-source-prep/tools/verify_v68_security_baseline.py'
+      - 'android-bundled-source-prep/SECURITY-BASELINE-V68.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.ref == 'refs/heads/android-v69-dev-update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'build-tools;35.0.0'
+      - name: Verify exact published V68 native baseline and current update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30068.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP']); apk=p/'BIG-BROTHER-Online-Bundled-DEV-30068.apk'; f=json.loads((p/'bb-mobile-update.json').read_bytes())
+          assert f['package']=='com.bigbrother.online.bundleddev' and f['channel']=='bundled-online-dev'
+          assert f['versionCode']==30068 and f['name']==apk.name and f['size']==apk.stat().st_size
+          assert hashlib.sha256(apk.read_bytes()).hexdigest()==f['sha256']=='aaea6edef7ddd8265ef61cadf0e0e57bc0dc3b5e0d9325b52a289fc46aeb7552'
+          print('PASS exact published V68 feed and APK')
+          PY
+      - name: Build exact reviewed A/R filter-only APK and exercise extracted UI
+        run: |
+          set -euo pipefail
+          source="$RUNNER_TEMP/ar-source"
+          git init -q "$source"
+          git -C "$source" fetch --depth=1 https://github.com/angsokhey11-cloud/big-brother-ar.git 3f02a90e88af8b44606918e54d41524bf7d755cc
+          git -C "$source" checkout --detach FETCH_HEAD
+          test "$(git -C "$source" rev-parse HEAD)" = 3f02a90e88af8b44606918e54d41524bf7d755cc
+          node "$source/tests/receivable-filters.test.cjs"
+          python3 android-bundled-source-prep/tools/ar_filter_apk.py build "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30068.apk" "$source" "$RUNNER_TEMP/v69-unsigned.apk" --extract "$RUNNER_TEMP/apk-ar"
+          mkdir -p "$RUNNER_TEMP/apk-ar/tests"
+          cp "$source/tests/receivable-filters.test.cjs" "$RUNNER_TEMP/apk-ar/tests/"
+          node "$RUNNER_TEMP/apk-ar/tests/receivable-filters.test.cjs"
+      - name: Sign with existing permanent identity and verify immutable V68 native baseline
+        env:
+          KEYSTORE_B64: ${{ secrets.BB_STABLE_KEYSTORE_B64 }}
+          BB_STABLE_KEYSTORE_PASSWORD: ${{ secrets.BB_STABLE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64"
+          test -n "$BB_STABLE_KEYSTORE_PASSWORD"
+          dir=android-bundled-source-prep/tools
+          key="$RUNNER_TEMP/bb-v69-signing.p12"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t ' | base64 --decode > "$key"
+          trap 'rm -f "$key"' EXIT
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          ref="$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30068.apk"
+          expected=c27ddbafc45c108113e3401b64a603dd1f792fbfada8c53a355465c42643ce7c
+          [[ "$("$tools/apksigner" verify --print-certs "$ref" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')" == "$expected" ]]
+          [[ "$(keytool -exportcert -storetype PKCS12 -keystore "$key" -storepass "$BB_STABLE_KEYSTORE_PASSWORD" -alias bigbrother | sha256sum | cut -d' ' -f1)" == "$expected" ]]
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/v69-unsigned.apk" "$RUNNER_TEMP/v69-aligned.apk"
+          mkdir -p "$RUNNER_TEMP/v69-review"
+          apk="$RUNNER_TEMP/v69-review/BIG-BROTHER-v3.0.69-review.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias bigbrother --ks-pass env:BB_STABLE_KEYSTORE_PASSWORD --key-pass env:BB_STABLE_KEYSTORE_PASSWORD --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/v69-aligned.apk"
+          python3 "$dir/ar_filter_apk.py" audit "$ref" "$RUNNER_TEMP/ar-source" "$apk"
+          python3 "$dir/verify_v68_security_baseline.py" "$ref" "$apk" 30069 --build-tools "$tools"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/v69-review/badging.txt"
+          grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='30069' versionName='3.0.69-bundled-dev'" "$RUNNER_TEMP/v69-review/badging.txt"
+          ! grep -q application-debuggable "$RUNNER_TEMP/v69-review/badging.txt"
+          "$tools/aapt" dump permissions "$apk" > "$RUNNER_TEMP/v69-review/permissions.txt"
+          "$tools/aapt" dump permissions "$ref" > "$RUNNER_TEMP/v68-permissions.txt"
+          cmp "$RUNNER_TEMP/v68-permissions.txt" "$RUNNER_TEMP/v69-review/permissions.txt"
+          ! grep -E 'REQUEST_INSTALL_PACKAGES|RECORD_AUDIO' "$RUNNER_TEMP/v69-review/permissions.txt"
+          cd "$RUNNER_TEMP/v69-review"
+          sha256sum BIG-BROTHER-v3.0.69-review.apk | tee BIG-BROTHER-v3.0.69-review.apk.sha256
+      - name: Upload signed assessment only; normal Play Protect check required before feed publication
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIG-BROTHER-v3.0.69-security-assessment
+          path: ${{ runner.temp }}/v69-review/*
+          retention-days: 7
+          if-no-files-found: error

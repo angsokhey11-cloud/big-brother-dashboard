@@ -1,0 +1,55 @@
+{
+  "source_ref": "3f02a90e88af8b44606918e54d41524bf7d755cc",
+  "assets": {
+    "legacy-google-v3.html": {
+      "before": "615dfce1d1c3b6fd4f6677ca3f8af669a9808032626a6c70bd019abbbb68e17c",
+      "after": "d67ef7c517c950fe8caaa2a42e0d165018ca7ff26066b8d3895fab3a83e1873e",
+      "source_blob": "39ef8def108500cf63940835c12b34bb3cb7dffd"
+    },
+    "index.html": {
+      "before": "01c5dad914783085ce89aa266c453f19fb2638876a3d38daa05f851beaf58dc4",
+      "after": "c02152a877de866f57d0c1aa61c4d2fe5688be0450d4cc24ab5d897490088e2f",
+      "source_blob": "88e720c8673ac51861fb080642c13340999d4b2d"
+    },
+    "your-receivable.html": {
+      "before": "c038f35efac5ae5f9290bc0667a7db67923dc4a59bb63e1b65307e9c0e0ee0db",
+      "after": "a64eb40a16c688ed6b9ba69f52359b2f6e424e958203a7bbbc6918e16e975e33",
+      "source_blob": "a7499d52ae86a3257ed0f462af5b9efa9cbad73c"
+    },
+    "all-receivable-engine-mobile.html": {
+      "before": "209ee4804d21529064a454d3a301113aa9f8f800dc61876a597677a9579e09f0",
+      "after": "fbe74290a1eea4f82fdaa719eaf1b7f97805b30639c1eec72ec35a4fdba9ebd2",
+      "source_blob": "1943067e349f3dff9641b58a656f6a37df809f99"
+    },
+    "your-receivable-mobile.html": {
+      "before": "653b59af792be3144cda5830c3d634edff27bc1ae361e72ff77d26a44ac0123a",
+      "after": "99b0704022c5740a4eac1f35c0b0e38bdbe20f5c6bfc53e7fddea67c66403cfd",
+      "source_blob": "33f33020d3c10a4c62743d004206e3e11e8a5d24"
+    },
+    "all-receivable-mobile.html": {
+      "before": "d688cc2be14975d71059ab9fa5a7c978e254c56a126ddf370b43cb035a091951",
+      "after": "770a73602a612892f053a928ac901e411372597d18298d49753c8b07348528d4",
+      "source_blob": "13e76a80248dadf1f4cec26f01ba8b79fa4ca62b"
+    },
+    "your-receivable-mobile-cards-v1.html": {
+      "before": "69c2420a886a5021d329a28529e35bdb8860a7d0a1dba901f5698e3b89b98be7",
+      "after": "3313403133afdb810de3dfbe8c228f5c30015dd0a5f51c1ab1ffb00ed5d4ae33",
+      "source_blob": "f7571502c0ae5ba86e21f5829dfbd99855125672"
+    },
+    "receivable-notification-focus-v1.js": {
+      "before": "f5d4a80e58448aefa9f0dc1037c5d1445a35481285822e5c603981c4e24cdd72",
+      "after": "b2b667738a7b11cb99fb770dcc300463e4ccb6c57d9593a4b394a107b33e83b0",
+      "source_blob": "cc909ae87a6c660c6be2cea7479409fec5f29654"
+    },
+    "ar-sync-bank-all-customers-v1.js": {
+      "before": "135dfce59977e02c77fa70e9e8cc15529df344f17911ea2bc2ab6899ae86fe88",
+      "after": "7726461c9f6d4bd34b62f9e6dc3b257cc2168c1a6f85aab9bc98890660ecdae2",
+      "source_blob": "f3af0358c8810b00191fda9e81cd97114ae37013"
+    },
+    "sw.js": {
+      "before": "e8c87f6015c2da1c832b767ee61f6112d57864aaf603490239215f41cbb1747d",
+      "after": "8574baf39a862c228ff28dc84a159fe5d197e8a1215895d0a21dbeddadafc707",
+      "source_blob": "a81bb3e780ea63a3c0bdbe5f765f86941aa6bea7"
+    }
+  }
+}
