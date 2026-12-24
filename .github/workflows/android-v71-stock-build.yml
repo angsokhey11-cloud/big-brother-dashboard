@@ -1,0 +1,102 @@
+name: BIG BROTHER V71 Stock Flow signed build
+on:
+  push:
+    branches: [android-v71-dev-update]
+    paths:
+      - '.github/workflows/android-v71-stock-build.yml'
+      - 'android-bundled-source-prep/tools/stock_v71.py'
+      - 'android-bundled-source-prep/tools/stock-v71-pins.json'
+      - 'android-bundled-source-prep/tools/verify_v70_security_baseline.py'
+      - 'android-bundled-source-prep/SECURITY-BASELINE-V70.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.ref == 'refs/heads/android-v71-dev-update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'build-tools;35.0.0'
+      - name: Verify exact published V70 native baseline and current update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30070.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP']); apk=p/'BIG-BROTHER-Online-Bundled-DEV-30070.apk'; f=json.loads((p/'bb-mobile-update.json').read_bytes())
+          assert f['package']=='com.bigbrother.online.bundleddev' and f['channel']=='bundled-online-dev'
+          assert f['versionCode']==30070 and f['name']==apk.name and f['size']==apk.stat().st_size
+          assert hashlib.sha256(apk.read_bytes()).hexdigest()==f['sha256']=='ab364e58ce75d01b97693fd229c20d6637eda82948938b0bb277472b0ec3bb4c'
+          print('PASS exact published V70 feed and APK')
+          PY
+      - name: Verify pinned Stock Flow and planner sources and build web-only update
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          checkout_module() {
+            git init -q "$1"
+            git -C "$1" fetch --depth=1 "https://github.com/angsokhey11-cloud/$2.git" "$3"
+            git -C "$1" checkout --detach FETCH_HEAD
+            test "$(git -C "$1" rev-parse HEAD)" = "$3"
+          }
+          checkout_module flow big-brother-stock-managemenet b1a07bd32603980d439dbbdf3a9ce96487663b73
+          checkout_module plan big-brother-stock-allocation b619dbb1ac012e0e5d9c5886feab938b7c569b4d
+          python3 "$GITHUB_WORKSPACE/android-bundled-source-prep/tools/stock_v71.py" BIG-BROTHER-Online-Bundled-DEV-30070.apk flow plan v71-unsigned.apk
+          unzip -q v71-unsigned.apk 'assets/big-brother-stock-managemenet/*' 'assets/big-brother-stock-allocation/*'
+          testdir=assets/big-brother-stock-managemenet/tests
+          mkdir -p "$testdir"
+          cp flow/tests/{stock-flow-init,expiry-lots}.cjs "$testdir/"
+          node "$testdir/stock-flow-init.cjs"
+          node "$testdir/expiry-lots.cjs"
+          cmp assets/big-brother-stock-{managemenet,allocation}/expiry-lots.js
+      - name: Sign with existing permanent identity and verify immutable V70 native baseline
+        env:
+          KEYSTORE_B64: ${{ secrets.BB_STABLE_KEYSTORE_B64 }}
+          BB_STABLE_KEYSTORE_PASSWORD: ${{ secrets.BB_STABLE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64"
+          test -n "$BB_STABLE_KEYSTORE_PASSWORD"
+          dir=android-bundled-source-prep/tools
+          key="$RUNNER_TEMP/bb-v71-signing.p12"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t ' | base64 --decode > "$key"
+          trap 'rm -f "$key"' EXIT
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          ref="$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30070.apk"
+          expected=c27ddbafc45c108113e3401b64a603dd1f792fbfada8c53a355465c42643ce7c
+          [[ "$("$tools/apksigner" verify --print-certs "$ref" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')" == "$expected" ]]
+          [[ "$(keytool -exportcert -storetype PKCS12 -keystore "$key" -storepass "$BB_STABLE_KEYSTORE_PASSWORD" -alias bigbrother | sha256sum | cut -d' ' -f1)" == "$expected" ]]
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/v71-unsigned.apk" "$RUNNER_TEMP/v71-aligned.apk"
+          mkdir -p "$RUNNER_TEMP/v71-review"
+          apk="$RUNNER_TEMP/v71-review/BIG-BROTHER-v3.0.71-review.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias bigbrother --ks-pass env:BB_STABLE_KEYSTORE_PASSWORD --key-pass env:BB_STABLE_KEYSTORE_PASSWORD --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/v71-aligned.apk"
+          python3 "$dir/verify_v70_security_baseline.py" "$ref" "$apk" 30071 --approved-delta "$dir/stock-v71-pins.json" --build-tools "$tools"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/v71-review/badging.txt"
+          grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='30071' versionName='3.0.71-bundled-dev'" "$RUNNER_TEMP/v71-review/badging.txt"
+          ! grep -q application-debuggable "$RUNNER_TEMP/v71-review/badging.txt"
+          "$tools/aapt" dump permissions "$apk" > "$RUNNER_TEMP/v71-review/permissions.txt"
+          "$tools/aapt" dump permissions "$ref" > "$RUNNER_TEMP/v70-permissions.txt"
+          cmp "$RUNNER_TEMP/v70-permissions.txt" "$RUNNER_TEMP/v71-review/permissions.txt"
+          grep -F 'REQUEST_INSTALL_PACKAGES' "$RUNNER_TEMP/v71-review/permissions.txt"
+          ! grep -E 'RECORD_AUDIO' "$RUNNER_TEMP/v71-review/permissions.txt"
+          cd "$RUNNER_TEMP/v71-review"
+          sha256sum BIG-BROTHER-v3.0.71-review.apk | tee BIG-BROTHER-v3.0.71-review.apk.sha256
+      - name: Upload signed APK for exact digest verification before publication
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIG-BROTHER-v3.0.71-security-assessment
+          path: ${{ runner.temp }}/v71-review/*
+          retention-days: 7
+          if-no-files-found: error

@@ -1,0 +1,86 @@
+{
+  "assets/big-brother-stock-managemenet/index.html": {
+    "before": "9ba9ab4d4d97fc0bed0c47c840e22dc8e7c1cd679b562461601ff0b375a4e89e",
+    "after": "17469bd1e1897660ce9af51056417b890ff134a2d9172a8d1ac2730010b6d6c5"
+  },
+  "assets/big-brother-stock-managemenet/mobile.html": {
+    "before": "ba8c5ba6e80f931e94fa2aad37f7fa8985438cd049cc6e8c47772079376bb5a0",
+    "after": "ae86c433e1383fa697468247c0d1cab510aa9061a2fd5032d7e9561c98bda44e"
+  },
+  "assets/big-brother-stock-managemenet/mobile-back-sale-edit-v1.js": {
+    "before": "d07218c5a6cc11591dc7e31c45dadbdbd9e2dd7d6943efbc94ba4b47640d9aea",
+    "after": "a6da0bc666b5dd8abce3a6594ea703594e440fe203c537d6e723dafb6c3b800c"
+  },
+  "assets/big-brother-stock-managemenet/back-sale-prefill-v1.js": {
+    "before": "b4d720144bb9a960eb915150adf1916852a7070452b18e85f25c985492cb88f9",
+    "after": "adf4b411fff3766a193f8dd3f650204ed1e722608765055ce3b8e756d61373f7"
+  },
+  "assets/big-brother-stock-managemenet/batch-transfer-prefill-v1.js": {
+    "before": "d82254912a06f6bf09834dd99ae9337c5f14708ad1464b3df31e53b8cf06de59",
+    "after": "0e90e5013de37af1cfa111f264f722963e1b3b56d593c1671ae46244b82bc2ce"
+  },
+  "assets/big-brother-stock-managemenet/phone.css": {
+    "before": null,
+    "after": "4902a3f075de0a3ff1f3c53703b127419781a2195e4c4aeb4f1035872b3c5011"
+  },
+  "assets/big-brother-stock-managemenet/lots.css": {
+    "before": null,
+    "after": "7012553493ddbd77e5a82287b0c89e3590feab71e55d878d686b5b1096429087"
+  },
+  "assets/big-brother-stock-managemenet/batch-existing-rollover-keyin-v1.js": {
+    "before": "287584fdecd8764e7ed27a6e9210db02b87defa75e39351514ac19293ec595da",
+    "after": "cea4ae27739453e95c0f45c4b0fa724a730cc7cb791754eac29675e1b68d6c80"
+  },
+  "assets/big-brother-stock-managemenet/stock-flow.js": {
+    "before": "24a1e1f400202f82ea9c1f945c1b96a5a50331748fedd4f0b00befff30999075",
+    "after": "92202b2a34be995b3c08fac195b68cea9243bae82f6ac3ca95a992e6515511e2"
+  },
+  "assets/big-brother-stock-managemenet/stock-allocation-prefill-v1.js": {
+    "before": "0198e0d074c1b377753da8ff2a12adbe455c06dd14e6e7e66e31ded0ebb457bd",
+    "after": "19ad9199fd038ef931da5891730041e3e5e1d6c923c1a0d401b2d7595e3b0491"
+  },
+  "assets/big-brother-stock-managemenet/expiry-lots.js": {
+    "before": null,
+    "after": "15744f62e4b010c13db91c0e131f8fd82e6ee6ff395fd7bae1baf3c27a3b60bb"
+  },
+  "assets/big-brother-stock-allocation/index.html": {
+    "before": "651466f3c4bb6a53f8de2cbafcb5350dce433ba8d5d465bca452554c73d7e43c",
+    "after": "b6813c8f4ba042cd9e7c187b086372b8f30588ce82d149232a1351e55ba8a3ff"
+  },
+  "assets/big-brother-stock-allocation/planner-ui.js": {
+    "before": null,
+    "after": "b1d7c72ca51262d4437b28efc4cd5f20619e771bf1d9582a4839f5692b754423"
+  },
+  "assets/big-brother-stock-allocation/back-sale-mobile.html": {
+    "before": "f1f359bff7c1a7a2aa628d167b93c29ab351643107a2a52995b9333dbc6e0090",
+    "after": "acaddc96e4e5fa49346ed79662f612ef6ac17be30ef05e55a6657b69e7314b02"
+  },
+  "assets/big-brother-stock-allocation/mobile.html": {
+    "before": "ce0d98e092f2684c28c980daa237224c2a206567d9ac37e5a0ec5e9b51b1d746",
+    "after": "f0446c70f47b417fcd9beac83a160aee042e6a8a8893ba97b401e27c6f6eb3a0"
+  },
+  "assets/big-brother-stock-allocation/batch-transfer-mobile.html": {
+    "before": "c10e50c38d419366358e8b5cff4c5eaec6cb36782751c69f09cf71aa143022e5",
+    "after": "c9b0048ab3e9d35f31427315b0e5dcd02c4d0de4b247fa08407d5c7ef8443dac"
+  },
+  "assets/big-brother-stock-allocation/batch-transfer.html": {
+    "before": "5fd046d5e2b7e38a1d9cd9729f5bbc8f0cb7fcf8f5a3d05589debf3ed3d47680",
+    "after": "b6ab18d2d66cc93a7afb4476af5bd644866c1142e1fec5ce9d0ccdcc3b00fe50"
+  },
+  "assets/big-brother-stock-allocation/lots.css": {
+    "before": null,
+    "after": "7012553493ddbd77e5a82287b0c89e3590feab71e55d878d686b5b1096429087"
+  },
+  "assets/big-brother-stock-allocation/planner.css": {
+    "before": null,
+    "after": "ba334229f74a8590988d1e1828aae9c8c6d8be1f12ece62de812bb7a57c74cd7"
+  },
+  "assets/big-brother-stock-allocation/expiry-lots.js": {
+    "before": null,
+    "after": "15744f62e4b010c13db91c0e131f8fd82e6ee6ff395fd7bae1baf3c27a3b60bb"
+  },
+  "assets/big-brother-stock-allocation/back-sale.html": {
+    "before": "ebba28e17f1d52e46f48990ea40185478b38133b26740276f405c1f6681d6de9",
+    "after": "b37072894b351151d751a2540d06b056c44d93bf1828fcc9b2e59acf615fd823"
+  }
+}
