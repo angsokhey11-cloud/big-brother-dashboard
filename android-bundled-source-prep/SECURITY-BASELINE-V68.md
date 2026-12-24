@@ -1,6 +1,6 @@
-# BIG BROTHER Android V3.0.68 proposed native security baseline (review only)
+# BIG BROTHER Android V3.0.68 immutable native security baseline
 
-Pending explicit owner approval of this new guard, assessment only: no live feed mutation. V68 is the published, owner-confirmed normal Play Protect assessment described in SECURITY-REVIEW-V68.md and the exact publication workflow. This is a device-specific result and not a universal Play Protect guarantee.
+Owner approved adoption on 24-Dec-2026; see BASELINE-APPROVAL-V68.md. V68 is the published, owner-confirmed normal Play Protect assessment described in SECURITY-REVIEW-V68.md and the exact publication workflow. This is a device-specific result and not a universal Play Protect guarantee.
 
 - Package: com.bigbrother.online.bundleddev
 - Version: 30068 / 3.0.68-bundled-dev
@@ -14,7 +14,7 @@ Pending explicit owner approval of this new guard, assessment only: no live feed
 
 V68's explicitly reviewed change restores the browser-delivery update notice and truck. It has no in-app APK downloader/installer, REQUEST_INSTALL_PACKAGES, or unused RECORD_AUDIO permission. Android/browser security prompts and normal Play Protect remain required. All WebView permissions and security vendor protections remain as reviewed for V63; the V63 guard and security document are not modified.
 
-For web-only successors, verify the exact V68 APK hash, manifest version-only patch, immutable native/resource/optimization entries, existing security-vendor hashes, absence of restored obsolete remote URLs, original signer and alignment with tools/verify_v68_security_baseline.py. Each scoped update must additionally prove an exact approved asset delta; no other payload entries may change. Native or dependency security changes still need separate review and approval. Do not publish merely because CI passes: obtain normal Play Protect device assessment and owner approval for the exact signed candidate, then publish through the same development feed. Never bypass a security warning.
+For web-only successors, verify the exact V68 APK hash, manifest version-only patch, immutable native/resource/optimization entries, existing security-vendor hashes, absence of restored obsolete remote URLs, original signer and alignment with tools/verify_v68_security_baseline.py. Each scoped update must additionally prove an exact approved asset delta; no other payload entries may change. Native or dependency security changes still need separate review and approval. For strictly scoped web-only UI releases, the owner authorized direct publication on request after all automated regression, exact asset-delta, immutable baseline, signature and alignment checks pass. A separate owner manual APK test is no longer a release prerequisite for this limited scope. For native, permission, updater, signing, dependency or security-sensitive changes, require normal Play Protect device assessment and explicit owner approval before publishing. Use the same development feed; Play Protect and normal Android/browser approval remain enabled. If any warning or failed check is known, stop and investigate. Never bypass a security warning. See RELEASE-POLICY-20261224.md.
 
 ## V69 A/R filter cleanup
 
