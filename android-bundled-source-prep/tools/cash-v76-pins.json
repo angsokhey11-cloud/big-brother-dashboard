@@ -1,0 +1,9 @@
+{
+  "big-brother-invoice-generator/index.html": "c512bd052702e189bae869e72a24afa9908ce70a72f0e26e2bf370b2ccea22f4",
+  "big-brother-invoice-generator/mobile.html": "b222319d82e44fdedc723b15715930b4d8218c97690c42fee219150375ba8966",
+  "big-brother-invoice-generator/bank-payment-protection-v2.js": "9fb61e5c6e84512cfb9822119ab8b4907f9db3026a3c355d09374a98d24d0ee9",
+  "big-brother-invoice-generator/invoice-customer-bank-balance-header-v1.js": "5b50849a31f572740bfcb96ec8655c02e04a75ab02f81a5cea2b2ba4bf122bf7",
+  "big-brother-daily-sale-summary/index.html": "20e9c1f9d943001651eb35478adfe5cde07126a510d9d9892ca6a7a3faabe079",
+  "big-brother-daily-sale-summary/legacy-google-v1.html": "0e04860de293b4b0933327c35e46c15626c3e3ac8489faf9f75e023174c58081",
+  "big-brother-daily-sale-summary/supabase-daily-sales-adapter.js": "861774dd3bd60abb1ea5abfe453331de4a820c97026b0d92f10bd408d5764eff"
+}
