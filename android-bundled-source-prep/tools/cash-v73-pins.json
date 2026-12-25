@@ -1,0 +1,16 @@
+{
+  "big-brother-daily-sale-summary/legacy-google-v1.html": "fd0f2299c504f86e8e635db4055e993ec722d2977be6ffe79941e02fced69734",
+  "big-brother-daily-sale-summary/index.html": "feb9c5ec37f15381256f44e7985d35c973db02ff0c6866436c0925f92e47284f",
+  "big-brother-daily-cash-collection/index.html": "c2c6020adda3f4bd8a465e00c3ba9c427c05d1d58b4d77360abb4323e8a40339",
+  "big-brother-daily-cash-collection/mobile.html": "5ead5be481fbfc42605831c83564bce6bad712d2f5dfd9ba29d379e0e2e9b4d0",
+  "big-brother-daily-cash-collection/admin-close-salesman-refunds-v1.js": "8ea0309df4b7f420de85f66955765873314f1d87260aae17b0418df98ad17fa6",
+  "big-brother-daily-cash-collection/daily-cash-collection-ar-cash-v1.js": "5d145d031b4a0a51ab0fcc32dcee2f023c7fd67024a076de9bfd2692285e2bcb",
+  "big-brother-daily-cash-collection/closing-receipts-v1.js": "187349c66b06e26a0be859e368f19959199bbc1f16ceb93881c7a05606b7b796",
+  "big-brother-daily-cash-collection/mobile-daily-cash-ui.js": "840c6ecc59b79140ff2ef3d2fb3d8898bd683b31b4cbb301adbe5953ed702d08",
+  "big-brother-admin-work/user-permissions.html": "fe1418e1d2499af8377905d0f8f34aa46f941184928fae01cd3c8738a8479032",
+  "big-brother-expenses/legacy-google-v1.7.html": "e6a5c7e23d5e10be660c50eb20b1114854b505809d993f5e49577717662a5d16",
+  "big-brother-expenses/index.html": "1665206a9d73c10bfc0173eaa93948c3ac28a8ccb872ba13d32633dc16e84dff",
+  "big-brother-expenses/mobile.html": "f97608ed39bec545f0ab85158a319f722f12e6c3fba798393237bd2864187de2",
+  "big-brother-expenses/mobile-expense.js": "19083c039f7e65525668eace74c685397c733dbb7c1df26cb3b537ee7f7a9131",
+  "big-brother-expenses/supabase-expenses-adapter.js": "ea07ca953a6bdf035674a34e0642835de4aa7f474e35f70460656ec4a3ed3cda"
+}
