@@ -1,0 +1,54 @@
+from pathlib import Path as P
+import re,shutil
+from playwright.sync_api import sync_playwright
+import tempfile,os,threading,zipfile,http.server
+apk=zipfile.ZipFile(next(P('release-files').glob('*.apk')))
+os.chdir(tempfile.mkdtemp())
+for n,name in [('21','expenses'),('13','daily-cash-collection'),('15','admin-work')]:
+ P(n).mkdir()
+ for key in apk.namelist():
+  prefix='assets/big-brother-'+name+'/'
+  if key.startswith(prefix) and '/' not in key[len(prefix):] and not key.endswith('/'):
+   (P(n)/P(key).name).write_bytes(apk.read(key))
+out=P('www')
+out.mkdir()
+for f in ['21/mobile.html','21/mobile-expense.css','21/mobile-expense.js','21/index.html','21/legacy-google-v1.7.html','13/closing-receipts-v1.js']:
+ shutil.copy(f,out)
+(out/'supabase-expenses-adapter.js').write_text("""window.BBExpensesAdapter={jsonp:async()=>({success:true,categories:[],paymentMethods:['Cash'],expenses:[],payees:[]}),rpc:async()=>[{salesmanName:'Example',locationCode:'A'}]}""")
+p=out/'index.html'
+p.write_text(p.read_text().replace('https://app.bigbrother.test/big-brother-dashboard/bb-system-dialog-v1.js','blank.js'))
+(out/'blank.js').write_text('')
+s=P('15/user-permissions.html').read_text().replace('https://app.bigbrother.test/big-brother-dashboard/bb-system-dialog-v1.js','blank.js')
+s=s[:s.index('(async()=>{try{await ensure();')]+"""const u={email:'test-account-name@example.com',userId:'abc',role:'viewer',approved:true,active:true};profile={modules:[]};data={users:[u],modules:[{group:'Accounting',name:'Daily Cash Collection',moduleKey:'cash',allowCreate:true}],locations:[{locationCode:'PP',locationName:'Phnom Penh'}]};rpc=async()=>({user:u,modules:[]});renderUsers();renderSummary();loading(false)</script></body></html>"""
+(out/'user.html').write_text(s)
+(out/'receipt.html').write_text("""<!doctype html><meta charset=utf-8><button id=dailyCashSummaryBtn>Summary</button><script>localStorage.BB_SUPABASE_DEV_SESSION_V1=JSON.stringify({user:{id:'sample'}});window.BBDailyCashAdapter={rpc:async n=>n.includes('receipts')?{success:true,receipts:[{receiptId:'DCC-1',location:'សៀមរាប',cashCounted:true,totalUSD:100,totalKHR:1250000,salesLines:Array.from({length:39},(_,i)=>({customer:'បង ណាក់',invoiceNo:'INV-'+i,amount:52.2,currency:'USD'})),arLines:[{requestId:'AR1',amount:114.9,currency:'USD'}]}]}:[]}</script><script src="closing-receipts-v1.js"></script>""")
+(out/'test.html').write_text("""<!doctype html><meta charset=utf-8><style>iframe{height:620px;border:0}</style><div id=results></div><iframe width=320 src='mobile.html'></iframe><iframe width=390 src=user.html></iframe><iframe width=768 src=user.html></iframe><iframe width=1000 src=receipt.html></iframe>
+<script>
+function report(t){results.innerText+=t+' | '}
+setTimeout(async()=>{
+try{
+const [e,a,b,r]=Array.from(document.querySelectorAll('iframe'),x=>x.contentDocument)
+for(let d of [a,b]){d.querySelector('.user').click();await new Promise(res=>setTimeout(res,100));d.querySelector('.group-row').click();report('Editor '+d.documentElement.scrollWidth+' / '+d.documentElement.clientWidth+' • '+d.querySelectorAll('.perm').length+' grants')}
+const w=r.defaultView;w.BBClosingReceiptV1.showSubmitted('DCC-1');await new Promise(res=>setTimeout(res,100));let files=await w.BBClosingReceiptV1.renderPages(r.querySelector('#bbReceiptPaper'),'sample');report('PNG '+files.map(f=>f.size));r.querySelector('#bbReceiptClose').click();r.querySelector('#bbClosingReceiptsBtn').click();await new Promise(res=>setTimeout(res,100));r.querySelector('[data-receipt-index]').click();await new Promise(res=>setTimeout(res,100));report('History '+r.querySelector('#bbReceiptPaper dd').textContent)
+let d=e.querySelector('iframe').contentDocument;report('Expense '+d.documentElement.scrollWidth+'/'+d.documentElement.clientWidth);d.querySelector('#paymentMethod+.mobile-choice').click();let option=[...d.querySelectorAll('dialog section button')].find(el=>el.innerText.includes('Salesman Daily'));option.click();report('Salesman '+!d.querySelector('#salesmanCashSourceWrap').hidden)
+}catch(e){report(e.stack)}
+},2500)</script>""")
+
+os.chdir(out)
+server=http.server.ThreadingHTTPServer(('127.0.0.1',0),http.server.SimpleHTTPRequestHandler)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+with sync_playwright() as pw:
+ browser=pw.chromium.launch(executable_path=shutil.which('google-chrome'))
+ page=browser.new_page()
+ page.route('**/*',lambda route:route.continue_() if route.request.url.startswith('http://127.0.0.1:') else route.abort())
+ page.on('pageerror',lambda e:print('Page error',e))
+ page.goto('http://127.0.0.1:'+str(server.server_port)+'/test.html')
+ try:page.wait_for_function("document.querySelector('#results').innerText.includes('Salesman true')",timeout=11000)
+ finally:
+  result=page.locator('#results').inner_text()
+  print(result)
+  print(page.frames[2].locator('body').inner_text()[:600])
+ assert 'Editor 390 / 390' in result and 'Editor 768 / 768' in result
+ assert 'History DCC-1' in result and 'Expense 320/320' in result
+ assert re.search('PNG [0-9]+,[0-9]+',result)
+ browser.close()
