@@ -41,39 +41,48 @@ const pause=()=>new Promise(res=>setTimeout(res,40));
 async function exercise(index){
  r.querySelector('#bbReceiptShare').click();await pause();
  const pane=r.querySelector('#bbTgPane'),button=pane.querySelector('button');
- if(pane.hidden||!button.disabled||pane.querySelectorAll('input').length!==2)throw Error('Missing destination picker');
+ if(pane.hidden||!button.disabled||pane.querySelectorAll('input').length!==2)throw Error('Missing destination picker '+r.querySelector('#bbReceiptNotice').textContent);
  pane.querySelectorAll('input')[index].click();button.click();button.click();
  for(let n=0;n<100&&r.querySelector('#bbReceiptShare').disabled;n++)await pause();
  report(r.querySelector('#bbReceiptNotice').textContent);
 }
+if(location.hostname==='app.bigbrother.test')w.BBDailyCashMobileAdapter=w.BBDailyCashAdapter;
 await exercise(0);w.BBClosingReceiptV1.showSubmitted('DCC-1');await pause();await exercise(1);
 report('Deliveries '+sent.join(','));
 w.BBDailyCashMobileAdapter=w.BBDailyCashAdapter;
+if(location.hostname!=='app.bigbrother.test'){
 Object.defineProperty(w.navigator,'canShare',{value:()=>true});
 Object.defineProperty(w.navigator,'share',{value:async data=>report('Mobile picker '+data.files.length)});
 r.querySelector('#bbReceiptShare').click();
-for(let n=0;n<100&&!results.innerText.includes('Mobile picker');n++)await pause();
+for(let n=0;n<100&&!results.innerText.includes('Mobile picker');n++)await pause();}
 let d=e.querySelector('iframe').contentDocument;report('Expense '+d.documentElement.scrollWidth+'/'+d.documentElement.clientWidth);d.querySelector('#paymentMethod+.mobile-choice').click();let option=[...d.querySelectorAll('dialog section button')].find(el=>el.innerText.includes('Salesman Daily'));option.click();report('Salesman '+!d.querySelector('#salesmanCashSourceWrap').hidden)
 }catch(e){report(e.stack)}
 },2500)</script>""")
 
 os.chdir(out)
-server=http.server.ThreadingHTTPServer(('127.0.0.1',0),http.server.SimpleHTTPRequestHandler)
-threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=shutil.which('google-chrome'))
- page=browser.new_page()
- page.route('**/*',lambda route:route.continue_() if route.request.url.startswith('http://127.0.0.1:') else route.abort())
- page.on('pageerror',lambda e:print('Page error',e))
- page.goto('http://127.0.0.1:'+str(server.server_port)+'/test.html')
- try:page.wait_for_function("document.querySelector('#results').innerText.includes('Salesman true')",timeout=11000)
- finally:
-  result=page.locator('#results').inner_text()
-  print(result)
-  print(page.frames[2].locator('body').inner_text()[:600])
- assert 'Editor 390 / 390' in result and 'Editor 768 / 768' in result
- assert 'History DCC-1' in result and 'Expense 320/320' in result
- assert re.search('PNG [0-9]+,[0-9]+',result)
- assert 'Deliveries P1,P2,P3,L1,L2,L3 |' in result and 'Mobile picker 3' in result
- assert 'Sent 3 pictures to My Telegram.' in result and 'Sent 3 pictures to Daily Sale group.' in result
+ for origin in ['https://app.bigbrother.test','https://pwa.example.test']:
+  page=browser.new_page()
+  def fixtures(route):
+   url=route.request.url
+   name=url.split('?')[0].split('/')[-1]
+   if url.startswith(origin+'/') and P(name).is_file():
+    route.fulfill(path=P(name))
+   else:
+    route.abort()
+  page.route('**/*',fixtures)
+  page.on('pageerror',lambda e:print('Page error',e))
+  page.goto(origin+'/test.html')
+  try:page.wait_for_function("document.querySelector('#results').innerText.includes('Salesman true')",timeout=11000)
+  finally:
+   result=page.locator('#results').inner_text()
+   print(result)
+   print(page.frames[2].locator('body').inner_text()[:600])
+  assert 'Editor 390 / 390' in result and 'Editor 768 / 768' in result
+  assert 'History DCC-1' in result and 'Expense 320/320' in result
+  assert re.search('PNG [0-9]+,[0-9]+',result)
+  assert 'Deliveries P1,P2,P3,L1,L2,L3 |' in result and (origin.endswith('bigbrother.test') or 'Mobile picker 3' in result)
+  assert 'Sent 3 pictures to My Telegram.' in result and 'Sent 3 pictures to Daily Sale group.' in result
+  page.close()
  browser.close()
