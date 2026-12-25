@@ -17,6 +17,12 @@ for path,digest in pins.items():
     data=pathlib.Path(path).read_bytes()
     require(sha(data)==digest,'Source digest mismatch '+path)
     data=data.replace(b'https://angsokhey11-cloud.github.io/',b'https://app.bigbrother.test/')
+    if path.endswith('/legacy-google-v1.html'):
+        a,b=b'<script src=',b'const SALES_API='
+        prev=recent[key]
+        data=data[:data.index(a)]+prev[prev.index(a):prev.index(b)]+data[data.index(b):]
+    if path.startswith('big-brother-invoice-generator/') and path.endswith('.html'):
+        data=recent[key].replace(b'20261220-consolidated-wallet1',b'20261225-customer-wallet2')
     if path.endswith('.js'):
         subprocess.run(['node','--check'],input=data,check=True)
     if path.endswith('.html'):
