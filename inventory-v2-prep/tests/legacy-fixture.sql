@@ -7,6 +7,7 @@ $$;
 create function public.bb_is_active_user() returns boolean language sql stable as $$
  select auth.uid()='00000000-0000-0000-0000-000000000001'::uuid
 $$;
+create function public.bb_has_location_access(text) returns boolean language sql stable as $$ select $1='P' $$;
 create table public.stock_activity (
  transaction_id text primary key,
  batch_id text, activity_date date not null, activity_type text,
@@ -29,6 +30,13 @@ create table public.bb_flow_expiry (
 create table public.sales_stock_sync(invoice_id text primary key,stock_movement_id text);
 create table public.invoice_lines(line_id text primary key,invoice_id text);
 create table public.sales_returns(return_id text primary key,invoice_id text,line_id text,return_date date);
+create table public.expenses(expense_id text primary key,reference_no text,category_name_snapshot text,
+ payment_method text,currency text,exchange_rate numeric,amount numeric,amount_usd numeric,paid_amount numeric,balance numeric,status text);
+create table public.stock_batch_items(batch_id text,product_code text,purchased_pending_qty_snapshot numeric,zero_cost_pending_qty_snapshot numeric,primary key(batch_id,product_code));
+create table public.fixture_warehouse(product_code text primary key,warehouse_good numeric,warehouse_zero_cost numeric);
+create function public.bb_stock_product_rows_zero_cost_v1_internal()
+returns table(product_code text,warehouse_good numeric,warehouse_zero_cost numeric)
+language sql stable as $$ select * from public.fixture_warehouse $$;
 -- Stubs distinguish historical daily and monthly policies; real function
 -- bodies are deliberately not replaced in production.
 create function public.bb_cogs_period_rows_internal(p_start_date date,p_end_date_exclusive date)

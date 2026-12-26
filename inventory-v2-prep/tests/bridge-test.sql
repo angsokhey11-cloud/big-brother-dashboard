@@ -62,6 +62,16 @@ do $$begin
  then raise exception 'Transfer/Back Sale conservation';end if;
  if (select sum(value_usd) from bb_inventory_v2.stock_scope_rows())<>22 then raise exception 'Scope valuation rounding discrepancy';end if;
 end$$;
+insert into public.stock_batch_items values('A','SKU',2,2);
+do $$declare j jsonb;begin
+ j:=bb_inventory_v2.scope_plan('B:A');
+ if (j->'SKU'->>'quantity')::numeric<>4 or (j->'SKU'->>'inventoryCostVersion')::integer<>2 then raise exception 'Canonical scope plan mismatch';end if;
+ begin
+  update public.stock_batch_items set purchased_pending_qty_snapshot=3 where batch_id='A';
+  perform bb_inventory_v2.scope_plan('B:A');
+  raise exception 'MISMATCHED LEGACY PROJECTION ACCEPTED';
+ exception when others then if sqlerrm not like '%Compatibility stock differs%' then raise;end if;end;
+end$$;
 set constraints all deferred;
 -- Two same-currency bucket sale rows, different invoices with same paper
 -- invoice number. V2 must use the original line identity, not paper number.
@@ -97,6 +107,33 @@ do $$begin
  if (select sum(cogs_usd) from bb_inventory_v2.report_cogs('2026-12-01','2027-02-01','month') where cost_method='legacy_monthly_periodic')<>13 then raise exception 'Historical cost changed';end if;
  if (select sum(cogs_usd) from bb_inventory_v2.report_cogs('2026-12-01','2027-02-01','day') where cost_method='legacy_daily_snapshot')<>11 then raise exception 'Historical daily cost changed';end if;
  perform bb_inventory_v2.assert_balanced();
+end$$;
+set constraints all deferred;
+-- Damage moves cost into custody, without recording COGS or an expense.
+insert into public.stock_activity(transaction_id,activity_date,product_code,qty,location_code,from_location_code,movement_id,movement_type,from_bucket,to_bucket)
+values('damaged','2027-01-05','SKU',1,'P','P','damage','STOCK_DAMAGE','WAREHOUSE_GOOD','DAMAGED');
+insert into public.bb_flow_expiry values('damage-req',1,'damage','SKU','W:P','D:P','2027-03-01',1,auth.uid(),null);
+set constraints all immediate;
+do $$begin
+ if (select count(*) from bb_inventory_v2.event where kind='DAMAGE' and cogs_usd=0 and expense_usd=0 and value_usd>0)<>1
+ then raise exception 'Damage custody not value preserving';end if;
+end$$;
+set constraints all deferred;
+-- Staff allowance must post actual unified carrying value BEFORE existing
+-- generated expense. Source happens to have legacy zero-cost label.
+insert into public.stock_activity(transaction_id,activity_date,product_code,qty,location_code,from_location_code,movement_id,movement_type,from_bucket,to_bucket,line_value)
+values('allow','2027-01-05','SKU',1,'P','P','allowance','STAFF_ALLOWANCE','WAREHOUSE_ZERO_COST','EXTERNAL',0);
+do $$declare x numeric; booked numeric;begin
+ x:=bb_inventory_v2.post_allowance('allowance','[{"productCode":"SKU","qty":1,"expiryDate":"2027-03-01"}]',auth.uid());
+ booked:=round(x,2);
+ if x<=0 then raise exception 'Allowance was incorrectly free';end if;
+ insert into public.expenses values('EXP-fixture','allowance','Staff Allowance','Inventory','USD',1,booked,booked,booked,0,'PAID');
+ perform bb_inventory_v2.verify_allowance('allowance','EXP-fixture');
+ if (select carrying_value from bb_inventory_v2.allowance_expense where movement_id='allowance')<>x then raise exception 'Allowance financial link mismatch';end if;
+end$$;
+set constraints all immediate;
+do $$begin
+ if (select count(*) from bb_inventory_v2.event where kind='STAFF_ALLOWANCE' and cogs_usd=0 and expense_usd>0)<>1 then raise exception 'Allowance counted as COGS or missed';end if;
 end$$;
 -- Rollback-only failure tests: unsupported/incomplete movement, over-return,
 -- old history mutations, and app direct access, with no partial posting.

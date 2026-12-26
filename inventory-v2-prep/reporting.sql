@@ -24,6 +24,34 @@ language sql stable security invoker set search_path='' as $$
  from bb_inventory_v2.lot l where l.pool_key='GOOD' and l.qty>0 group by 1,2,3
 $$;
 
+-- Called only after the existing bb_flow_plan_lots location/role checks.
+-- Existing bucket quantities remain technical compatibility fields while
+-- V2 is in transition; only qty and lots belong in the new UI.
+create function bb_inventory_v2.scope_plan(p_scope text)
+returns jsonb language plpgsql stable security invoker set search_path='' as $$
+declare result jsonb; mismatch boolean;
+begin
+ if left(p_scope,2) not in ('W:','B:') or nullif(substr(p_scope,3),'') is null then raise exception 'Invalid scope';end if;
+ with compat as (
+  select i.product_code,i.purchased_pending_qty_snapshot p,i.zero_cost_pending_qty_snapshot z
+  from public.stock_batch_items i where left(p_scope,2)='B:' and i.batch_id=substr(p_scope,3)
+  union all
+  select w.product_code,w.warehouse_good,w.warehouse_zero_cost
+  from public.bb_stock_product_rows_zero_cost_v1_internal() w where left(p_scope,2)='W:'
+ ), canonical as (
+  select l.product_code,sum(l.qty) qty,jsonb_agg(jsonb_build_object('expiryDate',coalesce(nullif(l.expiry_key,'infinity'::date)::text,'unknown'),'qty',l.qty) order by l.expiry_key) lots
+  from bb_inventory_v2.lot l where l.pool_key='GOOD' and l.scope_key=p_scope and l.qty>0 group by l.product_code
+ ), merged as (
+  select coalesce(c.product_code,v.product_code) code,coalesce(c.p,0) p,coalesce(c.z,0) z,coalesce(v.qty,0) qty,coalesce(v.lots,'[]'::jsonb) lots
+  from compat c full join canonical v using(product_code)
+ )
+ select coalesce(bool_or(m.p<0 or m.z<0 or m.p+m.z<>m.qty),false),
+ coalesce(jsonb_object_agg(m.code,jsonb_build_object('inventoryCostVersion',2,'quantity',m.qty,'purchased',m.p,'zero',m.z,'lots',m.lots)) filter(where m.qty>0),'{}'::jsonb)
+ into mismatch,result from merged m;
+ if mismatch then raise exception 'Compatibility stock differs from unified physical balance for %',p_scope;end if;
+ return result;
+end $$;
+
 -- Report values stay precise. The application rounds only at display time.
 -- Explicit period version avoids using December's periodic cost for a
 -- January transaction and avoids restating a historical monthly report.

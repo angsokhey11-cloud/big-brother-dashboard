@@ -51,6 +51,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/legacy-fixture.sql
           psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/bridge.sql
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/extra.sql
           psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/reporting.sql
       - name: Test legacy movement bridge and report routing in rollback
         run: psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/bridge-test.sql

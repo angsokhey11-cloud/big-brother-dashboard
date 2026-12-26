@@ -227,7 +227,11 @@ create function bb_inventory_v2.process_legacy(a public.stock_activity,p_actor u
 returns void language plpgsql security invoker set search_path='' as $$
 declare k text:=jsonb_build_array('row',a.transaction_id)::text; p record; n integer:=0; sr text; ds text; line_key text;
 begin
- if exists(select 1 from bb_inventory_v2.bridge_row where transaction_id=a.transaction_id) then return;end if;
+ if exists(select 1 from bb_inventory_v2.bridge_row where transaction_id=a.transaction_id) then
+   if a.movement_type='STAFF_ALLOWANCE' and not exists(select 1 from bb_inventory_v2.allowance_expense where movement_id=a.movement_id)
+   then raise exception 'Allowance monetary link was not finalized';end if;
+   return;
+ end if;
  if nullif(a.movement_id,'') is null or nullif(a.location_code,'') is null or a.qty is null or a.qty<=0 or a.qty<>round(a.qty,6)
  or a.activity_date<(select cutover from bb_inventory_v2.control where singleton) then raise exception 'Invalid or locked legacy movement';end if;
  -- Acquire before FEFO planning and reversal balance calculation. In a
@@ -236,6 +240,9 @@ begin
  perform pg_advisory_xact_lock(hashtextextended('bb-inv2-sku:'||a.product_code,0));
  if a.movement_type in ('RECEIVE_FROM_CLIENT','BATCH_STOCK','BATCH_TRANSFER','BACK_SALE','BATCH_EDIT') then
    perform bb_inventory_v2.process_flow(a,p_actor); return;
+ end if;
+ if a.movement_type in ('STOCK_DAMAGE','BATCH_DAMAGE_REPORT') then
+   perform bb_inventory_v2.process_damage(a,p_actor); return;
  end if;
  insert into bb_inventory_v2.bridge_group values(k,a.movement_id,a.movement_type,a.product_code,a.activity_date,a.location_code,p_actor,a.qty);
  insert into bb_inventory_v2.bridge_row values(a.transaction_id,k,a.from_bucket,a.to_bucket,a.qty);
