@@ -47,3 +47,15 @@ jobs:
           test "$(psql -Atc 'select enabled from bb_inventory_v2.control')" = f
       - name: Test simultaneous stock deductions and retries
         run: bash inventory-v2-prep/tests/concurrency.sh
+      - name: Install synthetic legacy schema and bridge
+        run: |
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/legacy-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/bridge.sql
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/reporting.sql
+      - name: Test legacy movement bridge and report routing in rollback
+        run: psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/bridge-test.sql
+      - name: Verify no fixture movement or enabled gate remains
+        run: |
+          test "$(psql -Atc 'select count(*) from public.stock_activity')" = 0
+          test "$(psql -Atc 'select count(*) from bb_inventory_v2.bridge_row')" = 0
+          test "$(psql -Atc 'select enabled from bb_inventory_v2.control')" = f
