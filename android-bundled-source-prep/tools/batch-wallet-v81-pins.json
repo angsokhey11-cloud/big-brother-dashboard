@@ -1,0 +1,26 @@
+{
+  "big-brother-ar/index.html": {
+    "before": "c0b7ea20ded36be6eaa3c3da8552b2a199cb30ad",
+    "after": "865ac1b040f3a156314b51cf711783919cfb51b6"
+  },
+  "big-brother-ar/all-receivable-engine-mobile.html": {
+    "before": "c0b7ea20ded36be6eaa3c3da8552b2a199cb30ad",
+    "after": "865ac1b040f3a156314b51cf711783919cfb51b6"
+  },
+  "big-brother-ar/your-receivable.html": {
+    "before": "c0b7ea20ded36be6eaa3c3da8552b2a199cb30ad",
+    "after": "865ac1b040f3a156314b51cf711783919cfb51b6"
+  },
+  "big-brother-ar/ar-multi-outlet-batch-bank-v1.js": {
+    "before": "c0b7ea20ded36be6eaa3c3da8552b2a199cb30ad",
+    "after": "865ac1b040f3a156314b51cf711783919cfb51b6"
+  },
+  "big-brother-admin-work/bank-history.html": {
+    "before": "807dff0ab5e33c1ab4735cc74506d5c70ff3559d",
+    "after": "fc6f623cdc206f750b8259394339ba4bb81d5631"
+  },
+  "big-brother-customers-editor/index.html": {
+    "before": "43373daab82533a0c59888500bae33e2ebf1eb02",
+    "after": "a2269f9c8bf1c6d2184ca068e9705d55955033ca"
+  }
+}
