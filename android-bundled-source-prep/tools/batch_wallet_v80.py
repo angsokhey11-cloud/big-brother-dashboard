@@ -43,8 +43,11 @@ for path,pin in pins.items():
         if repo=='big-brother-ar':
             data,n=re.subn(r'(receivable-customer-excel-v1\.js\?v=)[\w-]+',r'\g<1>20261226-excel-dates1',data)
             require(n==1,'Excel marker drift '+path)
-    elif file=='bank-history.html':
+    elif file in ('bank-history.html','bank-register.html','bank-transaction-bulk-review.html'):
         data=native(after)
+        if 'https://telegram.org/js/telegram-web-app.js' not in installed:
+            data=data.replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>','')
+        require('https://angsokhey11-cloud.github.io/' not in data,'Remote module link')
     elif installed==native(before):
         data=native(after)
     else:
