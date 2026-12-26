@@ -64,3 +64,5 @@ jobs:
         run: node inventory-v2-prep/tests/unified-stock-test.mjs
       - name: Test concurrent legacy invoices and rollback of linked expense
         run: bash inventory-v2-prep/tests/bridge-concurrency.sh
+      - name: Verify exact legacy source patches and versioned read RPCs
+        run: bash inventory-v2-prep/tests/patch-test.sh
