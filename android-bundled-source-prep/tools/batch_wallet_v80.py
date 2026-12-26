@@ -35,7 +35,15 @@ for path,pin in pins.items():
     after=subprocess.check_output(['git','-C','after/'+repo,'show',pin['after']+':'+file]).decode()
     require(before!=after,'Unchanged source '+path)
     installed=recent[key].decode()
-    if file=='bank-history.html':
+    if file.endswith('.html') and repo in ('big-brother-ar','big-brother-customers-editor'):
+        marker='document.open();'
+        injection=[l for l in after.splitlines() if 'bb_wallet_' in l]
+        require(len(injection)==1 and installed.count(marker)==1,'Loader marker drift '+path)
+        data=installed.replace(marker,injection[0].strip()+'\n    '+marker)
+        if repo=='big-brother-ar':
+            data,n=re.subn(r'(receivable-customer-excel-v1\.js\?v=)[\w-]+',r'\g<1>20261226-excel-dates1',data)
+            require(n==1,'Excel marker drift '+path)
+    elif file=='bank-history.html':
         data=native(after)
     elif installed==native(before):
         data=native(after)
