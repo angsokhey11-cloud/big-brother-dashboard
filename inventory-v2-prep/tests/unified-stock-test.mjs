@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {parseScopePlan,allocate,buildLine} from '../frontend/unified-stock.mjs';
+const data={SKU:{inventoryCostVersion:2,quantity:7,purchased:2,zero:5,lots:[{expiryDate:'2027-02-01',qty:2},{expiryDate:'2027-03-01',qty:3},{expiryDate:'unknown',qty:2}]}};
+const p=parseScopePlan(data,'SKU');
+assert.deepEqual(Object.keys(p),['productCode','quantity','lots']);
+const parts=allocate(p,6,'2027-01-01');
+assert.deepEqual(parts,[{expiryDate:'2027-02-01',qty:2},{expiryDate:'2027-03-01',qty:3},{expiryDate:'unknown',qty:1}]);
+const line=buildLine(p,6,parts,'2027-01-01');
+assert.deepEqual(Object.keys(line),['productCode','qty','expiryParts']);
+assert.throws(()=>allocate(p,8,'2027-01-01'),/Insufficient/);
+assert.throws(()=>allocate(p,6,'2027-02-02'),/Insufficient/);
+assert.throws(()=>buildLine(p,2,[{expiryDate:'2027-02-01',qty:1},{expiryDate:'2027-02-01',qty:2}],'2027-01-01'),/exceeded/);
+assert.throws(()=>buildLine(p,2,[{expiryDate:'2027-02-30',qty:2}],'2027-01-01'),/Invalid expiry/);
+assert.throws(()=>parseScopePlan({SKU:{...data.SKU,inventoryCostVersion:1}},'SKU'),/unavailable/);
+assert.throws(()=>parseScopePlan({SKU:{...data.SKU,quantity:6}},'SKU'),/mismatch/);
+assert.throws(()=>buildLine(p,2,[{expiryDate:'2027-06-01',qty:2,manual:true}],'2027-01-01'),/Manual expiry/);
+assert.equal(buildLine(p,2,[{expiryDate:'2027-06-01',qty:2,manual:true}],'2027-01-01',{allowManualUnknown:true}).expiryParts[0].manual,true);
+console.log('PASS unified client qty/expiry contract; no exposed cost-source split');

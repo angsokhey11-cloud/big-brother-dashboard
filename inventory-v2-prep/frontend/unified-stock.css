@@ -1,0 +1,13 @@
+.bb-unified-quantity{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;color:inherit;font:inherit}
+.bb-unified-quantity label{display:grid;gap:6px;font-weight:600}
+.bb-unified-quantity input,.bb-unified-quantity button{font:inherit;min-height:44px;box-sizing:border-box;border:1px solid #adc1d4;border-radius:8px;background:#fff;color:#153759;padding:8px 12px}
+.bb-unified-quantity input{width:100%;min-width:0;font-variant-numeric:tabular-nums}
+.bb-unified-quantity input:focus-visible,.bb-unified-quantity button:focus-visible{outline:2px solid #245fae;outline-offset:2px}
+.bb-unified-quantity .bb-unified-available{text-align:right;font-variant-numeric:tabular-nums}
+.bb-unified-quantity .bb-unified-dates{grid-column:1/-1;display:grid;gap:6px}
+.bb-unified-quantity .bb-unified-date{display:grid;grid-template-columns:minmax(100px,1fr) minmax(42px,auto) minmax(76px,110px);align-items:center;gap:10px;border-bottom:1px solid #e1e8ee;padding:6px 0}
+.bb-unified-quantity .bb-unified-date small{text-align:right;font-weight:400}
+.bb-unified-quantity button{grid-column:1/-1;justify-self:start;color:#245fae;cursor:pointer}
+.bb-unified-quantity p{grid-column:1/-1;margin:0;color:#a42d38;font-size:.9em}
+.bb-unified-quantity p:empty{display:none}
+@media(max-width:380px){.bb-unified-quantity{grid-template-columns:1fr}.bb-unified-quantity .bb-unified-available{text-align:left}.bb-unified-quantity .bb-unified-date{grid-template-columns:minmax(85px,1fr) auto minmax(65px,90px);gap:6px}.bb-unified-quantity button{justify-self:stretch}}

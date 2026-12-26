@@ -52,6 +52,29 @@ begin
  return result;
 end $$;
 
+-- Compatibility split is generated SERVER-SIDE for old stock writers.
+-- Never let the operator select cost source for a V2 transaction. This
+-- split only maintains old counters; it has no bearing on V2 valuation.
+create function bb_inventory_v2.unified_flow_payload(p_payload jsonb,p_scope text)
+returns jsonb language plpgsql stable security invoker set search_path='' as $$
+declare plan jsonb:=bb_inventory_v2.scope_plan(p_scope); items jsonb:='[]'; item jsonb;
+ code text; q numeric; legacy_zero numeric; legacy_paid numeric; used jsonb:='{}'; used_p numeric; used_z numeric;
+begin
+ if jsonb_typeof(p_payload->'items') is distinct from 'array' then raise exception 'Unified quantity items required';end if;
+ for item in select value from jsonb_array_elements(p_payload->'items') loop
+  code:=nullif(item->>'productCode','');q:=(item->>'qty')::numeric;
+  if code is null or q is null or q<=0 or q<>round(q,6) or not (plan ? code) then raise exception 'Invalid unified stock quantity';end if;
+  used_p:=coalesce((used->code->>'p')::numeric,0);used_z:=coalesce((used->code->>'z')::numeric,0);
+  legacy_zero:=least(q,greatest((plan->code->>'zero')::numeric-used_z,0));
+  legacy_paid:=q-legacy_zero;
+  if used_p+legacy_paid>(plan->code->>'purchased')::numeric then raise exception 'Insufficient unified stock for %',code;end if;
+  used:=jsonb_set(used,array[code],jsonb_build_object('p',used_p+legacy_paid,'z',used_z+legacy_zero),true);
+  items:=items||jsonb_build_array((item-array['purchaseQty','purchasedQty','zeroCostQty','stockSource','costSource'])||
+   jsonb_build_object('purchasedQty',legacy_paid,'zeroCostQty',legacy_zero));
+ end loop;
+ return p_payload||jsonb_build_object('items',items,'inventoryCostVersion',2);
+end $$;
+
 -- Report values stay precise. The application rounds only at display time.
 -- Explicit period version avoids using December's periodic cost for a
 -- January transaction and avoids restating a historical monthly report.

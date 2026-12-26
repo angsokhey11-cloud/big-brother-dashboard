@@ -89,19 +89,19 @@ end $$;
 create function bb_inventory_v2.process_damage(a public.stock_activity,p_actor uuid)
 returns void language plpgsql security invoker set search_path='' as $$
 declare k text:=jsonb_build_array('damage',a.movement_id,a.product_code)::text;
- src text; dest text; q numeric; total numeric:=0; n integer:=0; f record; l record; rem numeric; take numeric;
+ source_scope_v2 text; dest text; q numeric; total numeric:=0; n integer:=0; f record; l record; rem numeric; take numeric;
  held_in boolean:=a.from_bucket='BATCH_DAMAGE_HELD';
  held_out boolean:=a.movement_type='BATCH_DAMAGE_REPORT';
 begin
  if exists(select 1 from bb_inventory_v2.bridge_group where bridge_key=k) then return;end if;
  if held_in then
   if a.batch_id is null or nullif(a.to_location_code,'') is null then raise exception 'Missing held damage source/destination';end if;
-  src:='D:HELD:'||a.batch_id;dest:='D:'||a.to_location_code;
+  source_scope_v2:='D:HELD:'||a.batch_id;dest:='D:'||a.to_location_code;
  else
-  src:=bb_inventory_v2.good_scope(a,true);
-  if src is null then raise exception 'Missing damage source';end if;
+  source_scope_v2:=bb_inventory_v2.good_scope(a,true);
+  if source_scope_v2 is null then raise exception 'Missing damage source';end if;
   if held_out then dest:='D:HELD:'||a.batch_id;
-  elsif left(src,2)='W:' then dest:='D:'||substr(src,3);
+  elsif left(source_scope_v2,2)='W:' then dest:='D:'||substr(source_scope_v2,3);
   else
    -- Manual batch damage currently has no to_location_code. The authorized
    -- bb_flow_save supplies the actual warehouse in its expiry plan.
@@ -113,20 +113,20 @@ begin
  if exists(select 1 from public.stock_activity s where s.movement_id=a.movement_id and s.product_code=a.product_code and
   (s.movement_type is distinct from a.movement_type or s.activity_date is distinct from a.activity_date or s.to_bucket is distinct from a.to_bucket
    or s.qty<=0 or s.qty<>round(s.qty,6) or s.batch_id is distinct from a.batch_id or (s.from_bucket='BATCH_DAMAGE_HELD') is distinct from held_in
-   or (not held_in and bb_inventory_v2.good_scope(s,true) is distinct from src))) then raise exception 'Inconsistent damage rows';end if;
+   or (not held_in and bb_inventory_v2.good_scope(s,true) is distinct from source_scope_v2))) then raise exception 'Inconsistent damage rows';end if;
  select sum(s.qty) into q from public.stock_activity s where s.movement_id=a.movement_id and s.product_code=a.product_code;
  insert into bb_inventory_v2.bridge_group values(k,a.movement_id,a.movement_type,a.product_code,a.activity_date,a.location_code,p_actor,q);
  insert into bb_inventory_v2.bridge_row select s.transaction_id,k,s.from_bucket,s.to_bucket,s.qty from public.stock_activity s where s.movement_id=a.movement_id and s.product_code=a.product_code;
  if exists(select 1 from public.bb_flow_expiry x where x.movement_id=a.movement_id and x.product_code=a.product_code) then
    if exists(select 1 from public.bb_flow_expiry x where x.movement_id=a.movement_id and x.product_code=a.product_code and
     (x.actor is distinct from p_actor or x.qty<=0 or x.qty is null or x.qty<>round(x.qty,6) or x.dst is distinct from dest
-     or x.src is distinct from (case when held_in then null else src end))) then raise exception 'Damage expiry scope mismatch';end if;
+     or x.src is distinct from (case when held_in then null else source_scope_v2 end))) then raise exception 'Damage expiry scope mismatch';end if;
  else
    -- A report without an expiry plan may use an explicit stock-row date, or
    -- verified unknown-only stock. Never guess a dated lot for an unverified
    -- reported-damage row. New report form integration is a cutover gate.
    if exists(select 1 from public.stock_activity s where s.movement_id=a.movement_id and s.product_code=a.product_code and s.expiry_date is null)
-    and exists(select 1 from bb_inventory_v2.lot z where z.product_code=a.product_code and z.scope_key=src and z.qty>0 and isfinite(z.expiry_key))
+    and exists(select 1 from bb_inventory_v2.lot z where z.product_code=a.product_code and z.scope_key=source_scope_v2 and z.qty>0 and isfinite(z.expiry_key))
     then raise exception 'Damage requires an explicit expiry allocation';end if;
  end if;
  for f in
@@ -138,14 +138,14 @@ begin
  loop
    total:=total+f.qty;
    if not held_in then
-    n:=n+1;perform bb_inventory_v2.link_post(k,n,'DAMAGE',a.product_code,a.activity_date,p_actor,f.qty,src,dest,f.expiry_date,f.expiry_date);
+    n:=n+1;perform bb_inventory_v2.link_post(k,n,'DAMAGE',a.product_code,a.activity_date,p_actor,f.qty,source_scope_v2,dest,f.expiry_date,f.expiry_date);
    else
     rem:=f.qty;
-    for l in select z.pool_key,z.qty from bb_inventory_v2.lot z where z.product_code=a.product_code and z.scope_key=src
+    for l in select z.pool_key,z.qty from bb_inventory_v2.lot z where z.product_code=a.product_code and z.scope_key=source_scope_v2
        and z.pool_key like 'D:%' and z.expiry_key=coalesce(f.expiry_date,'infinity'::date) and z.qty>0 order by z.pool_key
     loop
      exit when rem=0;take:=least(rem,l.qty);n:=n+1;
-     perform bb_inventory_v2.link_post(k,n,'TRANSFER',a.product_code,a.activity_date,p_actor,take,src,dest,f.expiry_date,f.expiry_date,null,null,l.pool_key);
+     perform bb_inventory_v2.link_post(k,n,'TRANSFER',a.product_code,a.activity_date,p_actor,take,source_scope_v2,dest,f.expiry_date,f.expiry_date,null,null,l.pool_key);
      rem:=rem-take;
     end loop;
     if rem<>0 then raise exception 'Received damage must match original held pool/date';end if;

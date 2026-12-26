@@ -91,6 +91,13 @@ declare d text:=pg_get_functiondef('public.bb_flow_save(jsonb)'::regprocedure); 
 begin
  if md5(d)<>'931227453f3b4b2f86fb645cc21b3a16' then raise exception 'Legacy definition changed: public.bb_flow_save(jsonb)'; end if;
  old_d:=d;
+ d:=replace(d,$old$ if v_src is not null then ctx:=public.bb_flow_context(v_src);end if;$old$,$new$ if v_src is not null then ctx:=public.bb_flow_context(v_src);end if;
+ if (select enabled from bb_inventory_v2.control where singleton) and v_src is not null and
+  (t in ('BATCH_STOCK','BATCH_TRANSFER','BACK_SALE','STAFF_ALLOWANCE') or (t='STOCK_DAMAGE' and p_payload->>'damageSource'='WAREHOUSE')) then
+   p_payload:=bb_inventory_v2.unified_flow_payload(p_payload,v_src);
+ end if;$new$);
+ if d=old_d then raise exception 'Patch anchor missing: public.bb_flow_save(jsonb) unified payload';end if;
+ old_d:=d;
  d:=replace(d,$old$ if v_src is not null and t not in ('BACK_SALE') and not manual and exists ($old$,$new$ if not (select enabled from bb_inventory_v2.control where singleton) and v_src is not null and t not in ('BACK_SALE') and not manual and exists ($new$);
  if d=old_d then raise exception 'Patch anchor missing: public.bb_flow_save(jsonb)';end if;
  old_d:=d;

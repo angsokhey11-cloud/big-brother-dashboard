@@ -63,9 +63,12 @@ do $$begin
  if (select sum(value_usd) from bb_inventory_v2.stock_scope_rows())<>22 then raise exception 'Scope valuation rounding discrepancy';end if;
 end$$;
 insert into public.stock_batch_items values('A','SKU',2,2);
-do $$declare j jsonb;begin
+do $$declare j jsonb; payload jsonb;begin
  j:=bb_inventory_v2.scope_plan('B:A');
  if (j->'SKU'->>'quantity')::numeric<>4 or (j->'SKU'->>'inventoryCostVersion')::integer<>2 then raise exception 'Canonical scope plan mismatch';end if;
+ payload:=bb_inventory_v2.unified_flow_payload('{"items":[{"productCode":"SKU","qty":3,"purchasedQty":999,"zeroCostQty":0,"expiryParts":[{"expiryDate":"2027-03-01","qty":3}]}]}','B:A');
+ if (payload->'items'->0->>'purchasedQty')::numeric<>1 or (payload->'items'->0->>'zeroCostQty')::numeric<>2
+ or (payload->'items'->0->>'qty')::numeric<>3 then raise exception 'Server failed to override user cost source';end if;
  begin
   update public.stock_batch_items set purchased_pending_qty_snapshot=3 where batch_id='A';
   perform bb_inventory_v2.scope_plan('B:A');

@@ -60,3 +60,5 @@ jobs:
           test "$(psql -Atc 'select count(*) from public.stock_activity')" = 0
           test "$(psql -Atc 'select count(*) from bb_inventory_v2.bridge_row')" = 0
           test "$(psql -Atc 'select enabled from bb_inventory_v2.control')" = f
+      - name: Verify quantity-only client contract
+        run: node inventory-v2-prep/tests/unified-stock-test.mjs
