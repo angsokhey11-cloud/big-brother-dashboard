@@ -62,3 +62,5 @@ jobs:
           test "$(psql -Atc 'select enabled from bb_inventory_v2.control')" = f
       - name: Verify quantity-only client contract
         run: node inventory-v2-prep/tests/unified-stock-test.mjs
+      - name: Test concurrent legacy invoices and rollback of linked expense
+        run: bash inventory-v2-prep/tests/bridge-concurrency.sh
