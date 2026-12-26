@@ -35,7 +35,37 @@ for path,pin in pins.items():
     after=subprocess.check_output(['git','-C','after/'+repo,'show',pin['after']+':'+file]).decode()
     require(before!=after,'Unchanged source '+path)
     installed=recent[key].decode()
-    if installed==native(before):
+    if path=='invoice-history/legacy-google-v4.6.3.html':
+        # The Android bundle predates the web V2 editor; keep that installed
+        # editor and its native startup changes. Install the reviewed search
+        # buffer as a new function alongside the existing offline engine.
+        start=after.index('  // Desktop: two startup reads')
+        end=after.index('  function installHistoryProgressiveV2',start)
+        block=after[start:end].replace('installHistoryDesktopBufferV3','installHistorySmartSearchV78').replace('filterDesktopHistoryRows','filterSmartHistoryV78')
+        marker='  function installHistoryProgressiveV2'
+        require(installed.count(marker)==1,'Native History progressive marker drift')
+        require('function installHistorySmartSearchV78' not in installed,'Search already installed')
+        data=installed.replace(marker,native(block)+marker,1)
+    elif path=='invoice-history/invoice-history-all.html':
+        # Continue to use the existing mobile-scoped adapter.
+        require('installHistoryProgressiveV2(false)' in installed,'Native History mobile loader marker drift')
+        data=installed.replace('installHistoryProgressiveV2(false)','installHistorySmartSearchV78(true)')
+        data=data.replace('installHistoryDesktopBufferV3()','installHistorySmartSearchV78()')
+        data=re.sub(r'(legacy-google-v4\.6\.3\.html\?v=)[\w-]+',r'\g<1>20261226-smart-search1',data)
+    elif path=='invoice-history/index.html':
+        # The Android launcher opens invoice-history-mobile -> all.html.
+        # Change the optional desktop entry only if its installer is present.
+        if 'installHistoryDesktopBufferV3()' in installed:
+            data=installed.replace('installHistoryDesktopBufferV3()','installHistorySmartSearchV78()')
+        else:
+            print('Preserved optional native desktop History loader unchanged')
+            continue
+    elif path=='invoice-history/invoice-history-mobile.html':
+        # Its embedded skin is already optimized for Android; local asset
+        # queries are not a cache boundary. Preserve it byte-for-byte.
+        print('Preserved existing Android History skin and route')
+        continue
+    elif installed==native(before):
         data=native(after)
     else:
         data=apply_changes(before,after,installed,path)
