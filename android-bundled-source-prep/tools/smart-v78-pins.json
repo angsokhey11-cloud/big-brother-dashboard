@@ -1,0 +1,58 @@
+{
+  "big-brother-customers-editor/legacy-google-v2.1.html": {
+    "before": "787d7150c26d9e8f0d129d2092a18f755b97690b",
+    "after": "0c1a5734e9bea75ed17dc742fda89a248d7bc90e"
+  },
+  "big-brother-customers-editor/index.html": {
+    "before": "787d7150c26d9e8f0d129d2092a18f755b97690b",
+    "after": "0c1a5734e9bea75ed17dc742fda89a248d7bc90e"
+  },
+  "big-brother-payment-history/legacy-google-v6.6.html": {
+    "before": "fa3625b2683d618ffaadf1615f1553a0ef81ec61",
+    "after": "1755909ee5b222df3189f5505c29d00381923b54"
+  },
+  "big-brother-payment-history/index.html": {
+    "before": "fa3625b2683d618ffaadf1615f1553a0ef81ec61",
+    "after": "1755909ee5b222df3189f5505c29d00381923b54"
+  },
+  "big-brother-notification-center/bank-transaction-bulk-review.html": {
+    "before": "0dac678da502f9318433a49a8f25753f585c3c0d",
+    "after": "a9e590054be58e531102b1b793ef48d167d196e4"
+  },
+  "big-brother-notification-center/bank-transaction-batch-review.html": {
+    "before": "0dac678da502f9318433a49a8f25753f585c3c0d",
+    "after": "a9e590054be58e531102b1b793ef48d167d196e4"
+  },
+  "big-brother-notification-center/bank-new-invoice-review.html": {
+    "before": "0dac678da502f9318433a49a8f25753f585c3c0d",
+    "after": "a9e590054be58e531102b1b793ef48d167d196e4"
+  },
+  "big-brother-sales-support/legacy-google-v1.10.html": {
+    "before": "78fa1702c9884632f3c6ee5e9db25f3a933d1bf9",
+    "after": "161f935fc50c8da0635612501bcd21906aaa3641"
+  },
+  "big-brother-sales-support/index.html": {
+    "before": "78fa1702c9884632f3c6ee5e9db25f3a933d1bf9",
+    "after": "161f935fc50c8da0635612501bcd21906aaa3641"
+  },
+  "invoice-history/legacy-google-v4.6.3.html": {
+    "before": "172f79cd363eff149fc675d3eb0143412b6da932",
+    "after": "8e868f2d590a24ba133b579ed0264fbc5f150bcd"
+  },
+  "invoice-history/index.html": {
+    "before": "172f79cd363eff149fc675d3eb0143412b6da932",
+    "after": "8e868f2d590a24ba133b579ed0264fbc5f150bcd"
+  },
+  "invoice-history/invoice-history-all.html": {
+    "before": "172f79cd363eff149fc675d3eb0143412b6da932",
+    "after": "8e868f2d590a24ba133b579ed0264fbc5f150bcd"
+  },
+  "invoice-history/invoice-history-mobile.html": {
+    "before": "172f79cd363eff149fc675d3eb0143412b6da932",
+    "after": "8e868f2d590a24ba133b579ed0264fbc5f150bcd"
+  },
+  "big-brother-admin-work/company-control.html": {
+    "before": "df4e88cd8629aae6558609088a27c12ab42da80f",
+    "after": "eef51edd96a07979502c47aad376192b744959a9"
+  }
+}

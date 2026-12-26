@@ -1,0 +1,108 @@
+name: BIG BROTHER V78 Smart Search signed build
+on:
+  push:
+    branches: [android-v78-dev-update]
+    paths:
+      - '.github/workflows/android-v78-smart-search-build.yml'
+      - 'android-bundled-source-prep/tools/smart_v78.py'
+      - 'android-bundled-source-prep/tools/smart-v78-pins.json'
+      - 'android-bundled-source-prep/tools/verify_v70_security_baseline.py'
+      - 'android-bundled-source-prep/SECURITY-BASELINE-V70.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.ref == 'refs/heads/android-v78-dev-update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'build-tools;35.0.0'
+      - name: Verify exact published V70 native baseline and current update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30070.apk --pattern BIG-BROTHER-Online-Bundled-DEV-30077.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP']); apk=p/'BIG-BROTHER-Online-Bundled-DEV-30070.apk'; f=json.loads((p/'bb-mobile-update.json').read_bytes())
+          assert f['package']=='com.bigbrother.online.bundleddev' and f['channel']=='bundled-online-dev'
+          current=p/'BIG-BROTHER-Online-Bundled-DEV-30077.apk'
+          assert f['versionCode']==30077 and f['name']==current.name and f['size']==current.stat().st_size
+          assert hashlib.sha256(current.read_bytes()).hexdigest()==f['sha256']=='1986a1ec056c6ee097036fbd56424d0d64c9b18602b4ad5bfba10fe6ffc72310'
+          assert hashlib.sha256(apk.read_bytes()).hexdigest()=='ab364e58ce75d01b97693fd229c20d6637eda82948938b0bb277472b0ec3bb4c'
+          print('PASS exact published V77 feed and V70 baseline APK')
+          PY
+      - name: Verify pinned search sources and apply scoped web-only delta
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p before after
+          checkout_module() {
+            git init -q "$1"
+            git -C "$1" fetch --depth=1 "https://github.com/angsokhey11-cloud/$2.git" "$3"
+            git -C "$1" checkout --detach FETCH_HEAD
+            test "$(git -C "$1" rev-parse HEAD)" = "$3"
+          }
+          checkout_module before/big-brother-payment-history big-brother-payment-history fa3625b2683d618ffaadf1615f1553a0ef81ec61
+          checkout_module after/big-brother-payment-history big-brother-payment-history 1755909ee5b222df3189f5505c29d00381923b54
+          checkout_module before/invoice-history invoice-history 172f79cd363eff149fc675d3eb0143412b6da932
+          checkout_module after/invoice-history invoice-history 8e868f2d590a24ba133b579ed0264fbc5f150bcd
+          checkout_module before/big-brother-admin-work big-brother-admin-work df4e88cd8629aae6558609088a27c12ab42da80f
+          checkout_module after/big-brother-admin-work big-brother-admin-work eef51edd96a07979502c47aad376192b744959a9
+          checkout_module before/big-brother-customers-editor big-brother-customers-editor 787d7150c26d9e8f0d129d2092a18f755b97690b
+          checkout_module after/big-brother-customers-editor big-brother-customers-editor 0c1a5734e9bea75ed17dc742fda89a248d7bc90e
+          checkout_module before/big-brother-sales-support big-brother-sales-support 78fa1702c9884632f3c6ee5e9db25f3a933d1bf9
+          checkout_module after/big-brother-sales-support big-brother-sales-support 161f935fc50c8da0635612501bcd21906aaa3641
+          checkout_module before/big-brother-notification-center big-brother-notification-center 0dac678da502f9318433a49a8f25753f585c3c0d
+          checkout_module after/big-brother-notification-center big-brother-notification-center a9e590054be58e531102b1b793ef48d167d196e4
+          python3 "$GITHUB_WORKSPACE/android-bundled-source-prep/tools/smart_v78.py" BIG-BROTHER-Online-Bundled-DEV-30070.apk BIG-BROTHER-Online-Bundled-DEV-30077.apk v78-unsigned.apk
+      - name: Sign with existing permanent identity and verify immutable V70 native baseline
+        env:
+          KEYSTORE_B64: ${{ secrets.BB_STABLE_KEYSTORE_B64 }}
+          BB_STABLE_KEYSTORE_PASSWORD: ${{ secrets.BB_STABLE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64"
+          test -n "$BB_STABLE_KEYSTORE_PASSWORD"
+          dir=android-bundled-source-prep/tools
+          key="$RUNNER_TEMP/bb-v78-signing.p12"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t ' | base64 --decode > "$key"
+          trap 'rm -f "$key"' EXIT
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          ref="$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30070.apk"
+          expected=c27ddbafc45c108113e3401b64a603dd1f792fbfada8c53a355465c42643ce7c
+          [[ "$("$tools/apksigner" verify --print-certs "$ref" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')" == "$expected" ]]
+          [[ "$(keytool -exportcert -storetype PKCS12 -keystore "$key" -storepass "$BB_STABLE_KEYSTORE_PASSWORD" -alias bigbrother | sha256sum | cut -d' ' -f1)" == "$expected" ]]
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/v78-unsigned.apk" "$RUNNER_TEMP/v78-aligned.apk"
+          mkdir -p "$RUNNER_TEMP/v78-review"
+          apk="$RUNNER_TEMP/v78-review/BIG-BROTHER-v3.0.78-review.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias bigbrother --ks-pass env:BB_STABLE_KEYSTORE_PASSWORD --key-pass env:BB_STABLE_KEYSTORE_PASSWORD --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/v78-aligned.apk"
+          python3 "$dir/verify_v70_security_baseline.py" "$ref" "$apk" 30078 --approved-delta "$RUNNER_TEMP/delta.json" --build-tools "$tools"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/v78-review/badging.txt"
+          grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='30078' versionName='3.0.78-bundled-dev'" "$RUNNER_TEMP/v78-review/badging.txt"
+          ! grep -q application-debuggable "$RUNNER_TEMP/v78-review/badging.txt"
+          "$tools/aapt" dump permissions "$apk" > "$RUNNER_TEMP/v78-review/permissions.txt"
+          "$tools/aapt" dump permissions "$ref" > "$RUNNER_TEMP/v70-permissions.txt"
+          cmp "$RUNNER_TEMP/v70-permissions.txt" "$RUNNER_TEMP/v78-review/permissions.txt"
+          grep -F 'REQUEST_INSTALL_PACKAGES' "$RUNNER_TEMP/v78-review/permissions.txt"
+          ! grep -E 'RECORD_AUDIO' "$RUNNER_TEMP/v78-review/permissions.txt"
+          cd "$RUNNER_TEMP/v78-review"
+          sha256sum BIG-BROTHER-v3.0.78-review.apk | tee BIG-BROTHER-v3.0.78-review.apk.sha256
+      - name: Upload signed APK for exact digest verification before publication
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIG-BROTHER-v3.0.78-security-assessment
+          path: ${{ runner.temp }}/v78-review/*
+          retention-days: 7
+          if-no-files-found: error
