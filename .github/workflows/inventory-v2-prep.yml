@@ -1,0 +1,47 @@
+name: Inventory V2 isolated accounting tests
+on:
+  push:
+    branches: [inventory-v2-prep]
+    paths: ['inventory-v2-prep/**', '.github/workflows/inventory-v2-prep.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.ref == 'refs/heads/inventory-v2-prep'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic-only
+          POSTGRES_DB: inventory_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: synthetic-only
+      PGDATABASE: inventory_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create isolated test roles and install disabled candidate
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -c 'create role anon; create role authenticated;'
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/core.sql
+      - name: Test accounting transactions in rollback
+        run: psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/core-test.sql
+      - name: Confirm no fixture transactions remain
+        run: |
+          test "$(psql -Atc 'select count(*) from bb_inventory_v2.event')" = 0
+          test "$(psql -Atc 'select enabled from bb_inventory_v2.control')" = f
