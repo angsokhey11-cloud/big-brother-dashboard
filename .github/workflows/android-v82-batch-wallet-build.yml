@@ -1,0 +1,98 @@
+name: BIG BROTHER V82 Batch Wallet signed build
+on:
+  push:
+    branches: [android-v82-dev-update]
+    paths:
+      - '.github/workflows/android-v82-batch-wallet-build.yml'
+      - 'android-bundled-source-prep/tools/batch_wallet_v82.py'
+      - 'android-bundled-source-prep/tools/batch-wallet-v82-pins.json'
+      - 'android-bundled-source-prep/tools/verify_v70_security_baseline.py'
+      - 'android-bundled-source-prep/SECURITY-BASELINE-V70.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.ref == 'refs/heads/android-v82-dev-update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'build-tools;35.0.0'
+      - name: Verify exact published V70 native baseline and current update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30070.apk --pattern BIG-BROTHER-Online-Bundled-DEV-30081.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP']); apk=p/'BIG-BROTHER-Online-Bundled-DEV-30070.apk'; f=json.loads((p/'bb-mobile-update.json').read_bytes())
+          assert f['package']=='com.bigbrother.online.bundleddev' and f['channel']=='bundled-online-dev'
+          current=p/'BIG-BROTHER-Online-Bundled-DEV-30081.apk'
+          assert f['versionCode']==30081 and f['name']==current.name and f['size']==current.stat().st_size
+          assert hashlib.sha256(current.read_bytes()).hexdigest()==f['sha256']=='11e3820bd32d88170b59c773bc28f705196f470e9de730bb33bffceb28d2b9c4'
+          assert hashlib.sha256(apk.read_bytes()).hexdigest()=='ab364e58ce75d01b97693fd229c20d6637eda82948938b0bb277472b0ec3bb4c'
+          print('PASS exact published V81 feed and V70 baseline APK')
+          PY
+      - name: Verify pinned batch wallet sources and apply scoped web-only delta
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p before after
+          checkout_module() {
+            git init -q "$1"
+            git -C "$1" fetch --depth=1 "https://github.com/angsokhey11-cloud/$2.git" "$3"
+            git -C "$1" checkout --detach FETCH_HEAD
+            test "$(git -C "$1" rev-parse HEAD)" = "$3"
+          }
+          checkout_module before/big-brother-expenses big-brother-expenses 835049ce6f257fc7ffed23e21670833eb632f90e
+          checkout_module after/big-brother-expenses big-brother-expenses 0ba2db72ea451600bbb3ff4b5123725d946958a7
+          python3 "$GITHUB_WORKSPACE/android-bundled-source-prep/tools/batch_wallet_v82.py" BIG-BROTHER-Online-Bundled-DEV-30070.apk BIG-BROTHER-Online-Bundled-DEV-30081.apk v82-unsigned.apk
+      - name: Sign with existing permanent identity and verify immutable V70 native baseline
+        env:
+          KEYSTORE_B64: ${{ secrets.BB_STABLE_KEYSTORE_B64 }}
+          BB_STABLE_KEYSTORE_PASSWORD: ${{ secrets.BB_STABLE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64"
+          test -n "$BB_STABLE_KEYSTORE_PASSWORD"
+          dir=android-bundled-source-prep/tools
+          key="$RUNNER_TEMP/bb-v82-signing.p12"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t ' | base64 --decode > "$key"
+          trap 'rm -f "$key"' EXIT
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          ref="$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30070.apk"
+          expected=c27ddbafc45c108113e3401b64a603dd1f792fbfada8c53a355465c42643ce7c
+          [[ "$("$tools/apksigner" verify --print-certs "$ref" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')" == "$expected" ]]
+          [[ "$(keytool -exportcert -storetype PKCS12 -keystore "$key" -storepass "$BB_STABLE_KEYSTORE_PASSWORD" -alias bigbrother | sha256sum | cut -d' ' -f1)" == "$expected" ]]
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/v82-unsigned.apk" "$RUNNER_TEMP/v82-aligned.apk"
+          mkdir -p "$RUNNER_TEMP/v82-review"
+          apk="$RUNNER_TEMP/v82-review/BIG-BROTHER-v3.0.82-review.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias bigbrother --ks-pass env:BB_STABLE_KEYSTORE_PASSWORD --key-pass env:BB_STABLE_KEYSTORE_PASSWORD --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/v82-aligned.apk"
+          python3 "$dir/verify_v70_security_baseline.py" "$ref" "$apk" 30082 --approved-delta "$RUNNER_TEMP/delta.json" --build-tools "$tools"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/v82-review/badging.txt"
+          grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='30082' versionName='3.0.82-bundled-dev'" "$RUNNER_TEMP/v82-review/badging.txt"
+          ! grep -q application-debuggable "$RUNNER_TEMP/v82-review/badging.txt"
+          "$tools/aapt" dump permissions "$apk" > "$RUNNER_TEMP/v82-review/permissions.txt"
+          "$tools/aapt" dump permissions "$ref" > "$RUNNER_TEMP/v70-permissions.txt"
+          cmp "$RUNNER_TEMP/v70-permissions.txt" "$RUNNER_TEMP/v82-review/permissions.txt"
+          grep -F 'REQUEST_INSTALL_PACKAGES' "$RUNNER_TEMP/v82-review/permissions.txt"
+          ! grep -E 'RECORD_AUDIO' "$RUNNER_TEMP/v82-review/permissions.txt"
+          cd "$RUNNER_TEMP/v82-review"
+          sha256sum BIG-BROTHER-v3.0.82-review.apk | tee BIG-BROTHER-v3.0.82-review.apk.sha256
+      - name: Upload signed APK for exact digest verification before publication
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIG-BROTHER-v3.0.82-security-assessment
+          path: ${{ runner.temp }}/v82-review/*
+          retention-days: 7
+          if-no-files-found: error
