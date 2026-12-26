@@ -199,6 +199,55 @@ language sql stable security invoker set search_path='' as $$
  then round(sum(e.cogs_usd)/sum(case when e.kind='SALE' then e.qty else -e.qty end),6) end
  from bb_inventory_v2.event e where e.kind in ('SALE','SALE_REVERSAL') and e.business_date>=p_from and e.business_date<p_until group by e.product_code
 $$;
+-- Approved opening snapshot loader. It cannot activate the engine and it is
+-- never callable by app roles. It requires a fully verified snapshot reference.
+create function bb_inventory_v2.seed_opening(
+ p_cutover date,p_snapshot_ref text,p_pools jsonb,p_lots jsonb,p_legacy jsonb default '[]'::jsonb
+) returns void language plpgsql security invoker set search_path='' as $$
+declare cfg bb_inventory_v2.control%rowtype;
+begin
+ select * into cfg from bb_inventory_v2.control where singleton for update;
+ if cfg.enabled or cfg.snapshot_ref is not null or exists(select 1 from bb_inventory_v2.pool)
+ or exists(select 1 from bb_inventory_v2.event) or exists(select 1 from bb_inventory_v2.legacy_sale_basis)
+ then raise exception 'Opening already initialized';end if;
+ if p_cutover is null or not isfinite(p_cutover) or nullif(btrim(p_snapshot_ref),'') is null
+ or jsonb_typeof(p_pools) is distinct from 'array' or jsonb_typeof(p_lots) is distinct from 'array'
+ or jsonb_typeof(p_legacy) is distinct from 'array'
+ then raise exception 'Invalid approved opening';end if;
+ if exists(select 1 from jsonb_to_recordset(p_pools) as x(product_code text,pool_key text,qty numeric,value_usd numeric)
+ where qty is null or qty<>round(qty,6) or value_usd is null or value_usd<>round(value_usd,6))
+ or exists(select 1 from jsonb_to_recordset(p_lots) as x(product_code text,pool_key text,scope_key text,expiry_date date,qty numeric)
+ where qty is null or qty<>round(qty,6) or (expiry_date is not null and not isfinite(expiry_date)))
+ or exists(select 1 from jsonb_to_recordset(p_legacy) as x(original_sale_id text,product_code text,remaining_qty numeric,remaining_value_usd numeric,source_ref text)
+ where remaining_qty is null or remaining_qty<>round(remaining_qty,6) or remaining_value_usd is null or remaining_value_usd<>round(remaining_value_usd,6))
+ then raise exception 'Invalid opening precision or expiry';end if;
+ insert into bb_inventory_v2.pool select product_code,pool_key,qty,value_usd from jsonb_to_recordset(p_pools) as x(product_code text,pool_key text,qty numeric,value_usd numeric);
+ insert into bb_inventory_v2.lot select product_code,pool_key,scope_key,coalesce(expiry_date,'infinity'::date),qty
+ from jsonb_to_recordset(p_lots) as x(product_code text,pool_key text,scope_key text,expiry_date date,qty numeric);
+ insert into bb_inventory_v2.legacy_sale_basis select * from jsonb_to_recordset(p_legacy) as x(original_sale_id text,product_code text,remaining_qty numeric,remaining_value_usd numeric,source_ref text);
+ perform bb_inventory_v2.assert_balanced();
+ update bb_inventory_v2.control set cutover=p_cutover,locked_through=p_cutover-1,snapshot_ref=p_snapshot_ref where singleton;
+end $$;
+-- Select candidate physical lots in FEFO order; unresolved/unknown dates last.
+-- This is a plan, not a reservation; post() revalidates each actual lot.
+create function bb_inventory_v2.plan_issue(p_code text,p_scope text,p_qty numeric,p_day date,p_allow_expired boolean default false)
+returns table(expiry_date date,qty numeric)
+language plpgsql stable security invoker set search_path='' as $$
+begin
+ if p_qty is null or p_qty<=0 or p_qty<>round(p_qty,6) or p_day is null or not isfinite(p_day)
+ or p_allow_expired is null then raise exception 'Invalid issue plan';end if;
+ if p_qty>coalesce((select sum(l.qty) from bb_inventory_v2.lot l where l.product_code=p_code and l.pool_key='GOOD' and l.scope_key=p_scope and (p_allow_expired or l.expiry_key>=p_day)),0)
+ then raise exception 'Insufficient eligible expiry quantity';end if;
+ return query
+ with ranked as (
+ select l.expiry_key,l.qty,coalesce(sum(l.qty) over(order by l.expiry_key rows between unbounded preceding and 1 preceding),0) previous
+ from bb_inventory_v2.lot l where l.product_code=p_code and l.pool_key='GOOD' and l.scope_key=p_scope and l.qty>0 and (p_allow_expired or l.expiry_key>=p_day)
+ )
+ select nullif(r.expiry_key,'infinity'::date),least(r.qty,p_qty-r.previous) from ranked r where r.previous<p_qty order by r.expiry_key;
+end $$;
+create function bb_inventory_v2.protect_event() returns trigger language plpgsql security invoker set search_path='' as $$
+begin raise exception 'Inventory postings are append-only; use an approved correction';end $$;
+create trigger inventory_event_immutable before update or delete on bb_inventory_v2.event for each row execute function bb_inventory_v2.protect_event();
 revoke execute on all functions in schema bb_inventory_v2 from public,anon,authenticated;
 -- No activation function or grants are intentionally included.
 commit;

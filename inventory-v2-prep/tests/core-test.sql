@@ -8,7 +8,23 @@ begin
   raise exception 'DISABLED GATE FAILED';
  exception when others then if sqlerrm not like '%not activated%' then raise;end if;end;
 end $$;
-update bb_inventory_v2.control set enabled=true,cutover='2026-12-01',snapshot_ref='SYNTHETIC_ONLY';
+do $$
+begin
+ begin
+ perform bb_inventory_v2.seed_opening('2026-12-01','INVALID_TEST','[{"product_code":"OPEN","pool_key":"GOOD","qty":6,"value_usd":3}]','[{"product_code":"OPEN","pool_key":"GOOD","scope_key":"W:PP","qty":5}]');
+ raise exception 'INVALID OPENING ACCEPTED';
+ exception when others then if sqlerrm not like '%quantity mismatch%' then raise;end if;end;
+ perform bb_inventory_v2.seed_opening('2026-12-01','SYNTHETIC_ONLY',
+ '[{"product_code":"OPEN","pool_key":"GOOD","qty":6,"value_usd":3}]',
+ '[{"product_code":"OPEN","pool_key":"GOOD","scope_key":"W:PP","expiry_date":"2027-01-01","qty":2},{"product_code":"OPEN","pool_key":"GOOD","scope_key":"W:PP","expiry_date":"2027-02-01","qty":2},{"product_code":"OPEN","pool_key":"GOOD","scope_key":"W:PP","qty":2}]');
+ if (select enabled from bb_inventory_v2.control) then raise exception 'Seed activated engine';end if;
+ if (select array_agg(qty order by expiry_date nulls last) from bb_inventory_v2.plan_issue('OPEN','W:PP',5,'2026-12-01'))<>array[2,2,1]::numeric[] then raise exception 'FEFO allocation';end if;
+ begin
+ perform bb_inventory_v2.plan_issue('OPEN','W:PP',5,'2027-01-15');
+ raise exception 'EXPIRED PLAN ACCEPTED';
+ exception when others then if sqlerrm not like '%eligible expiry%' then raise;end if;end;
+end $$;
+update bb_inventory_v2.control set enabled=true;
 do $$
 declare r bb_inventory_v2.event%rowtype; v numeric; q numeric;
 begin
@@ -77,6 +93,10 @@ begin
  if (select sum(cogs_usd) from bb_inventory_v2.cogs('2026-12-01','2026-12-03')) is distinct from
     (select (select sum(cogs_usd) from bb_inventory_v2.cogs('2026-12-01','2026-12-02'))+(select sum(cogs_usd) from bb_inventory_v2.cogs('2026-12-02','2026-12-03'))) then raise exception 'Daily/monthly COGS do not reconcile';end if;
  perform bb_inventory_v2.assert_balanced();
+ begin
+ update bb_inventory_v2.event set value_usd=0 where event_id='p1';
+ raise exception 'HISTORY UPDATE ALLOWED';
+ exception when others then if sqlerrm not like '%append-only%' then raise;end if;end;
  update bb_inventory_v2.control set locked_through='2026-12-01';
  begin
   perform bb_inventory_v2.post('closed','FREE_RECEIPT','SKU','2026-12-01','tester','CLOSED',1,null,'W:PP',null,null,0);

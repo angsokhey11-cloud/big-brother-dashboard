@@ -45,3 +45,5 @@ jobs:
         run: |
           test "$(psql -Atc 'select count(*) from bb_inventory_v2.event')" = 0
           test "$(psql -Atc 'select enabled from bb_inventory_v2.control')" = f
+      - name: Test simultaneous stock deductions and retries
+        run: bash inventory-v2-prep/tests/concurrency.sh
