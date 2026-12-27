@@ -79,3 +79,5 @@ jobs:
         run: bash inventory-v2-prep/tests/recovery-test.sh
       - name: Test actual customer borrow and clearance RPCs
         run: bash inventory-v2-prep/tests/borrow-test.sh
+      - name: Test actual COGS and income statement RPCs with Stock Settlement
+        run: bash inventory-v2-prep/tests/finance-test.sh
