@@ -114,7 +114,7 @@ begin
   end loop;
   if line_qty<>q then raise exception 'Swap bridge quantity mismatch';end if;
   delta:=delta_p+delta_z;
-  if delta<>case when direction='OUT' then -q else q end then raise exception 'Swap compatibility delta mismatch';end if;
+  if delta<>(case when direction='OUT' then -q else q end) then raise exception 'Swap compatibility delta mismatch';end if;
   lines:=lines||jsonb_build_array(jsonb_build_object('productCode',code,'productName',p.product_name,'unit',p.unit,'direction',direction,'qty',q,'beforeQty',before_qty,'afterQty',before_qty+delta,'transferCost',round(abs(line_total)/q,4),'valueImpact',line_total));
   deltas:=deltas||jsonb_build_array(jsonb_build_object('productCode',code,'productName',p.product_name,'warehouseDelta',delta,'warehousePurchasedDelta',delta_p,'warehouseZeroCostDelta',delta_z,'batchPendingDelta',0,'totalGoodDelta',delta,'damagedDelta',0));
  end loop;
