@@ -51,5 +51,23 @@ select coalesce(e.schema_name,a.schema_name) schema_name,
  e.source_md5 expected_md5,a.source_md5 live_md5
 from expected e full join actual a using(schema_name,function_name,identity_args)
 order by 1,2,3;
+-- Additional authorized financial writers and read RPCs (not all have
+-- direct physical INSERT statements, so the stock-writer scan above would
+-- not discover them).
+with expected(signature,source_md5) as (values
+ ('public.bb_batch_return_allocate_internal()','30ebd17bd004a2c186b50dbcb95722a9'),
+ ('public.bb_invoice_reversal_detail_by_id_v2(text)','85e452f9776dbf3cf395a82f221cbb9b'),
+ ('public.bb_invoice_reversal_postclose_save_v1(jsonb)','eec0bec280e5f9fcfdb5d15c6cab8800'),
+ ('public.bb_invoice_reversal_save_by_id_v2(jsonb)','fd03e3c3a2288a5fed4484c2226f9f4d'),
+ ('public.bb_invoice_reversal_save(jsonb)','c0815c65f4bb028ac04c4688e2f4fc2c'),
+ ('public.bb_invoice_reversal_save_v2(jsonb)','c2e01d1c6c269f88999a8379014132a9'),
+ ('public.bb_sales_save_invoice_bundle_core_v1(jsonb,jsonb)','ae18d01de3b2a558bd7a9a55e7d0f890'),
+ ('public.bb_sales_direct_stock_balances()','3c609c3a6582fe9332f018d8dd73d8b2')
+), actual as (
+ select signature,source_md5,md5(pg_get_functiondef(to_regprocedure(signature))) live_md5 from expected
+)
+select signature, case when live_md5 is null then 'MISSING'
+ when source_md5<>live_md5 then 'SOURCE_DRIFT' else 'MATCH' end status,source_md5,live_md5
+from actual order by signature;
 select to_regnamespace('bb_inventory_v2') is null as candidate_not_installed;
 rollback;

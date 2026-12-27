@@ -1,0 +1,717 @@
+<!doctype html>
+
+<html lang="en">
+
+<head>
+
+  <meta charset="utf-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  >
+
+  <title>
+    BIG BROTHER — Invoice Generator
+  </title>
+
+
+  <style>
+
+    html,
+    body{
+
+      margin:0;
+
+      min-height:100%;
+
+      background:#eef3f8;
+
+      font-family:
+        "Segoe UI",
+        Tahoma,
+        Arial,
+        sans-serif;
+
+      color:#173b70;
+
+    }
+
+
+    .bb-loader{
+
+      min-height:100vh;
+
+      display:flex;
+
+      align-items:center;
+
+      justify-content:center;
+
+      padding:24px;
+
+      text-align:center;
+
+    }
+
+
+    .bb-loader-card{
+
+      background:#fff;
+
+      border:1px solid #d7e2ef;
+
+      border-radius:16px;
+
+      padding:22px 28px;
+
+      box-shadow:
+        0 12px 30px
+        rgba(21,49,83,.08);
+
+      font-weight:800;
+
+    }
+
+
+    .bb-loader-sub{
+
+      margin-top:7px;
+
+      font-size:12px;
+
+      color:#6d7f92;
+
+      font-weight:600;
+
+    }
+
+  </style>
+
+
+  <script
+    src="dual-currency-invoice-patch.js?v=20261020-manual-price-fix2"
+  ></script>
+
+</head>
+
+
+<body>
+
+
+  <div class="bb-loader">
+
+    <div class="bb-loader-card">
+
+      Loading BIG BROTHER Invoice Generator…
+
+      <div class="bb-loader-sub">
+        Secure Supabase · Purchased + Zero-Cost Direct Sale
+      </div>
+
+    </div>
+
+  </div>
+
+
+
+  <script>
+
+  (async function () {
+
+
+    try {
+
+
+      /* =======================================================
+         LOAD LEGACY UI + SUPABASE ADAPTER
+         ======================================================= */
+
+      const [
+        sourceResponse,
+        adapterResponse
+      ] =
+        await Promise.all([
+
+          fetch(
+            'desktop-source-v20260924-invoiceseq1.html?v=20261217-confirm-prices2',
+            {
+              cache:'no-store'
+            }
+          ),
+
+          fetch(
+            'supabase-adapter.js?v=20261222-smart-customer1',
+            {
+              cache:'no-store'
+            }
+          )
+
+        ]);
+
+
+
+      if (
+        !sourceResponse.ok
+      ) {
+
+        throw new Error(
+          'Could not load Invoice Generator source.'
+        );
+
+      }
+
+
+      if (
+        !adapterResponse.ok
+      ) {
+
+        throw new Error(
+          'Could not load Invoice Generator Supabase adapter.'
+        );
+
+      }
+
+
+
+      let html =
+        await sourceResponse.text();
+
+
+      if (
+        !html.includes('function bbConfirmInvoiceCompletion(payload)') ||
+        !html.includes('20260924-invoiceseq1')
+      ) {
+        throw new Error(
+          'Desktop Invoice Generator confirmation source is stale.'
+        );
+      }
+
+
+      let adapterJs =
+        await adapterResponse.text();
+
+      const dialogTag='<scr'+'ipt src="https://angsokhey11-cloud.github.io/big-brother-dashboard/bb-system-dialog-v1.js?v=20261005-dialog2"></scr'+'ipt>';
+      const dialogHeadClose=html.toLowerCase().indexOf('</head>');
+      if(dialogHeadClose>=0)html=html.slice(0,dialogHeadClose)+dialogTag+'\n'+html.slice(dialogHeadClose);
+
+
+
+      /* =======================================================
+         DUAL CURRENCY PATCH
+         ======================================================= */
+
+      if (
+        !window.BBInvoiceDualCurrencyPatch
+      ) {
+
+        throw new Error(
+          'Invoice dual-currency patch did not load.'
+        );
+
+      }
+
+
+      html =
+        window
+          .BBInvoiceDualCurrencyPatch
+          .patchLegacy(
+            html
+          );
+
+
+      // Manual pricing adapter already maintains USD/KHR cache; no legacy adapter rewrite.
+
+      /* =======================================================
+         DESKTOP-ONLY FAST ENTRY PATCHES
+         - Currency switch never rewrites keyed product prices.
+         - Missing Payment Method opens the native picker directly.
+         Mobile does not use this loader.
+         ======================================================= */
+
+      html = html.replace(
+`function changeCurrency() {
+  const currency = getCurrency();
+  const rate = getExchangeRate();
+
+  if(currency === "KHR" && rate <= 0) {
+    alert("Please enter a valid exchange rate.");
+    document.getElementById("currency").value = "USD";
+    return;
+  }
+
+  document.querySelectorAll("#productList .product").forEach(row => {
+    const lineId = row.dataset.lineId || "";
+    const item = selectedProducts.find(p => p.id === lineId);
+    const product = getInvoiceSearchPool().find(
+      p => p.code === (row.dataset.productCode || "") || p.name === (row.dataset.product || "")
+    );
+
+    if(item && product && !item.manualPrice) {
+      const canonical = getPriceForProduct(product);
+      item.usdPrice = canonical;
+      row.dataset.usdPrice = canonical;
+    }
+
+    const priceInput = row.querySelector(".product-price-input");
+    if(priceInput) {
+      const canonical = Number(row.dataset.usdPrice) || 0;
+      priceInput.value = usdToSelected(canonical, currency);
+      priceInput.step = currency === "KHR" ? "1" : "0.0001";
+    }
+  });
+
+  calculate();
+}`,
+`function changeCurrency() {
+  const currency = getCurrency();
+  const rate = getExchangeRate();
+
+  if(currency === "KHR" && rate <= 0) {
+    alert("Please enter a valid exchange rate.");
+    document.getElementById("currency").value = "USD";
+    return;
+  }
+
+  document.querySelectorAll("#productList .product").forEach(row => {
+    const priceInput = row.querySelector(".product-price-input");
+    if(priceInput) {
+      priceInput.step = currency === "KHR" ? "1" : "0.0001";
+    }
+  });
+
+  calculate();
+}`
+      );
+
+      html = html.replace(
+`  if (!payload.paymentMethod) {
+    alert("Please select a Payment Method before completing the invoice.");
+    return;
+  }`,
+`  if (!payload.paymentMethod) {
+    const paymentSelect = document.getElementById("paymentMethod");
+    if (paymentSelect) {
+      try { paymentSelect.focus({preventScroll:true}); } catch (_) { paymentSelect.focus(); }
+      try {
+        if (typeof paymentSelect.showPicker === "function") paymentSelect.showPicker();
+        else paymentSelect.click();
+      } catch (_) {
+        try { paymentSelect.click(); } catch (__) {}
+      }
+    }
+    return;
+  }`
+      );
+
+
+
+      /* =======================================================
+         SUPABASE OWNS STARTUP
+         ======================================================= */
+
+      html =
+        html.replace(
+
+          'loadNextInvoiceNumber();',
+
+          '/* Supabase boot owns Invoice No. */'
+
+        );
+
+
+      html =
+        html.replace(
+
+          'loadInvoiceBootstrapFast();',
+
+          '/* Supabase boot owns Master bootstrap. */'
+
+        );
+
+
+      html =
+        html.replace(
+
+          'loadSimpleBatchPicker();',
+
+          '/* Supabase boot owns Batch picker. */'
+
+        );
+
+
+
+      /* =======================================================
+         DATABASE TEXT
+         ======================================================= */
+
+      html =
+        html.replaceAll(
+
+          'This will save the invoice to the Sales Data Google Sheet.',
+
+          'This will save the invoice to the BIG BROTHER Database.'
+
+        );
+
+
+      html =
+        html.replaceAll(
+
+          'Google Sheets -> separate Sales Data file',
+
+          'Supabase PostgreSQL -> Sales Database'
+
+        );
+
+
+
+      /* =======================================================
+         TITLE
+         ======================================================= */
+
+      html =
+        html.replace(
+
+          '<title>BIG BROTHER — Invoice Generator V2.4.5 Fast Master Bootstrap</title>',
+
+          '<title>BIG BROTHER — Invoice Generator V3.4 Product Buttons</title>'
+
+        );
+
+
+
+      /* =======================================================
+         INJECT SUPABASE + STOCK SOURCE FEATURES
+
+         ORDER MATTERS:
+
+         1. Supabase Adapter
+         2. Batch Sale Guard
+         3. Direct Sale Source Selector
+         4. Confirmed Invoice Backup
+
+         Therefore:
+         Batch Sale stays Zero-Cost First.
+         Direct Sale becomes manual Purchased / Zero-Cost / Mixed.
+         Confirmed Supabase invoices are mirrored to Google Sheets.
+         ======================================================= */
+
+      const safeAdapter =
+
+        adapterJs.replace(
+          /<\/script/gi,
+          '<\\/script'
+        );
+
+
+      const featureScripts =
+
+        '<scr'
+        +
+        'ipt>'
+        +
+        safeAdapter
+        +
+        '</scr'
+        +
+        'ipt>\n'
+
+        +
+
+        '<scr'
+        +
+        'ipt src="batch-v2-invoice-guard.js?v=20260930-service2"></scr'
+        +
+        'ipt>\n'
+
+        +
+
+        '<scr'
+        +
+        'ipt src="direct-sale-source-v1.js?v=20261103-stock-cache1"></scr'
+        +
+        'ipt>\n'
+        +
+        '<scr'+'ipt src="batch-invoice-source-select-v1.js?v=20261101-single-source4"></scr'+'ipt>\n'
+
+
+        +
+
+        '<scr'
+        +
+        'ipt src="desktop-product-picker-v1.js?v=20261222-compact-picker1"></scr'
+        +
+        'ipt>\n'
+        + '<scr'+'ipt src="invoice-workspace-v1.js?v=20261217-personal-scan-upload1"></scr'+'ipt>\n'
+
+        +
+
+        '<scr'
+        +
+        'ipt src="invoice-price-comma-decimal-v1.js?v=20260925-1"></scr'
+        +
+        'ipt>\n'
+
+        +
+
+        '<scr'
+        +
+        'ipt src="invoice-backup-desktop-v2.js?v=20260924-invoiceseq1"></scr'
+        +
+        'ipt>\n'
+
+        +
+
+        '<scr'
+        +
+        'ipt src="split-payment-v1.js?v=20261217-payment-balance1"></scr'
+        +
+        'ipt>\n'
+
+        +
+
+        '<scr'
+        +
+        'ipt src="invoice-selling-units-v1.js?v=20261103-stock-cache1"></scr'
+        +
+        'ipt>\n'
+
+        +
+
+        '<scr'
+        +
+        'ipt src="invoice-ar-summary-v1.js?v=20260921-textonly1"></scr'
+        +
+        'ipt>\n'
+
+        +
+
+        '<scr'
+        +
+        'ipt src="telegram-invoice-share-v1.js?v=20261207-png-archive1"></scr'
+        +
+        'ipt>\n'
+        +
+        '<scr'
+        +
+        'ipt src="bank-payment-protection-v2.js?v=20261225-customer-wallet2"></scr'
+        +
+        'ipt>\n'
+        +
+        '<scr'+'ipt src="invoice-bank-currency-equivalent-v1.js?v=20261222-matching-rate1"></scr'+'ipt>\n'
+
+        +
+        '<scr'+'ipt src="customer-keyboard-navigation-v1.js?v=20261014-no-diagnostic14"></scr'+'ipt>\n'
+        +
+        '<scr'+'ipt src="desktop-input-behavior-v1.js?v=20261004-desktop-input6"></scr'
+        +
+        'ipt>\n'
+        +
+        '<scr'
+        +
+        'ipt src="desktop-invoice-range-v1.js?v=20261217-batch-reset2"></scr'
+        +
+        'ipt>\n'
+        +
+        '<scr'
+        +
+        'ipt src="invoice-currency-safety-v1.js?v=20261004-currency-safety1"></scr'
+        +
+        'ipt>\n'
+        +
+        '<scr'
+        +
+        'ipt src="invoice-customer-bank-balance-header-v1.js?v=20261225-customer-wallet2"></scr'
+        +
+        'ipt>';
+
+
+
+      /* =======================================================
+         INSERT BEFORE FINAL BODY CLOSE
+         ======================================================= */
+
+      const bodyCloseIndex =
+
+        html
+          .toLowerCase()
+          .lastIndexOf(
+            '</body>'
+          );
+
+
+      if (
+        bodyCloseIndex
+        <
+        0
+      ) {
+
+        throw new Error(
+          'Invoice Generator source is missing its closing body tag.'
+        );
+
+      }
+
+
+      html =
+
+        html.slice(
+          0,
+          bodyCloseIndex
+        )
+
+        +
+
+        featureScripts
+
+        +
+
+        '<scr'+'ipt src="batch-selling-date-window-v1.js?v=20261221-row-order-date3"></scr'+'ipt>\n'
+
+        +
+
+        '\n'
+
+        +
+
+        html.slice(
+          bodyCloseIndex
+        );
+
+
+
+      /* =======================================================
+         OPEN FINAL APP
+         ======================================================= */
+
+      // Desktop PWA uses its actual available iframe dimensions. The installed
+      // native Windows app retains its existing browser-dock layout.
+      if (location.hostname !== 'app.bigbrother.test') {
+        const pwaFitStyle = `<style id="bbDesktopPwaViewportFitV1">
+/* Desktop PWA: measure the iframe viewport, not the physical monitor.
+   No zoom/transform scaling; print and native Windows are unchanged. */
+@media screen and (min-width:721px){
+  .calculator{
+    box-sizing:border-box!important;
+    width:100%!important;
+    max-width:none!important;
+    margin:0 auto!important;
+    padding-inline:clamp(8px,1.15vw,24px)!important;
+  }
+  .bb-left-column,.bb-right-column{min-width:0!important}
+}
+@media screen and (min-width:901px){
+  /* Keep the release badge in normal layout flow; never overlay the rate. */
+  .header-main:has(#bbInvoiceVersionBadge){padding-right:0!important}
+  .header-main:has(#bbInvoiceVersionBadge) #bbInvoiceVersionBadge{
+    position:static!important;inset:auto!important;transform:none!important;
+    align-self:center!important;justify-self:end!important;
+    margin:0!important;white-space:nowrap!important;
+  }
+  .header-main:has(#bbCustomerBalanceHeader):has(#bbInvoiceVersionBadge):not(.bb-balance-narrow){
+    grid-template-columns:minmax(0,1fr) 285px auto max-content!important;
+    column-gap:clamp(8px,1vw,16px)!important;
+  }
+  .header-main:has(#bbCustomerBalanceHeader):not(.bb-balance-narrow) #bbInvoiceVersionBadge{
+    grid-column:4!important;grid-row:1!important;align-self:end!important;
+  }
+  .header-main.bb-balance-narrow:has(#bbCustomerBalanceHeader) #bbInvoiceVersionBadge{
+    grid-column:2!important;grid-row:2!important;align-self:end!important;
+  }
+  .bb-desktop-workspace{
+    grid-template-columns:minmax(0,1fr) minmax(0,clamp(280px,24vw,440px))!important;
+    gap:clamp(8px,1vw,16px)!important;
+  }
+  .product-table-head,.desktop-product-card .product{
+    grid-template-columns:minmax(0,1fr) minmax(0,clamp(64px,6vw,96px)) minmax(0,clamp(78px,7vw,125px)) minmax(0,clamp(90px,8vw,150px))!important;
+  }
+  .product-name-wrap,.product-input-cell,.product-qty-unit-cell{min-width:0!important}
+  .product-input-cell input,.product-qty-unit-cell input{min-width:0!important;width:100%!important}
+  .product-name-wrap{overflow-wrap:anywhere}
+}
+@media screen and (min-width:901px) and (max-width:1199px){
+  .invoice-card .invoice-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .invoice-card .invoice-grid>div{min-width:0}
+}
+@media screen and (min-width:721px) and (max-width:900px){
+  .bb-desktop-workspace{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px}
+}
+@media screen and (min-width:901px) and (max-height:820px){
+  .calculator{padding-top:6px!important;padding-bottom:8px!important}
+  .bb-left-column,.bb-right-column{gap:8px!important}
+}
+</style>`;
+        // The later closing head belongs to the printable invoice string, not the document.
+        const pwaFitHead = html.toLowerCase().indexOf('</head>');
+        if(pwaFitHead >= 0) html = html.slice(0,pwaFitHead) + pwaFitStyle + html.slice(pwaFitHead);
+      }
+
+      document.open();
+
+      document.write(
+        html
+      );
+
+      document.close();
+
+
+
+    } catch (error) {
+
+
+      console.error(
+        'Invoice Generator loader failed:',
+        error
+      );
+
+
+      document.body.innerHTML =
+
+        '<div class="bb-loader">'
+
+        +
+
+        '<div class="bb-loader-card">'
+
+        +
+
+        'Could not open Invoice Generator'
+
+        +
+
+        '<div class="bb-loader-sub">'
+
+        +
+
+        String(
+          error?.message
+          ||
+          error
+        )
+
+        +
+
+        '</div>'
+
+        +
+
+        '</div>'
+
+        +
+
+        '</div>';
+
+
+    }
+
+
+  })();
+
+  </script>
+
+
+</body>
+
+</html>
+

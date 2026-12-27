@@ -54,6 +54,48 @@
     "candidateBlob": "1bfa7d0fe600c443d94b69fec477fe820a6fcf80"
   },
   {
+    "repository": "big-brother-invoice-generator",
+    "path": "batch-invoice-source-select-v1.js",
+    "sourceBlob": "292da0ac10decb04a9a7758e109bcf66654ac7f3",
+    "candidateBlob": "6ac3ea1faafcf07ebd1a68f0ca6285af77649c92"
+  },
+  {
+    "repository": "big-brother-invoice-generator",
+    "path": "direct-sale-source-v1.js",
+    "sourceBlob": "622db3a0f01240b185c618d0293055493a82a4d8",
+    "candidateBlob": "9e977845664d0d673230ad4515ed67ef05e955c2"
+  },
+  {
+    "repository": "big-brother-invoice-generator",
+    "path": "index.html",
+    "sourceBlob": "2855f305f19a861e51e66a4f76782ba853ab8784",
+    "candidateBlob": "4a3af639daf5dad3898d85d16dcda211bb981eeb"
+  },
+  {
+    "repository": "big-brother-invoice-generator",
+    "path": "mobile.html",
+    "sourceBlob": "b7c9a9dc85b6c5024abac7abb2b1cae06d51dd3e",
+    "candidateBlob": "3d7736edd210672aebc54cc5c1f57a9d6279f604"
+  },
+  {
+    "repository": "big-brother-invoice-reversal",
+    "path": "index.html",
+    "sourceBlob": "bc62001fddd228e0963d53e06c9a55a783235f96",
+    "candidateBlob": "447c6c7768931c1199e8e0d348b08378647c3c8e"
+  },
+  {
+    "repository": "big-brother-invoice-reversal",
+    "path": "mobile-reversal.js",
+    "sourceBlob": "a7f626ea5f70cc91baaa5cfead11ee966d9fb649",
+    "candidateBlob": "ebec5c17b4a1b7693b4ff0fa418ae877046ae641"
+  },
+  {
+    "repository": "big-brother-invoice-reversal",
+    "path": "mobile.html",
+    "sourceBlob": "ca7277890d231f17b69f3f334762bc3312323879",
+    "candidateBlob": "05bffd937b79908670e5706d679d3a1ddd44f18d"
+  },
+  {
     "repository": "big-brother-report",
     "path": "income-statement-mobile.html",
     "sourceBlob": "85c2d72971b0641c43864b671de4d8c64c9c4707",

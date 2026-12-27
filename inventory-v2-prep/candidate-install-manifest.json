@@ -1,0 +1,150 @@
+[
+  {
+    "path": "core.sql",
+    "sha256": "d8a55c97b090394308bc3dc7d0d2af70b0bc5b0352569645d2bb0e11826189b9"
+  },
+  {
+    "path": "bridge.sql",
+    "sha256": "6f2f255f38f0461b1b0560765614ac1505aff42f1d42d497d5ae011113b32fb4"
+  },
+  {
+    "path": "extra.sql",
+    "sha256": "377933bb056a2265b88847e797cdcb4bf599a4f9fcb8c041a7b11931b0f20d04"
+  },
+  {
+    "path": "reporting.sql",
+    "sha256": "c38fbbfa3930058fcf2c9ac9485d03303e1855fe9cd357e441c5d98df83c209e"
+  },
+  {
+    "path": "advanced.sql",
+    "sha256": "628519d5f7a764f3a56e08bfa165b95f764480e39f265011245f9c3cf3b3dabd"
+  },
+  {
+    "path": "swap-adapter.sql",
+    "sha256": "2797c1f302d454f101d13b9444dce46d2cd5762f2d5f77c933553049d951fecc"
+  },
+  {
+    "path": "damage-adapter.sql",
+    "sha256": "1695663e6819887f5c594081e731af4e05fb0a462c56bbf2f634a06425a6204c"
+  },
+  {
+    "path": "exchange-adapter.sql",
+    "sha256": "3eb285e3a02f388fedf6bb2341b7d087ee32458a77361f64153cd3d366030d06"
+  },
+  {
+    "path": "recovery-adapter.sql",
+    "sha256": "caabed3ac25aafd52e066f4d99c7ab9d1fedc86025f10247b51a80ec3526fad5"
+  },
+  {
+    "path": "borrow-adapter.sql",
+    "sha256": "81ec247b8a5b87157cfe8f7c29f1a25070d103a456f67dffe95febbbc95a86ab"
+  },
+  {
+    "path": "purchase-correction.sql",
+    "sha256": "ce397be164de235883c3f40a7666f20a4a925b83608676746dc73ebe32684e30"
+  },
+  {
+    "path": "finance-reporting.sql",
+    "sha256": "76519689486cfabbe662e8dae29aaa229d030a427492c5d83d04df657c025352"
+  },
+  {
+    "path": "stock-read-model.sql",
+    "sha256": "109101956180fa4fd2c031c572ec9e0ce7d198a10f5aaf456c29fd3e7146ef01"
+  },
+  {
+    "path": "batch-edit-adapter.sql",
+    "sha256": "4d4017934d6a82c8c478c797184bf920045d3ce6ef9f7f22040a2c1ab75401b0"
+  },
+  {
+    "path": "invoice-delta-plan.sql",
+    "sha256": "5c67306eea996768dfdf35f05cea01fe2e68f34998deaf90e4f38c3805aede6d"
+  },
+  {
+    "path": "invoice-edit-adapter.sql",
+    "sha256": "955be2b38f959a99d8fc34d9f3d1d356281e51c990faf0726dbfd99ab6c8b65e"
+  },
+  {
+    "path": "invoice-cancel-adapter.sql",
+    "sha256": "4b3a5bc3113bfb0d729a71fb7dd0f08bbfa6a28bee22b89bdca9125bf03bd6c4"
+  },
+  {
+    "path": "held-damage-adapter.sql",
+    "sha256": "f1a921e9b9e69715d51769fabd2b91d19ba653f45562a5a69fe4fa4f965e5c4e"
+  },
+  {
+    "path": "expiry-adjustment.sql",
+    "sha256": "5ebe74c0fc7e14c56ba6e612d2c913525e053d867fa5e0370ac8cd6fa7c3358f"
+  },
+  {
+    "path": "patch-legacy.sql",
+    "sha256": "0949bd0f859da49ab913f364b22ca69dc3d39105fd1e30cecbc97dce10e78da2"
+  },
+  {
+    "path": "patch-swap.sql",
+    "sha256": "907fa208ebde47800532eb654537cfe35c20425ed8662c7e606adbec76ac4bec"
+  },
+  {
+    "path": "patch-damage.sql",
+    "sha256": "8e9e729b1889019013bc8d4e00ba5b64e216365650837042a809f89c4bd0f8b7"
+  },
+  {
+    "path": "patch-exchange.sql",
+    "sha256": "20484b2ac69c7a1324aeae9bb38096d492b356b2e08a7ef11e6c0b4c6d87ca27"
+  },
+  {
+    "path": "patch-recovery.sql",
+    "sha256": "dcfc93eed575ec5d38855cedaa819cc7f0d95c99c30021b04de1dda2c4b79254"
+  },
+  {
+    "path": "patch-borrow.sql",
+    "sha256": "3f25c985749b6664a83d0468a2502040a96d7d25c8f1d18d2647b9addc41bf1b"
+  },
+  {
+    "path": "patch-purchase-correction.sql",
+    "sha256": "d8e8d13262f7dc3ed499479de16d6aa7f1ce7a82b5d082af1add036faf6a49f2"
+  },
+  {
+    "path": "patch-finance.sql",
+    "sha256": "b53de0b157eb8195b070ffebf28f714033858401c17ff967091573fa2e82b6c3"
+  },
+  {
+    "path": "patch-stock-read-model.sql",
+    "sha256": "43ffd61001645c80daf219d781a8111b8f59a8ff2b6a39a1a60a313cde4be593"
+  },
+  {
+    "path": "patch-batch-edit.sql",
+    "sha256": "cb0ecceb7a6bb0102061593826e8ba65cd4e89b58b1332ac32124a2f8802dd9d"
+  },
+  {
+    "path": "patch-invoice-edit.sql",
+    "sha256": "5ad07685146fc9587529aec440b81bc7d42ea953c4cf8dd8fe78934434cc1a7f"
+  },
+  {
+    "path": "patch-invoice-cancel.sql",
+    "sha256": "34a8333d8c05e898dbe9c521a09b90598c640e8702c8dfd7b926e7f65680030e"
+  },
+  {
+    "path": "patch-held-damage.sql",
+    "sha256": "787c0b307091ed7d2a3d7546cabf6af19c3cc7b113c9245b26befa099237f2da"
+  },
+  {
+    "path": "patch-obsolete-routes.sql",
+    "sha256": "b0a8ead88039e5785f623081bb9a1c29b834a24f5ddb0ab1b5c7c291f5c1c088"
+  },
+  {
+    "path": "reversal-adapter.sql",
+    "sha256": "42c03eb0062b8caeca33401c86ba960e34b183ef70023e67ce4b6cb765de0c31"
+  },
+  {
+    "path": "patch-reversal.sql",
+    "sha256": "c6658d2499bc83c4beeb06f53ced86249291b9d5927491b32594e86673a10cbd"
+  },
+  {
+    "path": "patch-sale-quantity.sql",
+    "sha256": "98037e4f6eb5010add227a63f013bebaec3d7234427f32c1bb0b06d044f8bfb8"
+  },
+  {
+    "path": "patch-sale-balance-version.sql",
+    "sha256": "a5c004640bec35aa4ccc83fc6f8aa35ca16a3decb24ef5c716de7b4100711d63"
+  }
+]

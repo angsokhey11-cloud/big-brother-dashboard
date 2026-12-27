@@ -125,3 +125,7 @@ jobs:
         run: bash inventory-v2-prep/tests/obsolete-routes-test.sh
       - name: Verify canonical prefill validation and exact desktop and mobile routing
         run: bash inventory-v2-prep/tests/prefill-test.sh
+      - name: Verify exact-pinned quantity-only Invoice Generator and Reversal clients
+        run: bash inventory-v2-prep/tests/invoice-quantity-client-test.sh
+      - name: Verify complete disabled candidate SQL assembly
+        run: python3 inventory-v2-prep/build-candidate-sql.py /tmp/inventory-v2-candidate-review.sql

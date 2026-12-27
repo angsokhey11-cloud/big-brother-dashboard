@@ -1,0 +1,26 @@
+[
+  {
+    "repository": "angsokhey11-cloud/big-brother-invoice-generator",
+    "path": "batch-invoice-source-select-v1.js",
+    "beforeBlob": "292da0ac10decb04a9a7758e109bcf66654ac7f3",
+    "afterBlob": "6ac3ea1faafcf07ebd1a68f0ca6285af77649c92"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-invoice-generator",
+    "path": "direct-sale-source-v1.js",
+    "beforeBlob": "622db3a0f01240b185c618d0293055493a82a4d8",
+    "afterBlob": "9e977845664d0d673230ad4515ed67ef05e955c2"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-invoice-generator",
+    "path": "index.html",
+    "beforeBlob": "2855f305f19a861e51e66a4f76782ba853ab8784",
+    "afterBlob": "4a3af639daf5dad3898d85d16dcda211bb981eeb"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-invoice-generator",
+    "path": "mobile.html",
+    "beforeBlob": "b7c9a9dc85b6c5024abac7abb2b1cae06d51dd3e",
+    "afterBlob": "3d7736edd210672aebc54cc5c1f57a9d6279f604"
+  }
+]

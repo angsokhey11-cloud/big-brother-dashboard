@@ -1,0 +1,236 @@
+diff --git a/batch-invoice-source-select-v1.js b/batch-invoice-source-select-v1.js
+index 292da0a..6ac3ea1 100644
+--- a/batch-invoice-source-select-v1.js
++++ b/batch-invoice-source-select-v1.js
+@@ -6,6 +6,7 @@
+ if(window.BBBatchSourceSelectV1)return;
+ window.BBBatchSourceSelectV1=true;
+ const EPS=0.000001;
++const costVersion=()=>window.BBDirectSaleSourceV1?.costVersion?.()||0;
+ const clean=x=>String(x==null?'':x).trim();
+ const qty=x=>{const n=Number(x);return Number.isFinite(n)?n:0};
+ const rows=()=>[...document.querySelectorAll('#productList .product')];
+@@ -30,7 +31,7 @@ function draw(){
+  const enabled=active();
+  for(const row of rows()){
+   const prior=row.querySelector('.bb-batch-source-select');
+-  if(!enabled||!tracked(row)){if(prior)prior.remove();continue}
++  if(costVersion()===2||!enabled||!tracked(row)){if(prior)prior.remove();continue}
+   const code=clean(row.dataset.productCode),item=stockItem(code),pMax=sourceAvailable(item,'PURCHASED'),zMax=sourceAvailable(item,'ZERO_COST');
+   if(pMax===null||zMax===null){if(prior)prior.remove();const warning=document.createElement('div');warning.className='bb-batch-source-select';warning.textContent='Batch stock source balances unavailable. Refresh Batch stock before saving.';warning.style.color='#b42318';row.append(warning);continue}
+   const singleSource=(pMax>EPS&&zMax<=EPS)?'PURCHASED':(zMax>EPS&&pMax<=EPS)?'ZERO_COST':null;
+@@ -80,6 +81,7 @@ if(typeof priorBuild==='function'){
+  window.buildSalesInvoicePayload=function(){
+   const payload=priorBuild.apply(this,arguments);
+   if(!active()||!Array.isArray(payload?.items))return payload;
++  if(costVersion()===2){payload.items.forEach(item=>{delete item.stockAllocations;});payload.inventoryCostVersion=2;return payload;}
+   for(const item of payload.items){
+    if(clean(item.entryType||'EXACT').toUpperCase()!=='EXACT')continue;
+    const row=rows().find(x=>clean(x.dataset.lineId)===clean(item.lineId));
+@@ -95,6 +97,13 @@ const priorComplete=window.completeInvoice;
+ if(typeof priorComplete==='function'){
+  window.completeInvoice=function(event){
+   if(!active())return priorComplete.apply(this,arguments);
++  if (!costVersion()) {
++   if(event){event.preventDefault();event.stopPropagation();}
++   const reader=window.BBDirectSaleSourceV1;
++   if(!reader?.refresh){alert('Inventory balance is unavailable. Refresh the Invoice Generator.');return;}
++   return reader.refresh().then(()=>window.completeInvoice(null)).catch(error=>alert(error?.message||'Could not verify inventory costing version'));
++  }
++  if(costVersion()===2)return priorComplete.apply(this,arguments);
+   draw();
+   for(const row of rows()){
+    if(!tracked(row))continue;
+@@ -114,6 +123,7 @@ if(typeof priorComplete==='function'){
+  };
+ }
+ const init=()=>{
++ window.addEventListener('bb-inventory-cost-version',draw);
+  const host=document.getElementById('productList');
+  if(host)new MutationObserver(draw).observe(host,{childList:true});
+  document.getElementById('batchNumber')?.addEventListener('change',()=>setTimeout(draw,0));
+diff --git a/direct-sale-source-v1.js b/direct-sale-source-v1.js
+index 622db3a..9e97784 100644
+--- a/direct-sale-source-v1.js
++++ b/direct-sale-source-v1.js
+@@ -41,6 +41,8 @@
+     null;
+ 
+ 
++  let inventoryCostVersion = 0;
++
+   let balanceLoaded =
+     false;
+ 
+@@ -670,6 +672,7 @@
+           }
+ 
+ 
++          inventoryCostVersion = Number(data.inventoryCostVersion) === 2 ? 2 : 1;
+           balanceMap.clear();
+ 
+ 
+@@ -745,6 +748,7 @@
+ 
+           balanceLoaded =
+             true;
++          window.dispatchEvent(new CustomEvent('bb-inventory-cost-version',{detail:inventoryCostVersion}));
+ 
+ 
+           refreshAllRows();
+@@ -1631,6 +1635,19 @@
+     }
+ 
+ 
++    if (inventoryCostVersion === 2) {
++      panel.style.display = isDirectSale() ? '' : 'none';
++      panel.querySelector('.bb-ds-title').textContent = 'Warehouse Stock';
++      panel.querySelectorAll('.bb-ds-balance:not(.total), .bb-ds-controls, .bb-ds-mixed-note').forEach(x=>x.style.display='none');
++      panel.querySelector('.bb-ds-balance.total span').textContent = 'Available';
++      panel.querySelector('.bb-ds-total-available').textContent = formatQty(getBalance(rowProductCode(row)).totalAvailable);
++      syncSourceControls(row,false);
++      return;
++    }
++    panel.querySelector('.bb-ds-title').textContent = 'Warehouse Stock Source';
++    panel.querySelectorAll('.bb-ds-balance:not(.total), .bb-ds-controls, .bb-ds-mixed-note').forEach(x=>x.style.display='');
++    panel.querySelector('.bb-ds-balance.total span').textContent = 'Total';
++
+     if (
+       !isDirectSale()
+     ) {
+@@ -1943,6 +1960,19 @@
+       return;
+ 
+     }
++    if (inventoryCostVersion === 2) {
++      const input = rowQtyInput(row);
++      if (input) input.readOnly = false;
++      const available = getBalance(rowProductCode(row)).totalAvailable;
++      const valid = balanceLoaded && num(input?.value)*rowSellingFactor(row) <= available + EPS;
++      const message = panel.querySelector('.bb-ds-message');
++      if (message) {
++        message.textContent = valid ? '' : (balanceLoaded ? 'Quantity exceeds available stock.' : 'Loading live stock…');
++        message.style.color = valid ? '#2f855a' : '#b42318';
++      }
++      return;
++    }
++
+ 
+ 
+     const source =
+@@ -2769,7 +2799,7 @@
+     ) {
+ 
+       message.textContent =
+-        'Loading Purchased / Zero-Cost warehouse stock...';
++        'Loading warehouse stock…';
+ 
+ 
+       message.style.color =
+@@ -2787,6 +2817,12 @@
+       );
+ 
+ 
++    if (inventoryCostVersion === 2) {
++      message.textContent = 'Warehouse available: ' + formatQty(balance.totalAvailable);
++      message.style.color = balance.totalAvailable > EPS ? '#2f855a' : '#b42318';
++      return;
++    }
++
+     message.textContent =
+ 
+       'Warehouse: Purchased '
+@@ -2878,6 +2914,12 @@
+     }
+ 
+ 
++    if (inventoryCostVersion === 2) {
++      payload.items.forEach(item => {delete item.stockAllocations;});
++      payload.inventoryCostVersion=2;
++      return payload;
++    }
++
+     payload.items.forEach(
+       item => {
+ 
+@@ -2986,6 +3028,20 @@
+     }
+ 
+ 
++    if (inventoryCostVersion === 2) {
++      const total = new Map();
++      for (const row of productRows()) {
++        if (!rowTracksStock(row)) continue;
++        const code = rowProductCode(row);
++        const raw = Number(rowQtyInput(row)?.value);
++        if (!code || !Number.isFinite(raw) || raw < 0) return {ok:false,row,message:'Invalid sale quantity or product.'};
++        const needed = (total.get(code)||0) + raw*rowSellingFactor(row);
++        total.set(code,needed);
++        if (needed > getBalance(code).totalAvailable+EPS) return {ok:false,row,message:rowProductName(row)+': quantity exceeds available warehouse stock.'};
++      }
++      return {ok:true};
++    }
++
+     const requested =
+       new Map();
+ 
+@@ -3953,7 +4009,7 @@
+               +
+               ' total Warehouse stock available'
+               +
+-              ' (Purchased '
++              (inventoryCostVersion === 2 ? '.' : ' (Purchased '
+               +
+               formatQty(
+                 balance.purchasedAvailable
+@@ -3965,7 +4021,7 @@
+                 balance.zeroCostAvailable
+               )
+               +
+-              ').';
++              ').');
+ 
+ 
+             message.style.color =
+@@ -4085,6 +4141,8 @@
+     isLoaded:
+       () => balanceLoaded,
+ 
++    costVersion: () => inventoryCostVersion,
++
+     balances:
+       () =>
+         Array.from(
+diff --git a/index.html b/index.html
+index 2855f30..4a3af63 100644
+--- a/index.html
++++ b/index.html
+@@ -429,11 +429,11 @@
+ 
+         '<scr'
+         +
+-        'ipt src="direct-sale-source-v1.js?v=20261103-stock-cache1"></scr'
++        'ipt src="direct-sale-source-v1.js?v=inventory-v2-prep1"></scr'
+         +
+         'ipt>\n'
+         +
+-        '<scr'+'ipt src="batch-invoice-source-select-v1.js?v=20261101-single-source4"></scr'+'ipt>\n'
++        '<scr'+'ipt src="batch-invoice-source-select-v1.js?v=inventory-v2-prep1"></scr'+'ipt>\n'
+ 
+ 
+         +
+diff --git a/mobile.html b/mobile.html
+index b7c9a9d..3d7736e 100644
+--- a/mobile.html
++++ b/mobile.html
+@@ -271,8 +271,8 @@
+       const featureScripts=
+         '<scr'+'ipt>'+safeAdapter+'</scr'+'ipt>\n'
+         +'<scr'+'ipt src="batch-v2-invoice-guard.js?v=20260930-service2"></scr'+'ipt>\n'
+-        +'<scr'+'ipt src="direct-sale-source-v1.js?v=20260930-service2"></scr'+'ipt>\n'
+-        +'<scr'+'ipt src="batch-invoice-source-select-v1.js?v=20261101-single-source4"></scr'+'ipt>\n'
++        +'<scr'+'ipt src="direct-sale-source-v1.js?v=inventory-v2-prep1"></scr'+'ipt>\n'
++        +'<scr'+'ipt src="batch-invoice-source-select-v1.js?v=inventory-v2-prep1"></scr'+'ipt>\n'
+         +'<scr'+'ipt src="invoice-backup-v1.js?v=20260924-invoiceseq1"></scr'+'ipt>\n'
+         +'<scr'+'ipt src="split-payment-v1.js?v=20261217-payment-balance1"></scr'+'ipt>\n'
+         +'<scr'+'ipt src="mobile-invoice.js?v=20260925-editinvoice1"></scr'+'ipt>\n'

@@ -1,0 +1,242 @@
+diff --git a/index.html b/index.html
+index bc62001..447c6c7 100644
+--- a/index.html
++++ b/index.html
+@@ -3190,10 +3190,8 @@ button:disabled{
+       .toUpperCase();
+ 
+ 
+-    const ambiguous =
+-      num(
+-        item.ambiguousPreviousReturnQty
+-      );
++    const ambiguous = inventoryV2(item) ? (item.returnBasisReady ? 0 : 1) :
++      num(item.ambiguousPreviousReturnQty);
+ 
+ 
+     const fullyReversed =
+@@ -3318,7 +3316,22 @@ button:disabled{
+    * Selections are optional independently: Warehouse defaults for each product.
+    * Server validates source products, permissions, locations and Batch status again.
+    */
++  function inventoryV2(item) {
++    return Number(item.inventoryCostVersion) === 2;
++  }
++
++  function physicalReturnInputs(row) {
++    return [...row.querySelectorAll('.return-product-qty')];
++  }
++
++  function physicalReturnProducts(row) {
++    return physicalReturnInputs(row)
++      .map(input => ({productCode:clean(input.dataset.productCode),qty:num(input.value)}))
++      .filter(product => product.qty > EPS);
++  }
++
+   function postcloseProducts(item) {
++    if (inventoryV2(item)) return (item.returnProducts || []).map(p => clean(p.productCode)).filter(Boolean);
+     const allocations = Array.isArray(item.stockAllocation)
+       ? item.stockAllocation : [];
+     const group = clean(item.entryType).toUpperCase() === 'GROUP';
+@@ -3353,8 +3366,12 @@ button:disabled{
+   }
+ 
+   function readPostCloseDestinations(row,item) {
+-    const required = postcloseProducts(item);
+-    const controls = [...row.querySelectorAll('.postclose-destination')];
++    const all = postcloseProducts(item);
++    const selected = physicalReturnProducts(row);
++    const required = inventoryV2(item) && physicalReturnInputs(row).length
++      ? selected.map(p => p.productCode) : all;
++    const controls = [...row.querySelectorAll('.postclose-destination')]
++      .filter(input => required.includes(clean(input.dataset.productCode)));
+     if (!required.length || controls.length !== required.length) {
+       throw new Error('The original product destinations could not be verified for ' + item.productName);
+     }
+@@ -3376,6 +3393,11 @@ button:disabled{
+   }
+ 
+   function buildSourceSummary(item) {
++    if (inventoryV2(item)) {
++      return (item.returnProducts || []).map(p =>
++        '<div class="source-detail">' + esc(p.productName || p.productCode) +
++        ' · <strong>' + fmtQty(p.qty) + '</strong></div>').join('') || '—';
++    }
+ 
+     const mode =
+       clean(
+@@ -3495,6 +3517,18 @@ ${chips}
+ 
+ 
+   function buildReturnSourceControls(item) {
++    if (inventoryV2(item)) {
++      if (!item.returnBasisReady) return '<div class="line-error">Original stock and cost require reconciliation.</div>';
++      const products = item.returnProducts || [];
++      if (products.length <= 1)
++        return '<div class="source-detail">Original sale cost restored automatically.</div>';
++      return '<div class="mixed-controls">' + products.map(p =>
++        '<div class="mixed-control"><label>' + esc(p.productName || p.productCode) +
++        ' · ' + fmtQty(p.qty) + ' available</label>' +
++        '<input type="number" class="return-product-qty" aria-label="Returned quantity for ' +
++        esc(p.productName || p.productCode) + '" data-product-code="' + esc(p.productCode) +
++        '" min="0" max="' + num(p.qty) + '" step="0.0001" value="0"></div>').join('') + '</div>';
++    }
+ 
+     const mode =
+       clean(
+@@ -3679,6 +3713,7 @@ ${state.postcloseConfig?.isPostClose
+      ========================================================== */
+ 
+   function isMixedDirect(item) {
++    if (inventoryV2(item)) return false;
+     const mode=clean(item.saleMode).toUpperCase();
+     const eligible=mode==='DIRECT' ||
+       (mode==='BATCH' && clean(item.entryType||'EXACT').toUpperCase()==='EXACT' &&
+@@ -3739,7 +3774,16 @@ ${state.postcloseConfig?.isPostClose
+       );
+ 
+ 
+-    if (mixed) {
++    if (inventoryV2(item) && physicalReturnInputs(row).length) {
++      const inputs = physicalReturnInputs(row);
++      if (full) inputs.forEach(input => {input.value = input.max;});
++      reverseInput.readOnly = true;
++      reverseInput.value = String(Number(inputs.reduce((total,input) => total + Math.max(0,num(input.value)),0).toFixed(4)));
++      const selected = new Set(physicalReturnProducts(row).map(p => p.productCode));
++      row.querySelectorAll('.postclose-destination').forEach(input => {
++        input.closest('label').style.display = selected.has(clean(input.dataset.productCode)) ? 'block' : 'none';
++      });
++    } else if (mixed) {
+ 
+ 
+       if (
+@@ -3902,6 +3946,20 @@ ${state.postcloseConfig?.isPostClose
+     message.textContent =
+       '';
+ 
++    if (inventoryV2(item)) {
++      const reverseValue = Number(row.querySelector('.reverse-qty')?.value);
++      const invalid = !item.returnBasisReady || !Number.isFinite(reverseValue) ||
++        Math.abs(reverseValue * 10000 - Math.round(reverseValue * 10000)) > EPS || physicalReturnInputs(row).some(input => {
++        const value = Number(input.value);
++        return !Number.isFinite(value) || value < 0 || value > Number(input.max) ||
++          Math.abs(value * 10000 - Math.round(value * 10000)) > EPS;
++      });
++      if (invalid) {
++        message.textContent = 'Verify the returned product quantities and original cost basis.';
++        message.classList.add('line-error');
++        return false;
++      }
++    }
+ 
+     const reverseQty =
+       num(
+@@ -4154,12 +4212,12 @@ ${state.postcloseConfig?.isPostClose
+           );
+ 
+ 
+-        const ambiguous =
+-          num(
+-            item.ambiguousPreviousReturnQty
+-          )
+-          >
+-          EPS;
++        const ambiguous = inventoryV2(item) ? !item.returnBasisReady :
++          num(item.ambiguousPreviousReturnQty) > EPS;
++        physicalReturnInputs(row).forEach(input => {
++          input.value = full && !ambiguous ? input.max : '0';
++          input.disabled = full || ambiguous;
++        });
+ 
+ 
+         if (
+@@ -4433,6 +4491,12 @@ ${state.postcloseConfig?.isPostClose
+           );
+ 
+ 
++        if (inventoryV2(item) && (physicalReturnInputs(row).length || reverseQty<0 ||
++            (returnType.value==='Full Reversal' && num(item.availableQty)>EPS)) && !updateRowValidation(row)) {
++          errors.push(item.productName);
++          return;
++        }
++
+         if (
+           reverseQty
+           <=
+@@ -4477,7 +4541,9 @@ ${state.postcloseConfig?.isPostClose
+           .toUpperCase();
+ 
+ 
+-        if (
++        if (inventoryV2(item)) {
++          if (physicalReturnInputs(row).length) line.returnProducts = physicalReturnProducts(row);
++        } else if (
+           mode === 'DIRECT' ||
+           (mode === 'BATCH' && num(item.originalPurchasedQty)+num(item.originalZeroCostQty)>EPS)
+         ) {
+@@ -4642,7 +4708,7 @@ ${state.postcloseConfig?.isPostClose
+ 
+       throw new Error(
+ 
+-        'Please fix the Reversal Source for: '
++        'Please verify the reversal quantities for: '
+         +
+         errors.join(
+           ', '
+@@ -4987,6 +5053,14 @@ ${state.postcloseConfig?.isPostClose
+      ========================================================== */
+ 
+   function sourceLabel(allocations) {
++    if ([...state.lineMap.values()].some(inventoryV2)) {
++      const totals = new Map();
++      for (const part of (Array.isArray(allocations) ? allocations : [])) {
++        const code = clean(part.productCode);
++        if (code) totals.set(code, (totals.get(code) || 0) + num(part.qty));
++      }
++      return totals.size ? [...totals].map(([code,qty]) => code + ' ' + fmtQty(qty)).join(' + ') : 'Original cost restored';
++    }
+ 
+     if (
+       !Array.isArray(
+@@ -5124,7 +5198,7 @@ ${state.postcloseConfig?.isPostClose
+       </th>
+ 
+       <th>
+-        Stock Source
++        ${[...state.lineMap.values()].some(inventoryV2) ? "Returned Products" : "Stock Source"}
+       </th>
+ 
+       ${result.destinationMode === 'POST_CLOSE' ? '<th>Destination</th>' : ''}
+@@ -5529,6 +5603,7 @@ ${result.destinationMode === 'POST_CLOSE'
+         event.target.classList.contains(
+           'source-zero-qty'
+         )
++        || event.target.classList.contains('return-product-qty')
+       ) {
+ 
+         syncRow(
+diff --git a/mobile-reversal.js b/mobile-reversal.js
+index a7f626e..ebec5c1 100644
+--- a/mobile-reversal.js
++++ b/mobile-reversal.js
+@@ -141,7 +141,7 @@ async function start(){
+     await assertPermission();
+     mobileCss=await fetch('mobile-reversal.css?v=20260915-1',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Could not load mobile reversal style.');return r.text()});
+     frame.addEventListener('load',()=>{setTimeout(enhance,40);setTimeout(enhance,300);setTimeout(enhance,1000)});
+-    frame.src='index.html?embed=1&mobileSkin=1&v=20260924-invoiceid1';
++    frame.src='index.html?embed=1&mobileSkin=1&v=inventory-v2-prep1';
+   }catch(error){
+     console.error('Invoice Reversal Mobile:',error);
+     showError(error);
+diff --git a/mobile.html b/mobile.html
+index ca72778..05bffd9 100644
+--- a/mobile.html
++++ b/mobile.html
+@@ -17,6 +17,6 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f4f7fb;fon
+ <body>
+ <div id="boot"><div id="bootCard">Loading Invoice Reversal…<div class="bb-sub">Mobile · Secure Supabase</div></div></div>
+ <iframe id="reversalFrame" title="BIG BROTHER Invoice Reversal Mobile" src="about:blank"></iframe>
+-<script src="mobile-reversal.js?v=20260924-invoiceid1"></script>
++<script src="mobile-reversal.js?v=inventory-v2-prep1"></script>
+ </body>
+ </html>

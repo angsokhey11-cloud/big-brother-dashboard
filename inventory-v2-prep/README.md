@@ -263,16 +263,63 @@ USD 6.00; purchase correction USD 5.00 inventory and USD 1.00 variance;
 Stock Settlement loss USD 1.10; two noncash expenses totaling USD 5.40.
 Verified after rollback that the branch had zero users, stock movements,
 invoices, expenses, inventory events and pools, and the gate was disabled.
-The dated reversal fixture sends the legacy API's explicit empty
-`stockAllocations` array for its single-source direct line. Omitting that key
-does not work in the existing legacy RPC; mixed/group reversal and
-quantity-only reversal client routing still need acceptance testing.
+The dated reversal fixture now uses the quantity-only API; it reran successfully
+after the additional reversal and sale compatibility patches described below.
 This is not a complete end-to-end release test.
 
-Remaining: full-schema acceptance for other adapters and alternate routes
-(including mixed/group reversal, batch editor, exchange, held damage,
-supplier recoveries, bots and prefill), concurrency against the full schema,
-real desktop/mobile PWA and native-device acceptance, a rehearsed opening
-snapshot/rollback procedure, and explicit production activation approval.
-No production data or schema or release channel was changed. The staging
-branch remains available for continuation and may incur branch usage charges.
+## Quantity-only sale/reversal and expanded rehearsal (28-Dec-2026)
+
+The complete schema candidate has 37 ordered SQL scripts. The actual sale
+core derives the technical compatibility split from current locked stock,
+never from the operator's costing selection. Original permissions, invoice
+IDs, payment/AR workflow, daily business dates and movement posting remain
+in the existing authorized RPC. The common direct-sale balance RPC now
+reports canonical warehouse availability and an explicit version marker.
+The original inactive V1 source selection remains supported.
+
+The return planner derives remaining quantities from immutable original sale
+parts and already posted returns/corrections, or reconciled pre-cutover
+basis. Exact returns require only quantity. For partial mixed-SKU group
+returns, the operator specifies the actual returned physical products; the
+server restores original COGS and derives compatibility buckets. Full group
+returns can be automatic. Existing open-batch and warehouse/other open-batch
+destination routes, permissions and AR/payment logic remain in place.
+Older printed-number return writers fail closed while active. The current
+candidate still requires a verified stock basis for tracked items; physical
+customer returns without an actual expiry remain explicitly Unknown. A
+revenue-only line with no original stock issue needs a separate financial-only
+return acceptance test before activation.
+
+The eleven client layers reconstruct 44 changed files across nine source
+repositories. All 40 original source blobs were refetched and matched their
+leases, every intermediate and final hash matched, and the candidate overlay
+manifest was reproduced exactly. The shared new-invoice source controls and
+desktop/mobile entrypoints use the server version; V2 removes cost selection
+while retaining product quantities and selling-unit validation. Reversal
+controls expose actual SKU quantities and verified destinations, not cost
+buckets. Candidate JavaScript function tests execute the actual patched
+functions with a simulated DOM and RPC versions. Real browser and native
+device acceptance are still separate; the local Chromium executable is
+unavailable.
+
+Observed all three empty full-schema rollback rehearsals:
+- `tests/staging-rehearsal.sql`: PASS, 25 events; GOOD 14 units at USD 37.80,
+  one damaged unit at USD 2.70, net sale COGS USD 6.00.
+- `tests/staging-movements-rehearsal.sql`: PASS, 19 events; 18 units at
+  USD 34.40, USD 1.60 supplier recovery; many-to-many stock swap, batch
+  editor quantities and header, reported held damage partial dated receipt,
+  replacement exchange and KHR/USD supplier settlement.
+- `tests/staging-reversals-rehearsal.sql`: PASS, 15 events; all 19 units
+  and USD 36.00 restored, zero net sale COGS. Direct mixed technical sale
+  and partial/full quantity-only reversal, canonical sale balance reader,
+  multi-SKU group partial return and routed full reversal, wrong SKU and
+  out-of-period return rejection.
+
+Remaining release gates: full-schema concurrency and edge cases; final
+browser/PWA/native-device and actual bot/prefill end-to-end tests; approved
+opening values, expiry and legacy return/obligation bases; a migration and
+recovery rehearsal. Production was not installed or activated, actual
+inventory and app feeds remain unchanged. The isolated branch remains
+available for continuation and may incur branch usage charges. Its automatic
+historical migration replay remains MIGRATIONS_FAILED despite the healthy
+manually reconstructed schema; do not merge that Supabase branch.

@@ -139,7 +139,7 @@ begin
    perform public.bb_sales_history_cancel_invoice_v1('IV2-OLD',r->>'previewToken','IV2-003','Synthetic old invoice');
    raise exception 'Historical cancellation was accepted';
   exception when others then if sqlerrm not like 'Historical invoice requires%' then raise;end if;end;
-  r:=public.bb_invoice_reversal_save_by_id_v2(jsonb_build_object('invoiceId','IV2-OLD','invoiceNo','IV2-003','returnType','Full Reversal','returnDate',day,'reason','Synthetic dated return','lines',jsonb_build_array(jsonb_build_object('lineId','IV2-OLD-LINE','qty',2,'stockAllocations','[]'::jsonb))));
+  r:=public.bb_invoice_reversal_save_by_id_v2(jsonb_build_object('invoiceId','IV2-OLD','invoiceNo','IV2-003','returnType','Full Reversal','returnDate',day,'reason','Synthetic dated return','lines',jsonb_build_array(jsonb_build_object('lineId','IV2-OLD-LINE','qty',2))));
   set constraints all immediate;set constraints all deferred;
   if not exists(select from public.invoices where invoice_id='IV2-OLD')
   or not exists(select from bb_inventory_v2.event where kind='SALE_REVERSAL' and business_date=day and product_code='IV2-SKU' and qty=2)
