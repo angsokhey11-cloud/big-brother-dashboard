@@ -106,3 +106,8 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/invoice-delta-plan.sql
           psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/invoice-delta-plan-test.sql
+      - name: Verify exact cancellation patches and canonical inverse before archival
+        run: |
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/invoice-cancel-adapter.sql
+          bash inventory-v2-prep/tests/invoice-cancel-source-test.sh
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/invoice-cancel-test.sql

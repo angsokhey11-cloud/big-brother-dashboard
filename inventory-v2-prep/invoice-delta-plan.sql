@@ -55,5 +55,5 @@ begin
   if wanted<>0 then raise exception 'Insufficient original sale basis for correction';end if;
  end if;
 end $$;
-revoke execute on bb_inventory_v2.invoice_delta_plan(text,text,text,text,numeric,numeric,date) from public,anon,authenticated;
+revoke execute on function bb_inventory_v2.invoice_delta_plan(text,text,text,text,numeric,numeric,date) from public,anon,authenticated;
 commit;

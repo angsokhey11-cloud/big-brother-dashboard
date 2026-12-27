@@ -133,3 +133,16 @@ canonical reversal to verify the exact original COGS. This planner is not a
 public endpoint or a complete invoice editor; the actual compatibility stock
 row writer, batch counters, subsequent cancellation and returns, and full
 secured financial correction still need integration.
+
+The cancellation RPC archives and removes active invoice IDs and the
+`sales_stock_sync` link, so waiting for the deferred bridge would lose the
+source identity. `invoice-cancel-adapter.sql` flushes verified cancellation
+inverses **before** active archival; the existing deferred trigger then sees
+the immutable bridge link and is idempotent. The exact preview and save
+patches retain all existing cancellation checks and allow V2 archival
+cancellation only on the invoice's current open business date. Older sales
+use the existing dated reversal workflow instead, preventing retroactive
+revenue deletion alongside a current-date COGS reversal. This is a proposed
+safety decision to verify before release. Isolated tests verify source patch
+anchors and the canonical inverse/archival ordering, not the complete
+wallet/cash/photo archival transaction against live schema.
