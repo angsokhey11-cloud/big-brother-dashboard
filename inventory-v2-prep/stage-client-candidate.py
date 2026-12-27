@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build only the exact candidate client-file overlay, never touch input repos.
 
-INPUT must contain the five source repository directories from the manifest.
+INPUT must contain the source repository directories from the manifest.
 OUTPUT must not exist; it is a review/build overlay, not a release or deploy.
 """
 import hashlib
@@ -14,7 +14,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent / "frontend"
 LAYERS = (
     "stock-loan-patches", "stock-flow-patches", "quantity-picker-patches",
-    "remaining-stock-patches", "batch-editor-patches", "purchase-variance-patches", "held-damage-patches", "expiry-adjustment-patches",
+    "remaining-stock-patches", "batch-editor-patches", "purchase-variance-patches", "held-damage-patches", "expiry-adjustment-patches", "prefill-patches",
 )
 
 def sha(path):

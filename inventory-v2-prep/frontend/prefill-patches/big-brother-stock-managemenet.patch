@@ -1,0 +1,119 @@
+diff --git a/back-sale-prefill-v1.js b/back-sale-prefill-v1.js
+index d25c0cf..6e41e7a 100644
+--- a/back-sale-prefill-v1.js
++++ b/back-sale-prefill-v1.js
+@@ -17,7 +17,7 @@ document.addEventListener('change',()=>setTimeout(syncPrefillVisibility,0));
+ byId('backSalePrefillRefresh').onclick=async()=>{if(!inBackSale()||importing||panel.dataset.loading)return;panel.dataset.loading='1';status('Refreshing…');try{saved=(await req('list')).allocations||[];let select=byId('backSalePrefillSelect');select.replaceChildren(new Option('Select saved Back Sale',''));saved.forEach((x,i)=>{let p=x.payload||{};select.add(new Option((p.locationName||x.location_code)+' · '+p.batchId+' · '+(p.salesmanName||''),String(i)))});status(saved.length+' pending report(s)')}catch(e){status(e.message)}finally{delete panel.dataset.loading}};
+ // Keep panel visibility synchronized; data loads only on explicit Refresh.
+ let observer=new MutationObserver(syncPrefillVisibility);observer.observe(host,{attributes:true,attributeFilter:['hidden']});syncPrefillVisibility();
+-byId('backSalePrefillLoad').onclick=async()=>{if(importing||panel.dataset.loading)return;if(!inBackSale())return status('Back Sale prefill is available only under Back Sale.');let i=byId('backSalePrefillSelect').value;if(i==='')return status('Select a report');let row=saved[Number(i)],p=row?.payload;if(!p)return status('Refresh the list');if(typeof setFlow!=='function'||typeof setMovementType!=='function')return status('Key-in not ready');let batchIndex=openBatches.findIndex(x=>String(x.batchId)===String(p.batchId));if(batchIndex<0)return status('Batch is no longer open. Refresh stock.');let missing=(p.items||[]).filter(x=>!products.some(y=>String(y.productCode)===String(x.code)));if(missing.length)return status('Missing products: '+missing.map(x=>x.name).join(', '));if(!confirm('Load latest Back Sale for '+p.batchId+'? This pending prefill can only be loaded once. Any unsaved form entries will be replaced.'))return;let btn=byId('backSalePrefillLoad');importing=true;btn.disabled=true;status('Loading saved Back Sale…');try{await bbPrefillOrder;if(!inBackSale())throw Error('Movement changed before loading.');const response=await req('consume',{allocation_id:row.allocation_id});const latest=response.allocation;if(!latest||String(latest.batchId)!==String(p.batchId))throw Error('Unexpected saved Back Sale data. Contact Admin before entering stock.');if(!inBackSale())throw Error('Movement changed while loading. Report was consumed; use its history to recover the quantities.');const latestMissing=(latest.items||[]).filter(x=>!products.some(y=>String(y.productCode)===String(x.code)));if(latestMissing.length||!openBatches.some(x=>String(x.batchId)===String(latest.batchId)))throw Error('Report consumed but stock master data changed. Use report history to recover quantities.');setFlow('INFLOW');setMovementType('BACK_SALE');byId('batchSelect').value=String(openBatches.findIndex(x=>String(x.batchId)===String(latest.batchId)));items=latest.items.slice().sort((a,b)=>window.BBProductOrder?.compare(a,b)||0).map(x=>{let product=products.find(y=>String(y.productCode)===String(x.code));return {productCode:product.productCode,expiryParts:x.expiryParts,expirySource:latest.expirySource,productName:product.productName,unit:product.unit,qty:Number(x.qty),unitCost:0,availableBefore:null}});renderItems();updatePreview();updateProductAvailability();status('Loaded '+items.length+' product(s). Review quantities and press the normal Save to receive stock. This prefill has been consumed.');saved=saved.filter(x=>x.allocation_id!==row.allocation_id);byId('backSalePrefillSelect').replaceChildren(new Option('Refresh to see pending reports',''))}catch(e){status('Not loaded: '+e.message)}finally{importing=false;btn.disabled=false}};
++byId('backSalePrefillLoad').onclick=async()=>{if(importing||panel.dataset.loading)return;if(!inBackSale())return status('Back Sale prefill is available only under Back Sale.');let i=byId('backSalePrefillSelect').value;if(i==='')return status('Select a report');let row=saved[Number(i)],p=row?.payload;if(!p)return status('Refresh the list');if(typeof setFlow!=='function'||typeof setMovementType!=='function')return status('Key-in not ready');let batchIndex=openBatches.findIndex(x=>String(x.batchId)===String(p.batchId));if(batchIndex<0)return status('Batch is no longer open. Refresh stock.');let missing=(p.items||[]).filter(x=>!products.some(y=>String(y.productCode)===String(x.code)));if(missing.length)return status('Missing products: '+missing.map(x=>x.name).join(', '));if(!confirm('Load latest Back Sale for '+p.batchId+'? This pending prefill can only be loaded once. Any unsaved form entries will be replaced.'))return;let btn=byId('backSalePrefillLoad');importing=true;btn.disabled=true;status('Loading saved Back Sale…');try{await bbPrefillOrder;if(!inBackSale())throw Error('Movement changed before loading.');const v2rows=await window.BBUnifiedPrefill.check(p,'B:'+p.batchId,'LEFO',[byId('activityDate')?.value||'',window.BBLots.today()].sort().pop(),products);if(v2rows){items=[];renderItems();updatePreview()}const response=await req('consume',{allocation_id:row.allocation_id});const latest=response.allocation;if(v2rows)window.BBUnifiedPrefill.assertClaim(p,latest);if(!latest||String(latest.batchId)!==String(p.batchId))throw Error('Unexpected saved Back Sale data. Contact Admin before entering stock.');if(!inBackSale())throw Error('Movement changed while loading. Report was consumed; use its history to recover the quantities.');const latestMissing=(latest.items||[]).filter(x=>!products.some(y=>String(y.productCode)===String(x.code)));if(latestMissing.length||!openBatches.some(x=>String(x.batchId)===String(latest.batchId)))throw Error('Report consumed but stock master data changed. Use report history to recover quantities.');setFlow('INFLOW');setMovementType('BACK_SALE');byId('batchSelect').value=String(openBatches.findIndex(x=>String(x.batchId)===String(latest.batchId)));items=v2rows?v2rows.slice().sort((a,b)=>window.BBProductOrder?.compare(a,b)||0):latest.items.slice().sort((a,b)=>window.BBProductOrder?.compare(a,b)||0).map(x=>{let product=products.find(y=>String(y.productCode)===String(x.code));return {productCode:product.productCode,expiryParts:x.expiryParts,expirySource:latest.expirySource,productName:product.productName,unit:product.unit,qty:Number(x.qty),unitCost:0,availableBefore:null}});renderItems();updatePreview();updateProductAvailability();status('Loaded '+items.length+' product(s). Review quantities and press the normal Save to receive stock. This prefill has been consumed.');saved=saved.filter(x=>x.allocation_id!==row.allocation_id);byId('backSalePrefillSelect').replaceChildren(new Option('Refresh to see pending reports',''))}catch(e){status('Not loaded: '+e.message)}finally{importing=false;btn.disabled=false}};
+ // Never permit stock Save while the report claim is still unresolved.
+ byId('saveBtn')?.addEventListener('click',event=>{if(importing){event.preventDefault();event.stopImmediatePropagation();status('Back Sale import is still in progress.');}},true);
+ }
+diff --git a/batch-transfer-prefill-v1.js b/batch-transfer-prefill-v1.js
+index 1413c77..a8f2374 100644
+--- a/batch-transfer-prefill-v1.js
++++ b/batch-transfer-prefill-v1.js
+@@ -56,7 +56,7 @@ function init(){
+       '<button id="batchTransferPrefillRefresh" type="button">↻ Refresh</button>'+
+       '<button id="batchTransferPrefillLoad" type="button">Load into Form</button>'+
+     '</div>'+
+-    '<small id="batchTransferPrefillStatus" style="display:block;margin-top:7px">Loads Source Batch + new team + planned items. Purchased is the default source; you can move Qty to Zero-Cost before Save.</small>';
++    '<small id="batchTransferPrefillStatus" style="display:block;margin-top:7px">Loads Source Batch + new team + planned items. Review physical quantity and expiry before Save.</small>';
+   box.appendChild(panel);
+ 
+   const status=text=>{$('batchTransferPrefillStatus').textContent=text};
+@@ -91,6 +91,7 @@ function init(){
+   $('batchTransferPrefillRefresh').onclick=()=>refresh(false);
+ 
+   $('batchTransferPrefillLoad').onclick=async()=>{
++    if($('batchTransferPrefillLoad').disabled)return;
+     const value=$('batchTransferPrefillSelect').value;
+     if(value==='')return status('Choose a Batch Transfer first.');
+     const row=saved[Number(value)];
+@@ -133,8 +134,9 @@ function init(){
+       setIndex('driverSelect',drivers,'staffId',fields.driver1);
+       setIndex('driver2Select',drivers,'staffId',fields.driver2);
+ 
++      const v2rows=await window.BBUnifiedPrefill.check(p,'B:'+sourceBatchId,'FEFO',[fields.date||'',window.BBLots.today()].sort().pop(),products);
+       const shortfalls=[];
+-      items=(p.items||[]).slice().sort((a,b)=>window.BBProductOrder?.compare(a,b)||0).map(x=>{
++      items=v2rows?[]:(p.items||[]).slice().sort((a,b)=>window.BBProductOrder?.compare(a,b)||0).map(x=>{
+         const code=String(x.code||x.productCode||'');
+         const product=products.find(y=>String(y.productCode)===code);
+         if(!product)return null;
+@@ -164,22 +166,24 @@ function init(){
+       if(typeof updatePreview==='function')updatePreview();
+       if(typeof window.updateProductAvailability==='function')window.updateProductAvailability();
+ 
+-      await request('consume',{allocation_id:row.allocation_id});
++      const claimed=await request('consume',{allocation_id:row.allocation_id});
++      if(v2rows){try{window.BBUnifiedPrefill.assertClaim(p,claimed.transfer);items=v2rows.slice().sort((a,b)=>window.BBProductOrder?.compare(a,b)||0);window.renderItems();updatePreview();window.updateProductAvailability?.()}catch(e){items=[];window.renderItems();updatePreview();throw e}}
+       saved=saved.filter(x=>x.allocation_id!==row.allocation_id);
+       $('batchTransferPrefillSelect').replaceChildren(new Option('Refresh to see pending Batch Transfers',''));
+ 
+       status(
+         'Imported '+items.length+' product'+(items.length===1?'':'s')+' from '+sourceBatchId+
+-        '. Purchased Out defaults to the planned Qty. Review Purchased / Zero-Cost before normal Save.'+
++        (v2rows?'. Review physical quantities and expiry dates before normal Save.':'. Purchased Out defaults to the planned Qty. Review Purchased / Zero-Cost before normal Save.')+
+         (shortfalls.length?' ⚠ '+shortfalls.join(' | '):'')
+       );
+     }catch(error){
+-      status('Batch Transfer was not consumed: '+error.message);
++      status('Batch Transfer import not confirmed: '+error.message);
+     }finally{
+       button.disabled=false;
+     }
+   };
+ 
++  $('saveBtn')?.addEventListener('click',event=>{if($('batchTransferPrefillLoad').disabled){event.preventDefault();event.stopImmediatePropagation();status('Finishing Batch Transfer import. Please wait.');}},true);
+   // Manual Refresh only: no 15-second batch transfer polling.
+ }
+ 
+diff --git a/index.html b/index.html
+index 8e4691f..da2111b 100644
+--- a/index.html
++++ b/index.html
+@@ -52,11 +52,12 @@ ${marker}`;
+       pageScripts+='<scr'+'ipt src="customer-borrow-keyin-v1.js?v=20261227-stockloan1"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="batch-transaction-date-v1.js?v=20261002-1"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="desktop-keyin-parity-v1.js?v=20261227-stockreadv2"></scr'+'ipt>\n';
+-      pageScripts+='<scr'+'ipt src="stock-allocation-prefill-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
+-      pageScripts+='<scr'+'ipt src="batch-transfer-prefill-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
++      pageScripts+='<scr'+'ipt src="unified-prefill.js?v=20261227-prefillv2"></scr'+'ipt>\n';
++      pageScripts+='<scr'+'ipt src="stock-allocation-prefill-v1.js?v=20261227-prefillv2"></scr'+'ipt>\n';
++      pageScripts+='<scr'+'ipt src="batch-transfer-prefill-v1.js?v=20261227-prefillv2"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="batch-existing-rollover-keyin-v1.js?v=20261227-stockreadv2"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="batch-selling-window-keyin-v1.js?v=20261112-issue1"></scr'+'ipt>\n';
+-      pageScripts+='<scr'+'ipt src="back-sale-prefill-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
++      pageScripts+='<scr'+'ipt src="back-sale-prefill-v1.js?v=20261227-prefillv2"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="back-sale-desktop-edit-v1.js?v=20261227-quantityv2"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="back-sale-source-selector-v1.js?v=20261227-quantityv2"></scr'+'ipt>\n';
+     }
+diff --git a/mobile.html b/mobile.html
+index e0df8b5..5ac9d5d 100644
+--- a/mobile.html
++++ b/mobile.html
+@@ -1073,7 +1073,7 @@ try{
+  html=html.replace(marker,cutover).replace('<title>BIG BROTHER — Stock In-Out V3.0 Fast Reference Bootstrap</title>','<title>BIG BROTHER — Stock-Flow</title>').replaceAll('Stock Database','Supabase Stock Database').replaceAll('Purchase Database','Supabase Purchase Database');
+  const bodyClose=html.toLowerCase().lastIndexOf('</body>');if(bodyClose<0)throw new Error('Stock source is missing </body>.');
+  const scripts='\n<script src="batch-v2-stock-guard.js?v=20261227-stockreadv2"><\/script>\n<script src="batch-incentive-mode-v1.js?v=20260918-1"><\/script>\n<script src="back-sale-live-remaining.js?v=20260912-live-remaining-1"><\/script>\n<script src="damaged-clearance-keyin.js?v=20261227-stockreadv2"><\/script>\n<script src="damaged-exchange-receive-keyin.js?v=20260910-3"><\/script>\n<script src="customer-borrow-keyin-v1.js?v=20261227-stockloan1"><\/script>\n<script src="batch-transaction-date-v1.js?v=20261002-1"><\/script>\n<script>'+MOBILE_PATCH+'<\/script>\n<script>'+MOBILE_UX_V2+'<\/script>\n';
+- const prefillScripts='\n<script src="stock-allocation-prefill-v1.js?v=20261224-lots1"><\/script>\n<script src="batch-transfer-prefill-v1.js?v=20261224-lots1"><\/script>\n<script src="back-sale-prefill-v1.js?v=20261224-lots1"><\/script>\n';
++ const prefillScripts='\n<script src="unified-prefill.js?v=20261227-prefillv2"><\/script>\n<script src="stock-allocation-prefill-v1.js?v=20261227-prefillv2"><\/script>\n<script src="batch-transfer-prefill-v1.js?v=20261227-prefillv2"><\/script>\n<script src="back-sale-prefill-v1.js?v=20261227-prefillv2"><\/script>\n';
+  const compactBatchCss='';
+  const backSaleEditor='\n\n<script src="mobile-back-sale-edit-v1.js?v=20261227-quantityv2"><\/script>\n';
+  const sourceSelectorScript='\n<script src="back-sale-source-selector-v1.js?v=20261227-quantityv2"><\/script>\n';
+diff --git a/stock-allocation-prefill-v1.js b/stock-allocation-prefill-v1.js
+index 5782cba..ea556e4 100644
+--- a/stock-allocation-prefill-v1.js
++++ b/stock-allocation-prefill-v1.js
+@@ -43,7 +43,7 @@ function init(){const box=byId('newBatchFields');if(!box){setTimeout(init,300);r
+ const status=t=>byId('allocationPrefillStatus').textContent=t;
+ async function refreshAllocations(silent=false){const previous=saved[Number(byId('allocationPrefillSelect').value)]?.allocation_id;if(!silent)status('Loading saved allocations…');try{saved=(await request('list')).allocations||[];const sel=byId('allocationPrefillSelect');sel.replaceChildren(new Option('Select saved allocation',''));saved.forEach((r,i)=>{const p=r.payload||{},date=allocationDate(p,r.created_at);sel.add(new Option((p.locationName||r.location_code)+' · '+date+(plannedDate(p)?' (Planned)':' (Created; verify date)')+' · '+(p.salesmanName||''),String(i)))});if(previous){const next=saved.findIndex(x=>x.allocation_id===previous);if(next>=0)sel.value=String(next)}if(!silent)status(saved.length+' saved allocation(s) available.')}catch(e){if(!silent)status('Load error: '+e.message)}}byId('allocationPrefillRefresh').onclick=()=>refreshAllocations(false);/* Manual Refresh only: remove 15-second allocation polling. */
+ byId('allocationPrefillLoad').onclick=async()=>{if(importing)return;const value=byId('allocationPrefillSelect').value;if(value==='')return status('Choose an allocation first.');const r=saved[Number(value)],p=r?.payload;if(!p)return status('Allocation not found. Refresh.');if(typeof setFlow!=='function'||typeof setMovementType!=='function')return status('Batch form is not ready yet.');const missingProducts=(p.items||[]).filter(x=>!products.some(y=>String(y.productCode)===String(x.code)));if(missingProducts.length)return status('Cannot consume allocation: missing product(s): '+missingProducts.map(x=>x.name||x.code).join(', '));const date=allocationDate(p,r.created_at),explicit=plannedDate(p);if(!confirm('Batch Transaction Date: '+date+(explicit?' (saved planned date)':' (legacy creation date; verify before saving stock)')+'\n\nLoad '+(p.locationName||r.location_code)+' into the current form? This allocation will be permanently removed from the shared database immediately and cannot be loaded again. Unsaved form entries will be replaced. Continue?'))return;const btn=byId('allocationPrefillLoad');btn.disabled=true;importing=true;status('Loading allocation and removing it from shared database…');try{await bbPrefillOrder;if(flow!=='OUTFLOW')setFlow('OUTFLOW');if(movementType!=='BATCH_STOCK')setMovementType('BATCH_STOCK');if(byId('bbBatchStockSource')?.value!=='WAREHOUSE')window.BBBatchStockSource?.setWarehouse?.();applyAllocationDate(date);const setIndex=(id,list,key,val)=>{const i=list.findIndex(x=>String(x[key])===String(val||''));byId(id).value=i>=0?String(i):''};setIndex('batchLocationSelect',locations,'locationCode',r.location_code);setIndex('salesmanSelect',salesmen,'staffId',p.fields?.salesman);setIndex('driverSelect',drivers,'staffId',p.fields?.driver1);setIndex('driver2Select',drivers,'staffId',p.fields?.driver2);
+-const missing=[];items=(p.items||[]).slice().sort((a,b)=>window.BBProductOrder?.compare(a,b)||0).map(x=>{const product=products.find(y=>String(y.productCode)===String(x.code));if(!product){missing.push(x.name||x.code);return null}const qty=Number(x.qty)||0,stock=stockFor(product.productCode),purchasedAvailable=Number(stock.warehousePurchased??stock.warehouseGood)||0,zeroAvailable=Number(stock.warehouseZeroCost)||0;return {productCode:product.productCode,expiryParts:x.expiryParts,expirySource:p.expirySource,productName:product.productName,unit:product.unit,qty,unitCost:0,purchasedQty:qty,zeroCostQty:0,purchasedAvailableBefore:purchasedAvailable,zeroCostAvailableBefore:zeroAvailable,availableBefore:purchasedAvailable+zeroAvailable}}).filter(Boolean);window.renderItems();updatePreview();updateProductAvailability();await request('consume',{allocation_id:r.allocation_id});saved=saved.filter(x=>x.allocation_id!==r.allocation_id);byId('allocationPrefillSelect').replaceChildren(new Option('Refresh to see pending allocations',''));status((explicit?'Planned transaction date: ':'Legacy creation date suggested; verify transaction date: ')+date+'. Imported '+items.length+' products. Allocation removed from shared database; it cannot be loaded again. Purchased Out defaults to the imported Qty. Edit Purchased Out and Zero-Cost Out in the product list, then review stock availability before saving.'+(missing.length?' Missing products: '+missing.join(', '):''));}catch(e){status('Prefill not removed: '+e.message+'. Refresh and retry before saving stock.');}finally{importing=false;btn.disabled=false}};
++const v2rows=await window.BBUnifiedPrefill.check(p,'W:'+(pick(locations,'locationSelect')?.locationCode||'PP-01'),'FEFO',[date,window.BBLots.today()].sort().pop(),products);const missing=[];items=v2rows?[]:(p.items||[]).slice().sort((a,b)=>window.BBProductOrder?.compare(a,b)||0).map(x=>{const product=products.find(y=>String(y.productCode)===String(x.code));if(!product){missing.push(x.name||x.code);return null}const qty=Number(x.qty)||0,stock=stockFor(product.productCode),purchasedAvailable=Number(stock.warehousePurchased??stock.warehouseGood)||0,zeroAvailable=Number(stock.warehouseZeroCost)||0;return {productCode:product.productCode,expiryParts:x.expiryParts,expirySource:p.expirySource,productName:product.productName,unit:product.unit,qty,unitCost:0,purchasedQty:qty,zeroCostQty:0,purchasedAvailableBefore:purchasedAvailable,zeroCostAvailableBefore:zeroAvailable,availableBefore:purchasedAvailable+zeroAvailable}}).filter(Boolean);window.renderItems();updatePreview();updateProductAvailability();const claimed=await request('consume',{allocation_id:r.allocation_id});if(v2rows){try{window.BBUnifiedPrefill.assertClaim(p,claimed.allocation);items=v2rows.slice().sort((a,b)=>window.BBProductOrder?.compare(a,b)||0);window.renderItems();updatePreview();updateProductAvailability()}catch(e){items=[];window.renderItems();updatePreview();throw e}}saved=saved.filter(x=>x.allocation_id!==r.allocation_id);byId('allocationPrefillSelect').replaceChildren(new Option('Refresh to see pending allocations',''));status((explicit?'Planned transaction date: ':'Legacy creation date suggested; verify transaction date: ')+date+'. Imported '+items.length+' products. Allocation removed from shared database; it cannot be loaded again. '+(v2rows?'Review quantities and expiry dates before saving.':'Purchased Out defaults to the imported Qty. Edit Purchased Out and Zero-Cost Out in the product list, then review stock availability before saving.')+(missing.length?' Missing products: '+missing.join(', '):''));}catch(e){status('Prefill import not confirmed: '+e.message+'. Refresh shared reports before saving stock.');}finally{importing=false;btn.disabled=false}};
+ // The one-use consume must finish before the normal stock save can run.
+ byId('saveBtn')?.addEventListener('click',event=>{if(importing){event.preventDefault();event.stopImmediatePropagation();status('Finishing allocation import. Please wait before saving stock.');}},true);
+ }

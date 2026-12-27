@@ -1,0 +1,33 @@
+diff --git a/batch-transfer.html b/batch-transfer.html
+index 12940c5..9f450f9 100644
+--- a/batch-transfer.html
++++ b/batch-transfer.html
+@@ -53,7 +53,7 @@ button{border:1px solid #cbd9e7;border-radius:9px;background:#fff;color:var(--na
+     </section>
+ 
+     <section class="card">
+-      <div class="products-head"><div><h2 style="margin:0">Transfer Products</h2><div class="sub">Enter total planned Qty only. Purchased / Zero-Cost is decided later in Batch to Salesman.</div></div><button id="add" class="purple">＋ Add Product</button></div>
++      <div class="products-head"><div><h2 style="margin:0">Transfer Products</h2><div class="sub">Enter planned quantities and expiry dates. Final stock posting happens in Stock-Flow.</div></div><button id="add" class="purple">＋ Add Product</button></div>
+       <div id="lines" class="lines"><div class="empty">Select a Source Batch first.</div></div>
+       <div class="actions" style="margin-top:12px"><button id="clear">Clear</button><button id="save" class="primary">Save Batch Transfer Prefill</button></div>
+       <div class="foot-note">Saving creates a one-time shared prefill and local history only. It does not reserve stock. Final Save in Batch to Salesman always checks the live Source Batch balance again.</div>
+@@ -89,7 +89,7 @@ async function rpc(name,args={}){const s=await session(),r=await fetch(URL+'/res
+ async function shared(action,record){const s=await session(),body=action==='save'?{action,transfer:record}:{action,allocation_id:record.id},r=await fetch(URL+'/functions/v1/bb-batch-transfer-prefill',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw Error(d.message||'Shared prefill failed');return d}
+ function opts(id,rows,empty){const e=$(id),old=e.value;e.innerHTML='<option value="">'+esc(empty)+'</option>'+rows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');if(rows.some(x=>x.id===old))e.value=old}
+ function batchItemRows(b){return Array.isArray(b?.items)?b.items:(Array.isArray(b?.exactItems)?b.exactItems:[])}
+-function physical(row){return num(row?.remainingQty!==undefined?row.remainingQty:row?.pendingQty)}
++function physical(row){return num(row?.remainingQty??row?.pendingQty??(num(row?.purchasedPendingQty??row?.purchasedRemainingQty)+num(row?.zeroCostPendingQty??row?.zeroCostRemainingQty)))}
+ function productFor(code){return products.find(p=>p.code===code)}
+ function sourceBatch(){return batches.find(b=>b.batchId===$('sourceBatch').value)||null}
+ function lineTotal(code,v){const u=units.get(code),base=u?.baseQty||1;return num(v.pcs)+num(v.boxes)*base}
+@@ -108,8 +108,8 @@ function showSource(){
+   const b=sourceBatch();
+   selected={};renderLines();fillTargetOptions();
+   if(!b){$('sourceInfo').textContent='Select an Open Batch to plan a transfer.';return}
+-  const rows=batchItemRows(b),p=rows.reduce((a,x)=>a+num(x.purchasedPendingQty!==undefined?x.purchasedPendingQty:x.purchasedRemainingQty),0),z=rows.reduce((a,x)=>a+num(x.zeroCostPendingQty!==undefined?x.zeroCostPendingQty:x.zeroCostRemainingQty),0);
+-  $('sourceInfo').textContent=b.batchId+' · '+(b.locationName||b.locationCode)+' · '+(b.salesmanName||'-')+' · Remaining '+(p+z)+' (Purchased '+p+(z?' · Zero-Cost '+z:'')+')';
++  const rows=batchItemRows(b),total=rows.reduce((a,x)=>a+physical(x),0);
++  $('sourceInfo').textContent=b.batchId+' · '+(b.locationName||b.locationCode)+' · '+(b.salesmanName||'-')+' · Remaining '+total;
+   if(locations.some(x=>x.id===b.locationCode))$('location').value=b.locationCode;
+ }
+ function renderPicker(){

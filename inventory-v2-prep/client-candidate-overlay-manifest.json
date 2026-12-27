@@ -72,6 +72,12 @@
     "candidateBlob": "961d6a522e52bfcba39ca925fd6d3e549dd97a5d"
   },
   {
+    "repository": "big-brother-stock-allocation",
+    "path": "batch-transfer.html",
+    "sourceBlob": "12940c51938a6aa22cd3dc39462bec7f22e913c3",
+    "candidateBlob": "9f450f9f98e5de7e7dafc08eed580dda312c1d21"
+  },
+  {
     "repository": "big-brother-stock-managemenet",
     "path": "adjustment-mobile.html",
     "sourceBlob": "8868c933e14fd389cd6046f8c8551225c3bbefbb",
@@ -91,6 +97,12 @@
   },
   {
     "repository": "big-brother-stock-managemenet",
+    "path": "back-sale-prefill-v1.js",
+    "sourceBlob": "d25c0cfd93902abc66cdd47739f1a676d78f518e",
+    "candidateBlob": "6e41e7ad3a7116e234727a910f05ba8d8e1317de"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
     "path": "back-sale-source-selector-v1.js",
     "sourceBlob": "90724ac855a5da8b230f637e87997c3ca2c1ae18",
     "candidateBlob": "9c5b63f8e26b2523cc14bd9c4a3f4121a94a4784"
@@ -100,6 +112,12 @@
     "path": "batch-existing-rollover-keyin-v1.js",
     "sourceBlob": "8710ac1927151415deead5f1e9f81792efab76dc",
     "candidateBlob": "ad3ea32916291bf719857c76ba39cbc21ed2f6c8"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "batch-transfer-prefill-v1.js",
+    "sourceBlob": "1413c7797e627453a51ade560d49054cb0ddaf67",
+    "candidateBlob": "a8f2374fae8c8057bdc61e350196fb497477e590"
   },
   {
     "repository": "big-brother-stock-managemenet",
@@ -135,7 +153,7 @@
     "repository": "big-brother-stock-managemenet",
     "path": "index.html",
     "sourceBlob": "ba19768df047c4979d8b6849ecf542b07d40fd41",
-    "candidateBlob": "8e4691f32fe50fdbad6eac6db9abf3948166d8c2"
+    "candidateBlob": "da2111bcaadbfb670576f99d28f784143ced9f9e"
   },
   {
     "repository": "big-brother-stock-managemenet",
@@ -147,13 +165,19 @@
     "repository": "big-brother-stock-managemenet",
     "path": "mobile.html",
     "sourceBlob": "ca549263a9fd4b1615ae7b4f5a5fccf6e6752662",
-    "candidateBlob": "e0df8b5e8607d1d217c28084fcdd92e6a8d60a26"
+    "candidateBlob": "5ac9d5db23497e8223faf23dd3af28ce629aaba0"
   },
   {
     "repository": "big-brother-stock-managemenet",
     "path": "pending-borrowed-stock.html",
     "sourceBlob": "14578eae0abd5b87bfdc15d1762e4d2d25c8f4e1",
     "candidateBlob": "66343913833a7168a2854de09c98ac77fc2961c1"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "stock-allocation-prefill-v1.js",
+    "sourceBlob": "5782cba957de1ecf7e6f908bc07e2554417ae95b",
+    "candidateBlob": "ea556e4244ed9653125408a4c7fb365e6e08cb02"
   },
   {
     "repository": "big-brother-stock-managemenet",
@@ -172,6 +196,12 @@
     "path": "stock-quantity-picker.js",
     "sourceBlob": null,
     "candidateBlob": "e2beda3f7ae3daa4581161137653f625d0d3c231"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "unified-prefill.js",
+    "sourceBlob": null,
+    "candidateBlob": "185a2120cde7e7e7b4150045aaca01e59e5a3041"
   },
   {
     "repository": "big-brother-stock-report",

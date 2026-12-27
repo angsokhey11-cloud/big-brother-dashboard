@@ -123,3 +123,5 @@ jobs:
         run: bash inventory-v2-prep/tests/held-damage-ui-test.sh
       - name: Guard obsolete damage clearance writers when V2 is active
         run: bash inventory-v2-prep/tests/obsolete-routes-test.sh
+      - name: Verify canonical prefill validation and exact desktop and mobile routing
+        run: bash inventory-v2-prep/tests/prefill-test.sh

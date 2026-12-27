@@ -188,3 +188,39 @@ external bot/prefill clients in a separate rehearsal.
 
 No production schema/code/channel changes, opening activation, or physical
 reconciliation were performed in the candidate preparation sessions.
+
+### Prefill and bot route review
+
+The public invoice editor wrapper was tested as shipped: registered-wallet
+relabel without an allocation is rejected, a bad cash-plus-bank split after
+stock correction rolls back both stock and invoice changes, and a valid split
+with an unchanged grand total generates both payments. The normal V2 stock
+delta remains intact. This is not an end-to-end registered-wallet or real
+photo/archive rehearsal.
+
+The three live prefill Edge Functions (`bb-stock-allocation-prefill` v9,
+`bb-batch-transfer-prefill` v5, `bb-back-sale-prefill` v8) store/read/consume
+planning payloads; they do not post inventory. They preserve item and expiry
+fields. The corresponding exact loader scripts now wait for V2 readiness and
+verify quantity, source, dates and live canonical lots before consuming a
+prefill. In V2 the two batch loaders no longer default the planned quantity
+into a purchased-cost bucket. The Back Sale loader also verifies the consumed
+payload equals the reviewed one. Invalid/stale plans fail before claim;
+conflicting or unconfirmed claims cannot post the proposed V2 lines. The
+legacy behavior remains in V1. The existing destructive one-time consume
+service is retained; an interrupted consume may require recovery from the
+planner's local history. Final stock posting still verifies the current lots
+atomically and does not reserve stock during planning.
+
+The Batch Transfer planner now displays physical total only. The combined
+client overlay is **37 files in seven repositories** (nine exact patch layers).
+The pure planner contract, real pinned loader patch application, JS syntax,
+both loader references, stale dates/quantity/source and claim identity are
+tested. Browser/device end-to-end acceptance remains outstanding.
+
+Read-only review of deployed Edge Function source showed no direct writes
+or zero-cost dependencies on stock_activity, stock_batch_items, or
+bb_flow_expiry in the three prefill functions, stock allocation Telegram
+v14, Sangha's bb-staff-assistant-v3 v41, bb-bank-assistant v112, or Serey v29.
+The bot review is a static source inspection, not an executed Telegram test.
+No Edge Function was deployed or changed.

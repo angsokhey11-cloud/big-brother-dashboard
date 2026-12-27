@@ -1,0 +1,44 @@
+[
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-allocation",
+    "path": "batch-transfer.html",
+    "beforeBlob": "12940c51938a6aa22cd3dc39462bec7f22e913c3",
+    "afterBlob": "9f450f9f98e5de7e7dafc08eed580dda312c1d21"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "back-sale-prefill-v1.js",
+    "beforeBlob": "d25c0cfd93902abc66cdd47739f1a676d78f518e",
+    "afterBlob": "6e41e7ad3a7116e234727a910f05ba8d8e1317de"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "batch-transfer-prefill-v1.js",
+    "beforeBlob": "1413c7797e627453a51ade560d49054cb0ddaf67",
+    "afterBlob": "a8f2374fae8c8057bdc61e350196fb497477e590"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "index.html",
+    "beforeBlob": "8e4691f32fe50fdbad6eac6db9abf3948166d8c2",
+    "afterBlob": "da2111bcaadbfb670576f99d28f784143ced9f9e"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "mobile.html",
+    "beforeBlob": "e0df8b5e8607d1d217c28084fcdd92e6a8d60a26",
+    "afterBlob": "5ac9d5db23497e8223faf23dd3af28ce629aaba0"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "stock-allocation-prefill-v1.js",
+    "beforeBlob": "5782cba957de1ecf7e6f908bc07e2554417ae95b",
+    "afterBlob": "ea556e4244ed9653125408a4c7fb365e6e08cb02"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "unified-prefill.js",
+    "beforeBlob": null,
+    "afterBlob": "185a2120cde7e7e7b4150045aaca01e59e5a3041"
+  }
+]
