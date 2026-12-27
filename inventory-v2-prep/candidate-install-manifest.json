@@ -146,5 +146,9 @@
   {
     "path": "patch-sale-balance-version.sql",
     "sha256": "a5c004640bec35aa4ccc83fc6f8aa35ca16a3decb24ef5c716de7b4100711d63"
+  },
+  {
+    "path": "revenue-only-return.sql",
+    "sha256": "fc17a5ab9508e029e2ac688844592cfff12efacd068f4ce216ecfc8c77643b4a"
   }
 ]

@@ -95,7 +95,13 @@ const generator='big-brother-invoice-generator',reversal='big-brother-invoice-re
  t.state.postcloseConfig=null;rows=[e.r];e.q.value='2';t.syncRow(e.r);
  assert.deepEqual(normal(t.collectLines()),[{lineId:'E',qty:2}]);
  assert.equal(t.sourceLabel([{productCode:'A',source:'PURCHASED',qty:1},{productCode:'A',source:'ZERO_COST',qty:1}]),'A 2');
- console.log('PASS actual reversal functions: V1 fallback, exact and group return, routing, precision and over-return rejection');
+ const service={...exact,lineId:'S',productName:'Synthetic service',stockTracked:false,returnProducts:[],availableQty:2};
+ const sv=makeRow(service,[]);t.state.lineMap.clear();t.state.lineMap.set('S',service);rows=[sv.r];
+ t.state.postcloseConfig={isPostClose:true,openBatches:[]};sv.q.value='1';t.syncRow(sv.r);
+ assert.match(t.buildReturnSourceControls(service),/Financial reversal only/);
+ assert.deepEqual(normal(t.collectLines()),[{lineId:'S',qty:1,destinations:[]}]);
+ assert.equal(t.sourceLabel([],'S'),'No stock movement');
+ console.log('PASS actual reversal functions: V1 fallback, exact/group and service return, routing, precision and over-return rejection');
 }
 for(const page of ['index.html','mobile.html'])assert.match(read(generator,page),/direct-sale-source-v1\.js\?v=inventory-v2-prep1/);
 assert.match(read(reversal,'mobile.html'),/mobile-reversal\.js\?v=inventory-v2-prep1/);

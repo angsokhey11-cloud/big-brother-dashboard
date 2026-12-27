@@ -1,5 +1,5 @@
 diff --git a/index.html b/index.html
-index bc62001..447c6c7 100644
+index bc62001..80d53fa 100644
 --- a/index.html
 +++ b/index.html
 @@ -3190,10 +3190,8 @@ button:disabled{
@@ -15,7 +15,7 @@ index bc62001..447c6c7 100644
  
  
      const fullyReversed =
-@@ -3318,7 +3316,22 @@ button:disabled{
+@@ -3318,7 +3316,23 @@ button:disabled{
     * Selections are optional independently: Warehouse defaults for each product.
     * Server validates source products, permissions, locations and Batch status again.
     */
@@ -34,16 +34,26 @@ index bc62001..447c6c7 100644
 +  }
 +
    function postcloseProducts(item) {
++    if (inventoryV2(item) && item.stockTracked === false) return [];
 +    if (inventoryV2(item)) return (item.returnProducts || []).map(p => clean(p.productCode)).filter(Boolean);
      const allocations = Array.isArray(item.stockAllocation)
        ? item.stockAllocation : [];
      const group = clean(item.entryType).toUpperCase() === 'GROUP';
-@@ -3353,8 +3366,12 @@ button:disabled{
+@@ -3331,6 +3345,7 @@ button:disabled{
+   function buildPostCloseDestination(item) {
+     const config = state.postcloseConfig;
+     if (!config?.isPostClose) return '<span style="color:#8798aa">—</span>';
++    if (inventoryV2(item) && item.stockTracked === false) return '<span class="source-detail">No stock movement</span>';
+     const products = postcloseProducts(item);
+     if (!products.length) return '<span class="line-error">Missing original product allocation</span>';
+     const batches = Array.isArray(config.openBatches) ? config.openBatches : [];
+@@ -3353,8 +3368,13 @@ button:disabled{
    }
  
    function readPostCloseDestinations(row,item) {
 -    const required = postcloseProducts(item);
 -    const controls = [...row.querySelectorAll('.postclose-destination')];
++    if (inventoryV2(item) && item.stockTracked === false) return [];
 +    const all = postcloseProducts(item);
 +    const selected = physicalReturnProducts(row);
 +    const required = inventoryV2(item) && physicalReturnInputs(row).length
@@ -53,11 +63,12 @@ index bc62001..447c6c7 100644
      if (!required.length || controls.length !== required.length) {
        throw new Error('The original product destinations could not be verified for ' + item.productName);
      }
-@@ -3376,6 +3393,11 @@ button:disabled{
+@@ -3376,6 +3396,12 @@ button:disabled{
    }
  
    function buildSourceSummary(item) {
 +    if (inventoryV2(item)) {
++      if (item.stockTracked === false) return '<div class="source-detail">Service · Revenue only</div>';
 +      return (item.returnProducts || []).map(p =>
 +        '<div class="source-detail">' + esc(p.productName || p.productCode) +
 +        ' · <strong>' + fmtQty(p.qty) + '</strong></div>').join('') || '—';
@@ -65,12 +76,13 @@ index bc62001..447c6c7 100644
  
      const mode =
        clean(
-@@ -3495,6 +3517,18 @@ ${chips}
+@@ -3495,6 +3521,19 @@ ${chips}
  
  
    function buildReturnSourceControls(item) {
 +    if (inventoryV2(item)) {
 +      if (!item.returnBasisReady) return '<div class="line-error">Original stock and cost require reconciliation.</div>';
++      if (item.stockTracked === false) return '<div class="source-detail">Financial reversal only.</div>';
 +      const products = item.returnProducts || [];
 +      if (products.length <= 1)
 +        return '<div class="source-detail">Original sale cost restored automatically.</div>';
@@ -84,7 +96,7 @@ index bc62001..447c6c7 100644
  
      const mode =
        clean(
-@@ -3679,6 +3713,7 @@ ${state.postcloseConfig?.isPostClose
+@@ -3679,6 +3718,7 @@ ${state.postcloseConfig?.isPostClose
       ========================================================== */
  
    function isMixedDirect(item) {
@@ -92,7 +104,7 @@ index bc62001..447c6c7 100644
      const mode=clean(item.saleMode).toUpperCase();
      const eligible=mode==='DIRECT' ||
        (mode==='BATCH' && clean(item.entryType||'EXACT').toUpperCase()==='EXACT' &&
-@@ -3739,7 +3774,16 @@ ${state.postcloseConfig?.isPostClose
+@@ -3739,7 +3779,16 @@ ${state.postcloseConfig?.isPostClose
        );
  
  
@@ -110,7 +122,7 @@ index bc62001..447c6c7 100644
  
  
        if (
-@@ -3902,6 +3946,20 @@ ${state.postcloseConfig?.isPostClose
+@@ -3902,6 +3951,20 @@ ${state.postcloseConfig?.isPostClose
      message.textContent =
        '';
  
@@ -131,7 +143,7 @@ index bc62001..447c6c7 100644
  
      const reverseQty =
        num(
-@@ -4154,12 +4212,12 @@ ${state.postcloseConfig?.isPostClose
+@@ -4154,12 +4217,12 @@ ${state.postcloseConfig?.isPostClose
            );
  
  
@@ -150,7 +162,7 @@ index bc62001..447c6c7 100644
  
  
          if (
-@@ -4433,6 +4491,12 @@ ${state.postcloseConfig?.isPostClose
+@@ -4433,6 +4496,12 @@ ${state.postcloseConfig?.isPostClose
            );
  
  
@@ -163,7 +175,7 @@ index bc62001..447c6c7 100644
          if (
            reverseQty
            <=
-@@ -4477,7 +4541,9 @@ ${state.postcloseConfig?.isPostClose
+@@ -4477,7 +4546,9 @@ ${state.postcloseConfig?.isPostClose
            .toUpperCase();
  
  
@@ -174,7 +186,7 @@ index bc62001..447c6c7 100644
            mode === 'DIRECT' ||
            (mode === 'BATCH' && num(item.originalPurchasedQty)+num(item.originalZeroCostQty)>EPS)
          ) {
-@@ -4642,7 +4708,7 @@ ${state.postcloseConfig?.isPostClose
+@@ -4642,7 +4713,7 @@ ${state.postcloseConfig?.isPostClose
  
        throw new Error(
  
@@ -183,10 +195,14 @@ index bc62001..447c6c7 100644
          +
          errors.join(
            ', '
-@@ -4987,6 +5053,14 @@ ${state.postcloseConfig?.isPostClose
+@@ -4986,7 +5057,17 @@ ${state.postcloseConfig?.isPostClose
+      RECEIPT
       ========================================================== */
  
-   function sourceLabel(allocations) {
+-  function sourceLabel(allocations) {
++  function sourceLabel(allocations,lineId) {
++    const item = state.lineMap.get(lineId);
++    if (item && inventoryV2(item) && item.stockTracked === false) return 'No stock movement';
 +    if ([...state.lineMap.values()].some(inventoryV2)) {
 +      const totals = new Map();
 +      for (const part of (Array.isArray(allocations) ? allocations : [])) {
@@ -198,7 +214,7 @@ index bc62001..447c6c7 100644
  
      if (
        !Array.isArray(
-@@ -5124,7 +5198,7 @@ ${state.postcloseConfig?.isPostClose
+@@ -5124,7 +5205,7 @@ ${state.postcloseConfig?.isPostClose
        </th>
  
        <th>
@@ -207,7 +223,16 @@ index bc62001..447c6c7 100644
        </th>
  
        ${result.destinationMode === 'POST_CLOSE' ? '<th>Destination</th>' : ''}
-@@ -5529,6 +5603,7 @@ ${result.destinationMode === 'POST_CLOSE'
+@@ -5161,7 +5242,7 @@ ${state.postcloseConfig?.isPostClose
+   </td>
+ 
+   <td>
+-    ${esc(sourceLabel(row.stockAllocations))}
++    ${esc(sourceLabel(row.stockAllocations,row.lineId))}
+   </td>
+ 
+   ${result.destinationMode === 'POST_CLOSE'
+@@ -5529,6 +5610,7 @@ ${result.destinationMode === 'POST_CLOSE'
          event.target.classList.contains(
            'source-zero-qty'
          )

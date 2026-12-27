@@ -269,7 +269,7 @@ This is not a complete end-to-end release test.
 
 ## Quantity-only sale/reversal and expanded rehearsal (28-Dec-2026)
 
-The complete schema candidate has 37 ordered SQL scripts. The actual sale
+The complete schema candidate has 38 ordered SQL scripts. The actual sale
 core derives the technical compatibility split from current locked stock,
 never from the operator's costing selection. Original permissions, invoice
 IDs, payment/AR workflow, daily business dates and movement posting remain
@@ -286,9 +286,8 @@ returns can be automatic. Existing open-batch and warehouse/other open-batch
 destination routes, permissions and AR/payment logic remain in place.
 Older printed-number return writers fail closed while active. The current
 candidate still requires a verified stock basis for tracked items; physical
-customer returns without an actual expiry remain explicitly Unknown. A
-revenue-only line with no original stock issue needs a separate financial-only
-return acceptance test before activation.
+customer returns without an actual expiry remain explicitly Unknown. A revenue-only line with no original stock issue is handled as a financial-only
+return, with no fabricated stock movement, expiry or destination.
 
 The eleven client layers reconstruct 44 changed files across nine source
 repositories. All 40 original source blobs were refetched and matched their
@@ -302,7 +301,7 @@ functions with a simulated DOM and RPC versions. Real browser and native
 device acceptance are still separate; the local Chromium executable is
 unavailable.
 
-Observed all three empty full-schema rollback rehearsals:
+Observed all four empty full-schema rollback rehearsals:
 - `tests/staging-rehearsal.sql`: PASS, 25 events; GOOD 14 units at USD 37.80,
   one damaged unit at USD 2.70, net sale COGS USD 6.00.
 - `tests/staging-movements-rehearsal.sql`: PASS, 19 events; 18 units at
@@ -314,6 +313,10 @@ Observed all three empty full-schema rollback rehearsals:
   and partial/full quantity-only reversal, canonical sale balance reader,
   multi-SKU group partial return and routed full reversal, wrong SKU and
   out-of-period return rejection.
+- `tests/staging-service-rehearsal.sql`: PASS, 7 events; all 19 units and USD
+  36.00 retained, zero net sale COGS, 3 revenue-only returns. Direct credit
+  service partial/full reversals and a mixed stock/service closed-batch
+  reversal to another open batch retain the existing financial workflow.
 
 Remaining release gates: full-schema concurrency and edge cases; final
 browser/PWA/native-device and actual bot/prefill end-to-end tests; approved
