@@ -83,3 +83,7 @@ jobs:
         run: bash inventory-v2-prep/tests/finance-test.sh
       - name: Verify unified COGS presentation and historical label restoration
         run: node inventory-v2-prep/tests/unified-cogs-ui-test.mjs
+      - name: Verify Stock Flow versioned payload and actual patched expiry/save adapters
+        run: |
+          node inventory-v2-prep/tests/stock-flow-contract-test.mjs
+          bash inventory-v2-prep/tests/stock-flow-wiring-test.sh

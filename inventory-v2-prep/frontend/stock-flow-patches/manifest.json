@@ -1,0 +1,32 @@
+[
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "index.html",
+    "beforeBlob": "d7eea38d1ea28944413d4bad6c47dd0cae772b85",
+    "afterBlob": "fd1c6f46bcd7fb3a3301793ef6491ed1af37a922"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "mobile.html",
+    "beforeBlob": "227b4f55b6b4d405bb9ad3d2c007359414f152fe",
+    "afterBlob": "90737e0712c3c0447859427a7ec9d16448bdf3ba"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "expiry-lots.js",
+    "beforeBlob": "de35d1c5906527ab29cce9d4f685fb35d96dff68",
+    "afterBlob": "419816cc4ada7ff78e9eca9e2526cace08340489"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "stock-flow.js",
+    "beforeBlob": "499549177461d9e9ffdddacf57b3cda8e2ad5257",
+    "afterBlob": "ef0a826389c12fc6515eb249e20e1a14f86d57c7"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "stock-flow-contract.js",
+    "beforeBlob": null,
+    "afterBlob": "56a449d6527f4a8399fe025e3f3c27c7c85119d0"
+  }
+]
