@@ -380,3 +380,38 @@ where pre-cutover receipt provenance has not been documented; this requires
 an approved opening accounting adjustment rather than fabricated attribution.
 Final release needs the actual approved opening values, original sale basis,
 concurrency, browser/device/bot acceptance and recovery rehearsals.
+
+## Interruption, cross-period returns and client checks (28-Dec-2026)
+
+Two more disposable branch tests were executed inside rollback transactions.
+* `tests/staging-interruption.sql` observes the real SKU and Stock Flow transaction
+  locks after a purchase, injects a failure after deferred posting, verifies no
+  residual request, stock, expiry, pool or event rows, then retries twice.
+  Only one receipt posts, 12 units at USD 24.
+* `tests/staging-legacy-return.sql` issues a V1 credit invoice, prepares an
+  opening with an independently supplied USD 2 historical unit basis and USD 3
+  moving average, and reverses two and then three units in V2. The test verifies
+  USD -4 and cumulative USD -10 COGS, zero outstanding, USD 43 closing stock
+  and no V2 entries dated before the cutoff. Real historical evidence remains
+  necessary to populate the original sale bases.
+
+The isolated PostgreSQL CI bridge test now holds the SKU lock in a second
+session, waits for the actual lock, requires the contending invoice to time
+out with zero partial rows, then races two invoices against the same stock.
+The Supabase connector serialized our full-schema write test calls. A separate
+full-schema simultaneous writer test and backup restore remain outstanding.
+
+The Chrome test runs the pinned reversal page DOM with external resources
+blocked and startup replaced by synthetic inputs at 390 and 1366 px widths.
+It covers product selection, fractional quantities, destination routing,
+full reversals and service-only returns. This does not test the mobile wrapper,
+native installers or real authentication.
+
+Run `node tests/edge-prefill-contract.mjs <source-directory>` with Node 24
+and separately retrieved files named bb-{stock-allocation,batch-transfer,back-sale}-prefill.ts.
+Tests passed on the three deployed source revisions listed above using
+in-memory auth and database adapters. They cover expiry preservation,
+denial without location access and two attempts to consume the same record.
+No remote Edge request, bot message or deployment is involved. Sangha v41
+was checked again for direct inventory dependencies. External end-to-end
+tests remain open.
