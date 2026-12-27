@@ -1,0 +1,85 @@
+diff --git a/daily.html b/daily.html
+index 2cefe9f..d7358e7 100644
+--- a/daily.html
++++ b/daily.html
+@@ -1353,2 +1353,3 @@ tbody tr:hover{
+ 
++<script src="unified-cogs-ui.js?v=20261227-stockloan1"></script>
+ <script>
+@@ -2030,2 +2031,3 @@ function locationCard(
+ ){
++  if(BBUnifiedCogs.isV2(report))return BBUnifiedCogs.location(location);
+ 
+@@ -2227,2 +2229,3 @@ function render(){
+   renderSummary();
++  BBUnifiedCogs.summary(report);
+ 
+@@ -2307,3 +2310,3 @@ function render(){
+       }
+-      total net Qty sold · Purchased inventory cost only
++      total net Qty sold · ${BBUnifiedCogs.isV2(report)?'Posted moving-average cost · Totals before display rounding':'Purchased inventory cost only'}
+     </span>
+diff --git a/monthly.html b/monthly.html
+index b8c9273..37d5b48 100644
+--- a/monthly.html
++++ b/monthly.html
+@@ -1429,2 +1429,3 @@ tbody tr:hover{
+ 
++<script src="unified-cogs-ui.js?v=20261227-stockloan1"></script>
+ <script>
+@@ -2078,2 +2079,3 @@ function renderDailyTotals(){
+ 
++  if(BBUnifiedCogs.isV2(report)){$('dailyTotals').innerHTML=BBUnifiedCogs.days(rows,visibleDate);return;}
+   $('dailyTotals').innerHTML =
+@@ -2222,2 +2224,3 @@ function locationCard(
+ ){
++  if(BBUnifiedCogs.isV2(report))return BBUnifiedCogs.location(location);
+ 
+@@ -2426,2 +2429,3 @@ function render(){
+   renderSummary();
++  BBUnifiedCogs.summary(report);
+ 
+@@ -2519,4 +2523,3 @@ function render(){
+ 
+-      · Purchased inventory cost only
+-
++      · ${BBUnifiedCogs.isV2(report)?'Posted moving-average cost · Totals before display rounding':'Purchased inventory cost only'}
+     </span>
+diff --git a/mobile-daily.html b/mobile-daily.html
+index 0173658..1f075e1 100644
+--- a/mobile-daily.html
++++ b/mobile-daily.html
+@@ -32,2 +32,3 @@
+ </main>
++<script src="unified-cogs-ui.js?v=20261227-stockloan1"></script>
+ <script>
+@@ -40,3 +41,3 @@ function setStatus(t,type=''){$('status').textContent=t||'';$('status').classNam
+ function statusBadge(r){const s=clean(r.costStatus||'OK').toUpperCase();if(s==='OK')return '<span class="badge ok">OK</span>';if(s==='MISSING_COST')return '<span class="badge warning">⚠ MISSING COST</span>';return '<span class="badge error">'+esc(s)+'</span>'}
+-function renderSummary(){const t=state.report?.totals||{};$('sumPurchased').textContent=qty(t.purchasedSoldQty);$('sumZero').textContent=qty(t.zeroCostSoldQty);$('sumTotal').textContent=qty(t.totalSoldQty);$('sumLocations').textContent=qty(state.report?.locationCount);$('sumCOGS').textContent=money(t.dailyCOGSUSD);$('grandCOGS').textContent=money(t.dailyCOGSUSD);$('grandMeta').textContent=qty(t.totalSoldQty)+' total net Qty sold · Purchased inventory cost only';$('summary').hidden=false;$('grandCard').hidden=false}
++function renderSummary(){const t=state.report?.totals||{};$('sumPurchased').textContent=qty(t.purchasedSoldQty);$('sumZero').textContent=qty(t.zeroCostSoldQty);$('sumTotal').textContent=qty(t.totalSoldQty);$('sumLocations').textContent=qty(state.report?.locationCount);$('sumCOGS').textContent=money(t.dailyCOGSUSD);$('grandCOGS').textContent=money(t.dailyCOGSUSD);$('grandMeta').textContent=qty(t.totalSoldQty)+' total net Qty sold · Purchased inventory cost only';$('summary').hidden=false;$('grandCard').hidden=false;BBUnifiedCogs.summary(state.report)}
+ function renderQuality(){const q=state.report?.dataQuality||{},b=$('quality');if(!q.hasIssues){b.hidden=true;b.innerHTML='';return}b.hidden=false;b.innerHTML='<strong>⚠ COGS Data Quality Warning</strong>Purchased stock with a missing historical cost is NOT treated as Zero-Cost. Missing Cost Rows: <b>'+qty(q.missingCostRowCount)+'</b> · Missing Cost Qty: <b>'+qty(q.missingCostQty)+'</b> · Unknown Source Rows: <b>'+qty(q.unknownSourceRowCount)+'</b> · Zero-Cost Value Errors: <b>'+qty(q.zeroCostNonzeroValueRowCount)+'</b>'}
+@@ -45,3 +46,3 @@ function productHeader(){return '<div class="product-header"><div>Product / SKU<
+ function productRow(p){return '<div class="product-row"><div class="product-main">'+esc(p.productName||'-')+' <span>· '+esc(p.productCode||p.sku||'-')+(p.unit?' · '+esc(p.unit):'')+'</span></div><div class="product-value">'+qty(p.purchasedSoldQty)+'</div><div class="product-value zero">'+qty(p.zeroCostSoldQty)+'</div><div class="product-value total">'+qty(p.totalSoldQty)+'</div><div class="product-value">'+cost(p.purchasedUnitCost)+'</div><div class="product-value cogs">'+money(p.totalCOGSUSD)+'</div><div class="product-value">'+qty(p.transactionCount)+'</div><div class="product-status">'+statusBadge(p)+'</div></div>'}
+-function locationCard(l,i){const ps=Array.isArray(l.products)?l.products:[],k=clean(l.locationCode)||String(i),c=state.collapsed.has(k);return '<section class="location-card'+(c?' collapsed':'')+'" data-location-key="'+esc(k)+'"><header class="location-head"><div class="location-title"><strong>📍 '+esc(l.locationName||l.locationCode||'Location')+'</strong><span>'+esc(l.locationCode||'')+'</span></div><div class="location-actions"><div class="location-cogs"><small>Location COGS</small><strong>'+money(l.locationCOGSUSD)+'</strong></div><button type="button" class="location-toggle" data-toggle-location="'+esc(k)+'">⌄</button></div></header><div class="location-body"><div class="location-stats"><div class="location-stat"><small>Purchased Sold</small><strong>'+qty(l.purchasedSoldQty)+'</strong></div><div class="location-stat zero"><small>Zero-Cost Sold</small><strong>'+qty(l.zeroCostSoldQty)+'</strong></div><div class="location-stat"><small>Total Sold</small><strong>'+qty(l.totalSoldQty)+'</strong></div></div><div class="product-table-wrap"><div class="product-table">'+productHeader()+ps.map(productRow).join('')+'</div></div></div></section>'}
++function locationCard(l,i){if(BBUnifiedCogs.isV2(state.report))return BBUnifiedCogs.location(l,i,true,state.collapsed.has(clean(l.locationCode)||String(i)));const ps=Array.isArray(l.products)?l.products:[],k=clean(l.locationCode)||String(i),c=state.collapsed.has(k);return '<section class="location-card'+(c?' collapsed':'')+'" data-location-key="'+esc(k)+'"><header class="location-head"><div class="location-title"><strong>📍 '+esc(l.locationName||l.locationCode||'Location')+'</strong><span>'+esc(l.locationCode||'')+'</span></div><div class="location-actions"><div class="location-cogs"><small>Location COGS</small><strong>'+money(l.locationCOGSUSD)+'</strong></div><button type="button" class="location-toggle" data-toggle-location="'+esc(k)+'">⌄</button></div></header><div class="location-body"><div class="location-stats"><div class="location-stat"><small>Purchased Sold</small><strong>'+qty(l.purchasedSoldQty)+'</strong></div><div class="location-stat zero"><small>Zero-Cost Sold</small><strong>'+qty(l.zeroCostSoldQty)+'</strong></div><div class="location-stat"><small>Total Sold</small><strong>'+qty(l.totalSoldQty)+'</strong></div></div><div class="product-table-wrap"><div class="product-table">'+productHeader()+ps.map(productRow).join('')+'</div></div></div></section>'}
+ function bindToggles(){$('content').querySelectorAll('[data-toggle-location]').forEach(b=>b.onclick=()=>{const k=b.dataset.toggleLocation;if(state.collapsed.has(k))state.collapsed.delete(k);else state.collapsed.add(k);const c=b.closest('.location-card');if(c)c.classList.toggle('collapsed',state.collapsed.has(k))})}
+diff --git a/mobile-monthly.html b/mobile-monthly.html
+index 78678eb..9ca0581 100644
+--- a/mobile-monthly.html
++++ b/mobile-monthly.html
+@@ -34,2 +34,3 @@
+ </main>
++<script src="unified-cogs-ui.js?v=20261227-stockloan1"></script>
+ <script>
+@@ -42,8 +43,8 @@ function setStatus(t,type=''){$('status').textContent=t||'';$('status').classNam
+ function statusBadge(r){const s=clean(r.costStatus||'OK').toUpperCase();if(s==='OK')return '<span class="badge ok">OK</span>';if(s.includes('MISSING'))return '<span class="badge warning">⚠ MISSING COST</span>';return '<span class="badge error">'+esc(s)+'</span>'}
+-function renderSummary(){const t=state.report?.totals||{};$('sumPurchased').textContent=qty(t.purchasedSoldQty);$('sumZero').textContent=qty(t.zeroCostSoldQty);$('sumTotal').textContent=qty(t.totalSoldQty);$('sumLocations').textContent=qty(Array.isArray(state.report?.locations)?state.report.locations.length:0);$('sumCOGS').textContent=money(t.totalMonthlyCOGSUSD);$('periodLabel').textContent=state.report?.periodLabel||'-';$('grandCOGS').textContent=money(t.totalMonthlyCOGSUSD);$('grandMeta').textContent=qty(t.totalSoldQty)+' total net Qty sold · '+(state.report?.periodLabel||'')+' · Purchased inventory cost only';$('summary').hidden=false;$('grandCard').hidden=false}
++function renderSummary(){const t=state.report?.totals||{};$('sumPurchased').textContent=qty(t.purchasedSoldQty);$('sumZero').textContent=qty(t.zeroCostSoldQty);$('sumTotal').textContent=qty(t.totalSoldQty);$('sumLocations').textContent=qty(Array.isArray(state.report?.locations)?state.report.locations.length:0);$('sumCOGS').textContent=money(t.totalMonthlyCOGSUSD);$('periodLabel').textContent=state.report?.periodLabel||'-';$('grandCOGS').textContent=money(t.totalMonthlyCOGSUSD);$('grandMeta').textContent=qty(t.totalSoldQty)+' total net Qty sold · '+(state.report?.periodLabel||'')+' · Purchased inventory cost only';$('summary').hidden=false;$('grandCard').hidden=false;BBUnifiedCogs.summary(state.report)}
+ function renderQuality(){const q=state.report?.dataQuality||{},b=$('quality');if(!q.hasIssues){b.hidden=true;b.innerHTML='';return}b.hidden=false;b.innerHTML='<strong>⚠ Monthly COGS Data Quality Warning</strong>Purchased stock with missing monthly cost basis remains Purchased stock and is NOT converted to Zero-Cost. Missing Cost Rows: <b>'+qty(q.missingCostRowCount)+'</b> · Missing Cost Qty: <b>'+qty(q.missingCostQty)+'</b> · Unknown Source Rows: <b>'+qty(q.unknownSourceRowCount)+'</b> · Zero-Cost Value Errors: <b>'+qty(q.zeroCostNonzeroValueRowCount)+'</b>'}
+-function renderDaily(){const rows=Array.isArray(state.report?.dailyTotals)?state.report.dailyTotals:[];const panel=$('dailyPanel');panel.hidden=false;panel.classList.toggle('collapsed',state.dailyCollapsed);$('dailyToggle').setAttribute('aria-expanded',String(!state.dailyCollapsed));$('dailyCount').textContent=rows.length+' active day'+(rows.length===1?'':'s');if(!rows.length){$('dailyTotals').innerHTML='<div class="empty">No daily COGS activity for this month.</div>';return}$('dailyTotals').innerHTML='<table class="daily-table"><thead><tr><th>Date</th><th>Purchased</th><th>Zero-Cost</th><th>Total Sold</th><th>Daily COGS</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(visibleDate(r.date))+'</td><td>'+qty(r.purchasedSoldQty)+'</td><td class="zero">'+qty(r.zeroCostSoldQty)+'</td><td>'+qty(r.totalSoldQty)+'</td><td class="day-cogs">'+money(r.dailyCOGSUSD)+'</td></tr>').join('')+'</tbody></table>'}
++function renderDaily(){const rows=Array.isArray(state.report?.dailyTotals)?state.report.dailyTotals:[];const panel=$('dailyPanel');panel.hidden=false;panel.classList.toggle('collapsed',state.dailyCollapsed);$('dailyToggle').setAttribute('aria-expanded',String(!state.dailyCollapsed));$('dailyCount').textContent=rows.length+' active day'+(rows.length===1?'':'s');if(!rows.length){$('dailyTotals').innerHTML='<div class="empty">No daily COGS activity for this month.</div>';return}if(BBUnifiedCogs.isV2(state.report)){$('dailyTotals').innerHTML=BBUnifiedCogs.days(rows,visibleDate);return}$('dailyTotals').innerHTML='<table class="daily-table"><thead><tr><th>Date</th><th>Purchased</th><th>Zero-Cost</th><th>Total Sold</th><th>Daily COGS</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(visibleDate(r.date))+'</td><td>'+qty(r.purchasedSoldQty)+'</td><td class="zero">'+qty(r.zeroCostSoldQty)+'</td><td>'+qty(r.totalSoldQty)+'</td><td class="day-cogs">'+money(r.dailyCOGSUSD)+'</td></tr>').join('')+'</tbody></table>'}
+ function filteredLocations(){const q=$('search').value.trim().toLowerCase(),ls=Array.isArray(state.report?.locations)?state.report.locations:[];if(!q)return ls;return ls.map(l=>{const lm=[l.locationCode,l.locationName].join(' ').toLowerCase().includes(q);const products=(Array.isArray(l.products)?l.products:[]).filter(p=>lm||[p.productCode,p.productName,p.sku].join(' ').toLowerCase().includes(q));return {...l,products}}).filter(l=>l.products.length)}
+ function productRow(p){return '<tr><td class="product-cell"><strong>'+esc(p.productName||'-')+'</strong><span>'+esc(p.productCode||p.sku||'-')+(p.unit?' · '+esc(p.unit):'')+'</span></td><td class="purchased">'+qty(p.purchasedSoldQty)+'</td><td class="zero">'+qty(p.zeroCostSoldQty)+'</td><td class="total">'+qty(p.totalSoldQty)+'</td><td>'+cost(p.purchasedUnitCost??p.monthlyAveragePurchasedCost)+'</td><td class="cogs">'+money(p.totalCOGSUSD)+'</td><td>'+qty(p.transactionCount)+'</td><td>'+statusBadge(p)+'</td></tr>'}
+-function locationCard(l,i){const ps=Array.isArray(l.products)?l.products:[],k=clean(l.locationCode)||String(i),c=state.collapsed.has(k);return '<section class="location-card'+(c?' collapsed':'')+'"><header class="location-head"><div class="location-title"><strong>📍 '+esc(l.locationName||l.locationCode||'Location')+'</strong><span>'+esc(l.locationCode||'')+'</span></div><div class="location-actions"><div class="location-cogs"><small>Location COGS</small><strong>'+money(l.locationCOGSUSD)+'</strong></div><button type="button" class="location-toggle" data-toggle-location="'+esc(k)+'" aria-label="Toggle location">⌄</button></div></header><div class="location-body"><div class="location-stats"><div class="location-stat"><small>Purchased Sold</small><strong>'+qty(l.purchasedSoldQty)+'</strong></div><div class="location-stat zero"><small>Zero-Cost Sold</small><strong>'+qty(l.zeroCostSoldQty)+'</strong></div><div class="location-stat"><small>Total Sold</small><strong>'+qty(l.totalSoldQty)+'</strong></div></div><div class="product-table-wrap"><table class="product-table"><thead><tr><th>Product / SKU</th><th>Pur. Sold</th><th>Zero</th><th>Total</th><th>Avg Cost</th><th>COGS</th><th>Tx</th><th>Status</th></tr></thead><tbody>'+ps.map(productRow).join('')+'</tbody></table></div></div></section>'}
++function locationCard(l,i){if(BBUnifiedCogs.isV2(state.report))return BBUnifiedCogs.location(l,i,true,state.collapsed.has(clean(l.locationCode)||String(i)));const ps=Array.isArray(l.products)?l.products:[],k=clean(l.locationCode)||String(i),c=state.collapsed.has(k);return '<section class="location-card'+(c?' collapsed':'')+'"><header class="location-head"><div class="location-title"><strong>📍 '+esc(l.locationName||l.locationCode||'Location')+'</strong><span>'+esc(l.locationCode||'')+'</span></div><div class="location-actions"><div class="location-cogs"><small>Location COGS</small><strong>'+money(l.locationCOGSUSD)+'</strong></div><button type="button" class="location-toggle" data-toggle-location="'+esc(k)+'" aria-label="Toggle location">⌄</button></div></header><div class="location-body"><div class="location-stats"><div class="location-stat"><small>Purchased Sold</small><strong>'+qty(l.purchasedSoldQty)+'</strong></div><div class="location-stat zero"><small>Zero-Cost Sold</small><strong>'+qty(l.zeroCostSoldQty)+'</strong></div><div class="location-stat"><small>Total Sold</small><strong>'+qty(l.totalSoldQty)+'</strong></div></div><div class="product-table-wrap"><table class="product-table"><thead><tr><th>Product / SKU</th><th>Pur. Sold</th><th>Zero</th><th>Total</th><th>Avg Cost</th><th>COGS</th><th>Tx</th><th>Status</th></tr></thead><tbody>'+ps.map(productRow).join('')+'</tbody></table></div></div></section>'}
+ function bindLocationToggles(){$('content').querySelectorAll('[data-toggle-location]').forEach(b=>b.onclick=()=>{const k=b.dataset.toggleLocation;if(state.collapsed.has(k))state.collapsed.delete(k);else state.collapsed.add(k);const card=b.closest('.location-card');if(card)card.classList.toggle('collapsed',state.collapsed.has(k))})}

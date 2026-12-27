@@ -1,0 +1,39 @@
+diff --git a/index.html b/index.html
+index 97fd967..c18314b 100644
+--- a/index.html
++++ b/index.html
+@@ -1264,5 +1264,5 @@ body{
+ 
+-    /* Pending Borrowed Stock — inject after all existing menu/route transformations. */
++    /* Outstanding Stock Loans — inject after all existing menu/route transformations. */
+     const pendingBorrowNav =
+-      '<button type="button" id="navStockPendingBorrow" onclick="loadWorkspace(\'stock-pending-borrow\')">📋 Pending Borrowed Stock</button>';
++      '<button type="button" id="navStockPendingBorrow" onclick="loadWorkspace(\'stock-pending-borrow\')">📋 Outstanding Stock Loans</button>';
+ 
+diff --git a/mobile.js b/mobile.js
+index ffb5160..1bfa7d0 100644
+--- a/mobile.js
++++ b/mobile.js
+@@ -46,3 +46,3 @@ const ROUTES={
+   'stock-transactions':{tab:'stock',icon:'🔄',label:'Stock Transactions',url:'https://angsokhey11-cloud.github.io/big-brother-stock-report/transactions.html?embed=1&v=10'},
+-  'stock-pending-borrow':{tab:'stock',icon:'📋',label:'Pending Borrowed Stock',url:'https://angsokhey11-cloud.github.io/big-brother-stock-managemenet/pending-borrowed-stock.html?embed=1&mobile=1&v=20261001-compactreceipt3'},
++  'stock-pending-borrow':{tab:'stock',icon:'📋',label:'Outstanding Stock Loans',url:'https://angsokhey11-cloud.github.io/big-brother-stock-managemenet/pending-borrowed-stock.html?embed=1&mobile=1&v=20261001-compactreceipt3'},
+   'stock-alerts':{tab:'stock',icon:'🚨',label:'Smart Stock Alerts',url:'https://angsokhey11-cloud.github.io/big-brother-admin-work/company-control.html?embed=1&view=stock-alerts&v=1'},
+diff --git a/mobile-main-menu-stockcontrol-v5.js b/mobile-main-menu-stockcontrol-v5.js
+index 7b419b1..13e4c6b 100644
+--- a/mobile-main-menu-stockcontrol-v5.js
++++ b/mobile-main-menu-stockcontrol-v5.js
+@@ -49,3 +49,3 @@ const META={
+  'stock-transactions':['Stock','🔄','Stock Transactions'],
+- 'stock-pending-borrow':['Stock','📋','Pending Borrowed Stock'],
++ 'stock-pending-borrow':['Stock','📋','Outstanding Stock Loans'],
+  'stock-alerts':['Stock','🚨','Smart Stock Alerts'],
+diff --git a/mobile-main-menu-v3.js b/mobile-main-menu-v3.js
+index cb66ae9..ebd9aa0 100644
+--- a/mobile-main-menu-v3.js
++++ b/mobile-main-menu-v3.js
+@@ -47,3 +47,3 @@ const META={
+  'stock-transactions':['Stock','🔄','Stock Transactions'],
+- 'stock-pending-borrow':['Stock','📋','Pending Borrowed Stock'],
++ 'stock-pending-borrow':['Stock','📋','Outstanding Stock Loans'],
+  'stock-alerts':['Stock','🚨','Smart Stock Alerts'],

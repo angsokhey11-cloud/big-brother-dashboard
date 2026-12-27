@@ -1,0 +1,188 @@
+diff --git a/customer-borrow-keyin-v1.js b/customer-borrow-keyin-v1.js
+index 7fe8f17..3b8a468 100644
+--- a/customer-borrow-keyin-v1.js
++++ b/customer-borrow-keyin-v1.js
+@@ -1,2 +1,2 @@
+-/* BIG BROTHER — Customer Borrow Stock / Clear Borrowed Stock */
++/* BIG BROTHER — Stock Loan / Stock Loan Return */
+ (function(){
+@@ -85,4 +85,4 @@ function ensureFields(){
+         '<div class="field"><label>Customer Name</label><div class="search-picker bb-borrow-customer-picker"><input id="bbBorrowCustomerName" autocomplete="off" spellcheck="false" placeholder="Type customer name"><div id="bbBorrowCustomerResults" class="product-search-results"></div></div><div class="helper">Type a keyword and tap the customer name. New names can also be typed manually.</div></div>'+
+-        '<div class="field"><label>Borrow Date (actual date)</label><input type="date" id="bbBorrowActualDate" required><div class="helper">The original date the customer loaned the stock; used on reports and receipts.</div></div>'+ 
+-        '<div class="field"><label>Open Batch</label><select id="bbBorrowBatch"><option value="">Select Open Batch</option></select><div class="helper">Borrowed stock goes directly into this Batch as Purchased stock for normal COGS.</div></div>'+
++        '<div class="field"><label>Stock Loan Date (actual date)</label><input type="date" id="bbBorrowActualDate" required><div class="helper">The original date the customer loaned the stock; used on reports and receipts.</div></div>'+ 
++        '<div class="field"><label>Open Batch</label><select id="bbBorrowBatch"><option value="">Select Open Batch</option></select><div class="helper">Stock is received into this batch. Valuation follows the active inventory costing method.</div></div>'+
+       '</div>';
+@@ -98,3 +98,3 @@ function ensureFields(){
+       '<div class="grid">'+
+-        '<div class="field"><label>Borrow Reference</label><select id="bbBorrowRef"><option value="">Select Outstanding Borrow</option></select></div>'+
++        '<div class="field"><label>Stock Loan Reference</label><select id="bbBorrowRef"><option value="">Select Outstanding Stock Loan</option></select></div>'+
+         '<div class="field"><label>Current Open Batch</label><select id="bbBorrowClearBatch"><option value="">Select Current Open Batch</option></select><div class="helper">Returned stock is deducted from the salesman\'s current Batch. No Sale / COGS is created.</div></div>'+
+@@ -256,3 +256,3 @@ function fillBorrowRefs(){
+   const rows=Array.isArray(borrowData.borrows)?borrowData.borrows:[];
+-  select.innerHTML='<option value="">Select Outstanding Borrow</option>'+
++  select.innerHTML='<option value="">Select Outstanding Stock Loan</option>'+
+     rows.map(b=>{
+@@ -311,3 +311,3 @@ async function refreshBorrowOptions(silent=true){
+     if(!silent&&typeof setStatus==='function'){
+-      setStatus(clean(error?.message)||'Could not load Borrow Stock records.','error');
++      setStatus(clean(error?.message)||'Could not load Stock Loan records.','error');
+     }
+@@ -356,6 +356,6 @@ try{
+     if(!FLOW_CATEGORIES.INFLOW.some(x=>x.value===BORROW)){
+-      FLOW_CATEGORIES.INFLOW.push({value:BORROW,label:'Borrow Stock from Customer'});
++      FLOW_CATEGORIES.INFLOW.push({value:BORROW,label:'Stock Loan'});
+     }
+     if(!FLOW_CATEGORIES.OUTFLOW.some(x=>x.value===CLEAR)){
+-      FLOW_CATEGORIES.OUTFLOW.push({value:CLEAR,label:'Clear Borrowed Stock'});
++      FLOW_CATEGORIES.OUTFLOW.push({value:CLEAR,label:'Stock Loan Return'});
+     }
+@@ -438,3 +438,3 @@ if(typeof availableLabel==='function'){
+   availableLabel=function(){
+-    if(movement()===BORROW)return 'Borrow Stock';
++    if(movement()===BORROW)return 'Stock Loan';
+     if(movement()===CLEAR)return 'Current Batch';
+@@ -449,3 +449,3 @@ if(typeof movementLabel==='function'){
+     if(movement()===BORROW)return 'Customer → Batch';
+-    if(movement()===CLEAR)return 'Batch → Borrow Customer';
++    if(movement()===CLEAR)return 'Batch → Customer';
+     return baseMovementLabel.apply(this,arguments);
+@@ -513,3 +513,3 @@ if(typeof validate==='function'){
+     if(movement()===BORROW){
+-      if(!d.borrowDate || !/^\d{4}-\d{2}-\d{2}$/.test(d.borrowDate))return 'Valid Borrow Date is required.';
++      if(!d.borrowDate || !/^\d{4}-\d{2}-\d{2}$/.test(d.borrowDate))return 'Valid Stock Loan Date is required.';
+       if(!clean(d.customerName))return 'Customer Name is required.';
+@@ -519,3 +519,3 @@ if(typeof validate==='function'){
+     if(movement()===CLEAR){
+-      if(!d.borrowId)return 'Borrow Reference is required.';
++      if(!d.borrowId)return 'Stock Loan Reference is required.';
+       if(!d.batchId)return 'Current Open Batch is required.';
+@@ -526,3 +526,3 @@ if(typeof validate==='function'){
+         if(q>outstanding+EPS){
+-          return (x.productName||x.productCode)+': Qty '+q+' exceeds Borrow Outstanding '+outstanding+'.';
++          return (x.productName||x.productCode)+': Qty '+q+' exceeds Outstanding Stock Loan Quantity '+outstanding+'.';
+         }
+@@ -545,3 +545,3 @@ if(typeof addProduct==='function'){
+       const batch=selectedClearBatch();
+-      if(!borrow)return typeof setStatus==='function'&&setStatus('Select a Borrow Reference first.','error');
++      if(!borrow)return typeof setStatus==='function'&&setStatus('Select a Stock Loan Reference first.','error');
+       if(!batch)return typeof setStatus==='function'&&setStatus('Select a Current Open Batch first.','error');
+@@ -556,3 +556,3 @@ if(typeof addProduct==='function'){
+           return typeof setStatus==='function'&&setStatus(
+-            (p.productName||p.productCode)+': Max clear Qty is '+max.toLocaleString()+'.',
++            (p.productName||p.productCode)+': Maximum return quantity is '+max.toLocaleString()+'.',
+             'error'
+diff --git a/pending-borrowed-stock.html b/pending-borrowed-stock.html
+index 14578ea..6634391 100644
+--- a/pending-borrowed-stock.html
++++ b/pending-borrowed-stock.html
+@@ -4,3 +4,3 @@
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+-<title>BIG BROTHER — Pending Borrowed Stock</title>
++<title>BIG BROTHER — Outstanding Stock Loans</title>
+ <style>
+@@ -65,10 +65,10 @@ html.bb-borrow-phone .tablewrap{max-width:100%;overflow-x:auto}
+ <div class="wrap">
+- <div class="head"><div><h1>Pending Borrowed Stock</h1><p>Customer borrow balances · exact products · original and clearance receipts</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" id="summary">📄 Summary / Print</button><button class="btn" id="refresh">↻ Refresh</button></div></div>
++ <div class="head"><div><h1>Outstanding Stock Loans</h1><p>Outstanding quantities by customer, product and return receipt</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" id="summary">📄 Summary / Print</button><button class="btn" id="refresh">↻ Refresh</button></div></div>
+  <p id="updated">Connecting to BIG BROTHER Database…</p><div id="status" class="status" role="alert"></div>
+- <div class="stats"><div class="stat"><small>Open borrow receipts</small><strong id="sReceipts">—</strong></div><div class="stat"><small>Remaining units</small><strong id="sPending">—</strong></div><div class="stat"><small>Pending product lines</small><strong id="sLines">—</strong></div></div>
+- <div class="filters"><input id="search" placeholder="Search customer, product, borrow ID or batch"><select id="location"><option value="">All assigned locations</option></select><select id="salesman"><option value="">All salespersons</option></select></div>
+- <div id="records" aria-live="polite"><div class="empty">Loading pending borrowed stock…</div></div>
++ <div class="stats"><div class="stat"><small>Open stock loans</small><strong id="sReceipts">—</strong></div><div class="stat"><small>Remaining units</small><strong id="sPending">—</strong></div><div class="stat"><small>Pending product lines</small><strong id="sLines">—</strong></div></div>
++ <div class="filters"><input id="search" placeholder="Search customer, product, stock loan ID or batch"><select id="location"><option value="">All assigned locations</option></select><select id="salesman"><option value="">All salespersons</option></select></div>
++ <div id="records" aria-live="polite"><div class="empty">Loading outstanding stock loans…</div></div>
+ </div>
+ <div class="overlay" id="overlay" hidden><section class="receipt" role="dialog" aria-modal="true" aria-labelledby="receiptTitle">
+- <div class="receipt-head"><div><h1 id="receiptTitle">BIG BROTHER — Borrow Receipt</h1><p id="receiptSubtitle">Borrow and clearance audit review</p></div><div ><button class="btn secondary" id="telegram">✈ Share to Telegram</button><button class="btn secondary" id="print">Print / PDF</button><button class="btn" id="close">Close</button></div></div>
++ <div class="receipt-head"><div><h1 id="receiptTitle">BIG BROTHER — Stock Loan Receipt</h1><p id="receiptSubtitle">Stock Loan and Stock Loan Return history</p></div><div ><button class="btn secondary" id="telegram">✈ Share to Telegram</button><button class="btn secondary" id="print">Print / PDF</button><button class="btn" id="close">Close</button></div></div>
+  <div id="receiptBody"></div>
+@@ -106,3 +106,3 @@ async function rpc(){
+  const res=await fetch(SUPABASE_URL+'/rest/v1/rpc/bb_stock_pending_customer_borrow_report',{method:'POST',headers:{apikey:API_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}',cache:'no-store'});
+- const d=await res.json();if(!res.ok)throw Error(d.message||d.error||'Could not load borrow report.');return d;
++ const d=await res.json();if(!res.ok)throw Error(d.message||d.error||'Could not load outstanding stock loans.');return d;
+ }
+@@ -117,3 +117,3 @@ function filterOptions(){
+ }
+-function table(items){return '<div class="tablewrap"><table><thead><tr><th>Product</th><th class="num">Borrowed</th><th class="num">Cleared</th><th class="num">Pending</th></tr></thead><tbody>'+items.map(i=>'<tr><td><b>'+esc(i.productName||i.productCode)+'</b><div class="mini">'+esc(i.productCode)+(i.unit?' · '+esc(i.unit):'')+'</div></td><td class="num">'+qty(i.borrowedQty)+'</td><td class="num">'+qty(i.clearedQty)+'</td><td class="num pending">'+qty(i.outstandingQty)+'</td></tr>').join('')+'</tbody></table></div>';}
++function table(items){return '<div class="tablewrap"><table><thead><tr><th>Product</th><th class="num">Loaned</th><th class="num">Returned</th><th class="num">Pending</th></tr></thead><tbody>'+items.map(i=>'<tr><td><b>'+esc(i.productName||i.productCode)+'</b><div class="mini">'+esc(i.productCode)+(i.unit?' · '+esc(i.unit):'')+'</div></td><td class="num">'+qty(i.borrowedQty)+'</td><td class="num">'+qty(i.clearedQty)+'</td><td class="num pending">'+qty(i.outstandingQty)+'</td></tr>').join('')+'</tbody></table></div>';}
+ function filtered(){
+@@ -138,10 +138,10 @@ function showSummary(){
+  const total=rows.reduce((s,g)=>s+g.total,0);
+- $('receiptTitle').textContent='BIG BROTHER — Borrowed Stock Summary';
++ $('receiptTitle').textContent='BIG BROTHER — Stock Loan Summary';
+  $('receiptSubtitle').textContent='Customer balances across your selected locations';
+  $('receiptBody').innerHTML='<p>Pending balances as of '+esc(timeText(Date.now()))+' · '+esc($('location').selectedOptions[0]?.text||'Assigned locations')+'</p>'+
+- '<div class="summary-totals"><span>Customer / location groups: <strong>'+rows.length+'</strong></span><span>Borrow receipts: <strong>'+selected.length+'</strong></span><span>Pending units: <strong>'+qty(total)+'</strong></span></div>'+
++ '<div class="summary-totals"><span>Customer / location groups: <strong>'+rows.length+'</strong></span><span>Stock Loan receipts: <strong>'+selected.length+'</strong></span><span>Pending units: <strong>'+qty(total)+'</strong></span></div>'+
+  (rows.length?rows.map((g,index)=>'<section class="summary-group summary-compact-line"><strong>'+(index+1)+'. '+esc(g.name)+'</strong> <span class="mini"> · '+esc(g.location)+'</span><span class="summary-inline-products"> — '+
+  [...g.items.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(i=>esc(i.name)+' ['+qty(i.total)+']').join(', ')+
+- '</span></section>').join(''):'<p>No matching pending borrowed stock.</p>')+
+- '<h3>Grand total pending: '+qty(total)+' units</h3><p class="mini">Only outstanding stock in permitted locations is included; cleared quantities are excluded. Product quantities are combined into one line per customer and location.</p>';
++ '</span></section>').join(''):'<p>No matching outstanding stock loans.</p>')+
++ '<h3>Grand total pending: '+qty(total)+' units</h3><p class="mini">Only outstanding stock in permitted locations is included; returned quantities are excluded. Product quantities are combined into one line per customer and location.</p>';
+  $('overlay').hidden=false;document.body.style.overflow='hidden';
+@@ -153,3 +153,3 @@ function render(){
+  $('sLines').textContent=selected.reduce((sum,b)=>sum+(b.items||[]).filter(i=>Number(i.outstandingQty)>0.000001).length,0);
+- $('records').innerHTML=selected.length?selected.map(b=>'<article class="record"><div class="recordtop"><div><h2>'+esc(b.customerName||'Unknown customer')+' <span class="tag">'+esc(b.status||'OPEN')+'</span></h2><div class="mini">'+esc(b.borrowId)+' · '+esc(borrowDate(b.borrowDate))+' · '+esc(b.locationName||b.locationCode)+' · '+esc(b.salespersonName)+'</div></div><button class="btn secondary" data-receipt="'+esc(b.borrowId)+'">Review Receipt</button></div><div class="numbers"><span>Borrowed <strong>'+qty(b.borrowedQty)+'</strong></span><span>Cleared <strong>'+qty(b.clearedQty)+'</strong></span><span>Pending <strong class="pending">'+qty(b.outstandingQty)+'</strong></span></div>'+table((b.items||[]).filter(i=>Number(i.outstandingQty)>0.000001))+'</article>').join(''):'<div class="empty">No matching pending borrowed stock.</div>';
++ $('records').innerHTML=selected.length?selected.map(b=>'<article class="record"><div class="recordtop"><div><h2>'+esc(b.customerName||'Unknown customer')+' <span class="tag">'+esc(b.status||'OPEN')+'</span></h2><div class="mini">'+esc(b.borrowId)+' · '+esc(borrowDate(b.borrowDate))+' · '+esc(b.locationName||b.locationCode)+' · '+esc(b.salespersonName)+'</div></div><button class="btn secondary" data-receipt="'+esc(b.borrowId)+'">Review Receipt</button></div><div class="numbers"><span>Loaned <strong>'+qty(b.borrowedQty)+'</strong></span><span>Returned <strong>'+qty(b.clearedQty)+'</strong></span><span>Pending <strong class="pending">'+qty(b.outstandingQty)+'</strong></span></div>'+table((b.items||[]).filter(i=>Number(i.outstandingQty)>0.000001))+'</article>').join(''):'<div class="empty">No matching outstanding stock loans.</div>';
+ }
+@@ -157,4 +157,4 @@ function review(id){
+  const b=borrows.find(b=>b.borrowId===id);if(!b)return;
+- $('receiptTitle').textContent='BIG BROTHER — Borrow Receipt';
+- $('receiptSubtitle').textContent='Borrow Date: '+borrowDate(b.borrowDate)+' · '+(b.borrowId||'');
++ $('receiptTitle').textContent='BIG BROTHER — Stock Loan Receipt';
++ $('receiptSubtitle').textContent='Stock Loan Date: '+borrowDate(b.borrowDate)+' · '+(b.borrowId||'');
+  const compactField=(label,value)=>'<div class="borrow-field"><b>'+esc(label)+'</b><span>'+esc(value||'—')+'</span></div>';
+@@ -165,3 +165,3 @@ function review(id){
+  '</div>';
+- $('receiptBody').innerHTML=header+'<h3>Original borrow items and current balances</h3>'+table(b.items||[])+'<h3>Clearance receipt history</h3>'+((b.clearances||[]).length?b.clearances.map(c=>'<div class="clearance"><h3>'+esc(c.clearanceId)+' · '+esc(borrowDate(c.clearDate))+'</h3><p>Source batch: '+esc(c.sourceBatchId||'—')+' · Controller: '+esc(c.controllerName||'—')+' · Total cleared: '+qty(c.totalQty)+'</p><div class="tablewrap"><table><thead><tr><th>Product</th><th class="num">Returned QTY</th><th class="num">Purchased</th><th class="num">Zero cost</th></tr></thead><tbody>'+(c.items||[]).map(i=>{const p=(b.items||[]).find(x=>x.productCode===i.productCode);return '<tr><td>'+esc(p?.productName||i.productCode)+'</td><td class="num">'+qty(i.qty)+'</td><td class="num">'+qty(i.purchasedQty)+'</td><td class="num">'+qty(i.zeroCostQty)+'</td></tr>';}).join('')+'</tbody></table></div><p>'+esc(c.note||'')+'</p></div>').join(''):'<p>No clearance receipts yet.</p>');
++ $('receiptBody').innerHTML=header+'<h3>Original stock loan items and current balances</h3>'+table(b.items||[])+'<h3>Stock Loan Return history</h3>'+((b.clearances||[]).length?b.clearances.map(c=>'<div class="clearance"><h3>'+esc(c.clearanceId)+' · '+esc(borrowDate(c.clearDate))+'</h3><p>Source batch: '+esc(c.sourceBatchId||'—')+' · Controller: '+esc(c.controllerName||'—')+' · Total returned: '+qty(c.totalQty)+'</p><div class="tablewrap"><table><thead><tr><th>Product</th><th class="num">Returned QTY</th><th class="num">Purchased</th><th class="num">Zero cost</th></tr></thead><tbody>'+(c.items||[]).map(i=>{const p=(b.items||[]).find(x=>x.productCode===i.productCode);return '<tr><td>'+esc(p?.productName||i.productCode)+'</td><td class="num">'+qty(i.qty)+'</td><td class="num">'+qty(i.purchasedQty)+'</td><td class="num">'+qty(i.zeroCostQty)+'</td></tr>';}).join('')+'</tbody></table></div><p>'+esc(c.note||'')+'</p></div>').join(''):'<p>No stock loan return receipts yet.</p>');
+  $('overlay').hidden=false;document.body.style.overflow='hidden';
+@@ -179,3 +179,3 @@ $('close').onclick=close;$('print').onclick=()=>window.print();
+ $('telegram').onclick=()=>{
+- const title=$('receiptTitle').textContent||'BIG BROTHER — Borrowed Stock';
++ const title=$('receiptTitle').textContent||'BIG BROTHER — Outstanding Stock Loans';
+  const content=$('receiptBody').innerText||$('receiptBody').textContent||'';
+diff --git a/mobile.html b/mobile.html
+index ca54926..227b4f5 100644
+--- a/mobile.html
++++ b/mobile.html
+@@ -115,3 +115,3 @@ const categories=[
+  {value:'RECEIVE_FROM_CLIENT',flow:'INFLOW',icon:'📦',label:'Receive from Client'},
+- {value:'CUSTOMER_BORROW',flow:'INFLOW',icon:'🤝',label:'Borrow Stock'},
++ {value:'CUSTOMER_BORROW',flow:'INFLOW',icon:'🤝',label:'Stock Loan'},
+  {value:'BACK_SALE',flow:'INFLOW',icon:'↩',label:'Back Sale'},
+@@ -119,3 +119,3 @@ const categories=[
+  {value:'BATCH_STOCK',flow:'OUTFLOW',icon:'🚚',label:'Batch Stock'},
+- {value:'CUSTOMER_BORROW_CLEAR',flow:'OUTFLOW',icon:'↪',label:'Clear Borrow'},
++ {value:'CUSTOMER_BORROW_CLEAR',flow:'OUTFLOW',icon:'↪',label:'Stock Loan Return'},
+  {value:'STOCK_DAMAGE',flow:'OUTFLOW',icon:'⚠️',label:'Stock Damage'},
+@@ -127,6 +127,6 @@ const titles={
+  RECEIVE_FROM_CLIENT:['📦 Receive from Client','📦 Products'],
+- CUSTOMER_BORROW:['🤝 Borrow Stock from Customer','📦 Borrowed Products'],
++ CUSTOMER_BORROW:['🤝 Stock Loan','📦 Stock Loan Products'],
+  BACK_SALE:['↩ Back Sale','📦 Batch Return Products'],
+  BATCH_STOCK:['🚚 Batch Stock to Salesman','📦 Batch Products'],
+- CUSTOMER_BORROW_CLEAR:['↪ Clear Borrowed Stock','📦 Return Products'],
++ CUSTOMER_BORROW_CLEAR:['↪ Stock Loan Return','📦 Return Products'],
+  STOCK_DAMAGE:['⚠️ Stock Damage','📦 Damage Products'],
+@@ -671,3 +671,3 @@ function availabilityText(product){
+   if(t==='RECEIVE_FROM_CLIENT')return 'Client product';
+-  if(t==='CUSTOMER_BORROW')return 'Borrow into Batch';
++  if(t==='CUSTOMER_BORROW')return 'Stock Loan into Batch';
+   if(t==='CUSTOMER_BORROW_CLEAR'){
+@@ -1039,3 +1039,3 @@ try{
+  const bodyClose=html.toLowerCase().lastIndexOf('</body>');if(bodyClose<0)throw new Error('Stock source is missing </body>.');
+- const scripts='\n<script src="batch-v2-stock-guard.js?v=20261223-flow1"><\/script>\n<script src="batch-incentive-mode-v1.js?v=20260918-1"><\/script>\n<script src="back-sale-live-remaining.js?v=20260912-live-remaining-1"><\/script>\n<script src="damaged-clearance-keyin.js?v=20261223-flow1"><\/script>\n<script src="damaged-exchange-receive-keyin.js?v=20260910-3"><\/script>\n<script src="customer-borrow-keyin-v1.js?v=20261001-borrowdate1"><\/script>\n<script src="batch-transaction-date-v1.js?v=20261002-1"><\/script>\n<script>'+MOBILE_PATCH+'<\/script>\n<script>'+MOBILE_UX_V2+'<\/script>\n';
++ const scripts='\n<script src="batch-v2-stock-guard.js?v=20261223-flow1"><\/script>\n<script src="batch-incentive-mode-v1.js?v=20260918-1"><\/script>\n<script src="back-sale-live-remaining.js?v=20260912-live-remaining-1"><\/script>\n<script src="damaged-clearance-keyin.js?v=20261223-flow1"><\/script>\n<script src="damaged-exchange-receive-keyin.js?v=20260910-3"><\/script>\n<script src="customer-borrow-keyin-v1.js?v=20261227-stockloan1"><\/script>\n<script src="batch-transaction-date-v1.js?v=20261002-1"><\/script>\n<script>'+MOBILE_PATCH+'<\/script>\n<script>'+MOBILE_UX_V2+'<\/script>\n';
+  const prefillScripts='\n<script src="stock-allocation-prefill-v1.js?v=20261224-lots1"><\/script>\n<script src="batch-transfer-prefill-v1.js?v=20261224-lots1"><\/script>\n<script src="back-sale-prefill-v1.js?v=20261224-lots1"><\/script>\n';
+diff --git a/index.html b/index.html
+index ba19768..d7eea38 100644
+--- a/index.html
++++ b/index.html
+@@ -51,3 +51,3 @@ ${marker}`;
+       pageScripts+='<scr'+'ipt src="damaged-exchange-receive-keyin.js?v=20260910-3"></scr'+'ipt>\n';
+-      pageScripts+='<scr'+'ipt src="customer-borrow-keyin-v1.js?v=20261001-borrowdate1"></scr'+'ipt>\n';
++      pageScripts+='<scr'+'ipt src="customer-borrow-keyin-v1.js?v=20261227-stockloan1"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="batch-transaction-date-v1.js?v=20261002-1"></scr'+'ipt>\n';

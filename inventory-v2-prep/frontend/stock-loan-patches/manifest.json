@@ -1,0 +1,93 @@
+[
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "customer-borrow-keyin-v1.js",
+    "beforeBlob": "7fe8f17189c6805000f68b73cb4117b089309df8",
+    "afterBlob": "3b8a46807367e714e7cc5e611c803bea9383b52a"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "pending-borrowed-stock.html",
+    "beforeBlob": "14578eae0abd5b87bfdc15d1762e4d2d25c8f4e1",
+    "afterBlob": "66343913833a7168a2854de09c98ac77fc2961c1"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "mobile.html",
+    "beforeBlob": "ca549263a9fd4b1615ae7b4f5a5fccf6e6752662",
+    "afterBlob": "227b4f55b6b4d405bb9ad3d2c007359414f152fe"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "index.html",
+    "beforeBlob": "ba19768df047c4979d8b6849ecf542b07d40fd41",
+    "afterBlob": "d7eea38d1ea28944413d4bad6c47dd0cae772b85"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-dashboard",
+    "path": "index.html",
+    "beforeBlob": "97fd967ed20046d6543e7fe2b56ee15fe39df07c",
+    "afterBlob": "c18314b99fae07e64cd9e869ee18171bf98c6368"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-dashboard",
+    "path": "mobile.js",
+    "beforeBlob": "ffb5160e857166feb78d51ebfa87e68384ad438e",
+    "afterBlob": "1bfa7d0fe600c443d94b69fec477fe820a6fcf80"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-dashboard",
+    "path": "mobile-main-menu-stockcontrol-v5.js",
+    "beforeBlob": "7b419b1b55d8eb14b9bc4c31752c07b9458de4b6",
+    "afterBlob": "13e4c6b2c2b307a074338ee79c1a31d10e83fca5"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-dashboard",
+    "path": "mobile-main-menu-v3.js",
+    "beforeBlob": "cb66ae9586047c2fa5253a9ac72efbfc5ee471da",
+    "afterBlob": "ebd9aa08de2ed1a48db3a583db439edf588c72d8"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-report",
+    "path": "income-statement.html",
+    "beforeBlob": "6a21ba4fac3c40c2de90657d66bbd268fd282914",
+    "afterBlob": "6048630bb0cf38fd7b0af9a3a6bad56619d7fd22"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-report",
+    "path": "income-statement-mobile.html",
+    "beforeBlob": "85c2d72971b0641c43864b671de4d8c64c9c4707",
+    "afterBlob": "37a193401983fe34f4c5153744b68987351de78c"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-cogs",
+    "path": "daily.html",
+    "beforeBlob": "2cefe9f02cd56815a9c2b9c654ec996b90e99543",
+    "afterBlob": "d7358e73a4d0a685be35e9695b4e261d880db0a4"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-cogs",
+    "path": "monthly.html",
+    "beforeBlob": "b8c9273b5d97d09497a52712a267755fd1f89c61",
+    "afterBlob": "37d5b48716e940dcaf770fc298bcb613307396ca"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-cogs",
+    "path": "mobile-daily.html",
+    "beforeBlob": "0173658bc44cf5ce1af815ac2e26333ea18871cd",
+    "afterBlob": "1f075e14f291be68b31fd5723b88f3cffc54fd87"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-cogs",
+    "path": "mobile-monthly.html",
+    "beforeBlob": "78678ebd0da7fd76953bc353526ef2bf50bd3124",
+    "afterBlob": "9ca05817bbdf721c8dca657c30760c7522b8bb5d"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-cogs",
+    "path": "unified-cogs-ui.js",
+    "beforeBlob": null,
+    "afterBlob": "df73012fec266855f67ae976fed8ebd5c5f9ab42",
+    "newFile": "unified-cogs-ui.js"
+  }
+]

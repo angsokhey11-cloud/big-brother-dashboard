@@ -81,3 +81,5 @@ jobs:
         run: bash inventory-v2-prep/tests/borrow-test.sh
       - name: Test actual COGS and income statement RPCs with Stock Settlement
         run: bash inventory-v2-prep/tests/finance-test.sh
+      - name: Verify unified COGS presentation and historical label restoration
+        run: node inventory-v2-prep/tests/unified-cogs-ui-test.mjs
