@@ -29,6 +29,32 @@ values(:'id','2027-01-02','RACE',4,'P','P',:'id','DIRECT_SALE','WAREHOUSE_GOOD',
 commit;
 SQL
 }
+# Hold the real SKU lock in a separate session. A timed-out legacy
+# invoice must disappear completely before retrying its original ID.
+PGAPPNAME=inventory_v2_lock_holder psql -v ON_ERROR_STOP=1 >"$tmp/holder" <<'SQL' &
+begin;
+select pg_advisory_xact_lock(hashtextextended('bb-inv2-sku:RACE',0));
+select pg_sleep(4);
+rollback;
+SQL
+holder=$!
+ready=f
+for i in {1..60}; do
+  ready=$(psql -Atc "select exists(select from pg_locks l join pg_stat_activity a using(pid) where a.application_name='inventory_v2_lock_holder' and l.locktype='advisory' and l.granted)")
+  if [[ $ready == t ]]; then break;fi
+  sleep 0.05
+done
+test "$ready" = t
+if PGOPTIONS='-c lock_timeout=250ms' sale race1 >"$tmp/timeout" 2>&1; then
+  echo 'Contended invoice committed unexpectedly'; exit 1
+fi
+grep -q 'lock timeout' "$tmp/timeout" || { cat "$tmp/timeout"; exit 1; }
+for table in public.invoice_lines public.sales_stock_sync public.stock_activity bb_inventory_v2.bridge_row bb_inventory_v2.event; do
+  test "$(psql -Atc "select count(*) from $table")" = 0
+done
+test "$(psql -Atc "select qty from bb_inventory_v2.pool where product_code='RACE'")" = 5.000000
+wait "$holder"
+echo 'PASS actual SKU contention, transaction timeout and zero partial invoice rows'
 set +e
 sale race1 >"$tmp/a" 2>&1 & a=$!
 sale race2 >"$tmp/b" 2>&1 & b=$!
