@@ -437,3 +437,7 @@ create function public.bb_sales_history_revision() returns text language sql as 
 
 -- Match actual legacy precision for movements; canonical events remain six decimals.
 alter table public.stock_activity alter column qty type numeric(18,4),alter column unit_cost type numeric(18,4),alter column line_value type numeric(18,2);
+
+-- Minimal registered-wallet columns used by the unmodified public history wrapper.
+create table if not exists public.bb_verified_bank_transactions(transaction_id text);
+create table if not exists public.bb_bank_balance_allocations(payment_id text,transaction_id text,reversed_at timestamptz);

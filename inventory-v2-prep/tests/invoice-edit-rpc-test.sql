@@ -50,12 +50,51 @@ do $$
 declare p jsonb; d jsonb; before_events integer; lid text; a public.stock_activity%rowtype;
 begin
  p:='{"invoiceId":"IE1","invoiceNo":"INV-IE1","customerId":"IE-C","paymentMethod":"Credit","locationCode":"P","items":[{"lineId":"IE-L1","qty":2,"unitPrice":10}]}';
- d:=public.bb_sales_history_update_invoice_core_access_v1(p);
+ d:=public.bb_sales_history_update_invoice(p);
  if d->>'success'<>'true' or (select qty from public.invoice_lines where line_id='IE-L1')<>2
   or (select qty from public.stock_activity where transaction_id='TRX-000003')<>4
   or (select qty from bb_inventory_v2.pool where product_code='IE-A' and pool_key='GOOD')<>12
   or (select value_usd from bb_inventory_v2.pool where product_code='IE-A' and pool_key='GOOD')<>32
  then raise exception 'Actual invoice reduction failed: %',d;end if;
+ -- Real public wrapper must not allow a registered transaction to be
+ -- relabelled without the existing guarded wallet selection.
+ insert into public.bb_verified_bank_transactions(transaction_id) values('IE-REGISTERED');
+ select count(*) into before_events from bb_inventory_v2.event;
+ begin
+  perform public.bb_sales_history_update_invoice(p||jsonb_build_object('paymentMethod','Bank','bankPayment','ABA','bankReference','IE-REGISTERED','transactionId','IE-REGISTERED'));
+  raise exception 'Registered transaction without allocation accepted';
+ exception when others then
+  if sqlerrm<>'Use Registered Bank Balance in Invoice History to debit the selected receipt safely' then raise;end if;
+ end;
+ -- Same total, changed quantity: core posts a stock delta before the
+ -- outer wrapper validates cash and bank. The error must roll it all back.
+ begin
+  perform public.bb_sales_history_update_invoice(jsonb_set(jsonb_set(p,'{items,0,qty}','4'),'{items,0,unitPrice}','5')||
+   jsonb_build_object('paymentMethod','Cash + Bank','bankPayment','ABA','bankReference','IE-MANUAL','splitCashAmount',1,'splitBankAmount',1));
+  raise exception 'Invalid split accepted';
+ exception when others then
+  if sqlerrm<>'Cash Amount + Bank Amount must equal Grand Total' then raise;end if;
+ end;
+ if (select qty from public.invoice_lines where line_id='IE-L1')<>2
+ or (select payment_method from public.invoices where invoice_id='IE1')<>'Credit'
+ or (select count(*) from bb_inventory_v2.event)<>before_events
+ or (select value_usd from bb_inventory_v2.pool where product_code='IE-A' and pool_key='GOOD')<>32
+ or exists(select from public.payments where invoice_id='IE1')
+ then raise exception 'Wrapper error did not roll back the full correction';end if;
+ -- Valid split with the same quantity correction and same grand total.
+ -- Deliberately roll back this test case to keep the original fixture.
+ begin
+  d:=public.bb_sales_history_update_invoice(jsonb_set(jsonb_set(p,'{items,0,qty}','4'),'{items,0,unitPrice}','5')||
+   jsonb_build_object('paymentMethod','Cash + Bank','bankPayment','ABA','bankReference','IE-MANUAL','splitCashAmount',10,'splitBankAmount',10));
+  if (select qty from public.invoice_lines where line_id='IE-L1')<>4
+   or (select outstanding from public.invoices where invoice_id='IE1')<>0
+   or (select count(*) from public.payments where invoice_id='IE1')<>2
+   or (select sum(amount) from public.payments where invoice_id='IE1')<>20
+   then raise exception 'Valid split correction failed: %',d;end if;
+  raise exception 'WRAPPER_SUCCESS_ROLLBACK';
+ exception when others then
+  if sqlerrm<>'WRAPPER_SUCCESS_ROLLBACK' then raise;end if;
+ end;
  p:=jsonb_set(p,'{items,0,qty}','5');
  d:=public.bb_sales_history_update_invoice_core_access_v1(p);
  if (select qty from bb_inventory_v2.pool where product_code='IE-A' and pool_key='GOOD')<>9

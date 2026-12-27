@@ -155,3 +155,36 @@ projection, later return and cancellation inverse handling. Full production
 schema rehearsal (including real wallet/cash/photo archive, bot and alternate
 writers), reconciliation, native/PWA acceptance and recovery rehearsal are
 still release gates. Production remains untouched; no app channel published.
+
+## Final integrated candidate refresh (27-Dec-2026)
+
+This supersedes the earlier 31-file/five-repository overlay description.
+The eight exact-pinned patch layers reconstruct **32 changed files across six
+repositories**, including salesman's Report Damage, warehouse receipt, and
+expiry-date adjustment. All 32 JavaScript/HTML files and 32 executable
+JavaScript scripts were syntax checked against the verified combined overlay.
+
+Reported batch damage transfers the carrying cost into identified held-damage
+lots without charging a second loss when the warehouse receives the goods.
+Explicit expiry selections preserve report provenance and support partial
+warehouse receipts. The read models expose only authorized expiry/quantity
+data. The retired damage writers reject V2 calls; the original V1 paths remain
+unchanged when disabled.
+
+Admin expiry correction uses the existing Stock Adjustment permission and
+save RPC. It records an atomic audited date-only transfer, with exact retry,
+open-period and authorized-location checks; quantity, carrying value, COGS
+and historical movement rows do not change. Warehouse adjustment has a
+responsive UI; open-batch adjustment is supported by the backend only.
+Damage expiry correction remains excluded until its provenance can be safely
+reallocated.
+
+`catalog-preflight.sql` is a read-only pre-install catalog lease: all 30
+observed direct stock writers matched production source MD5 at this check,
+and the V2 namespace did not exist. Any unexpected writer, missing writer or
+digest drift must be reviewed before installation. This catalog check is not
+a substitute for running the actual full schema, triggers, permissions and
+external bot/prefill clients in a separate rehearsal.
+
+No production schema/code/channel changes, opening activation, or physical
+reconciliation were performed in the candidate preparation sessions.
