@@ -123,3 +123,13 @@ patch is tested for exact catalog match only; real invoice editor execution,
 compensating technical stock row/cancellation integration, and full-schema
 financial/stock acceptance remain mandatory. Do not activate production
 or publish apps from this preparation branch.
+
+The private `invoice-delta-plan.sql` verifies immutable invoice/line identity and
+issued quantity, rejects unverified/cancelled or physically returned stock,
+plans only added FEFO quantity, and reverses the most recent still-available
+original sale portions first. A reduced line keeps the original cost and expiry
+of the undone issue. The isolated test executes the plan and applies one
+canonical reversal to verify the exact original COGS. This planner is not a
+public endpoint or a complete invoice editor; the actual compatibility stock
+row writer, batch counters, subsequent cancellation and returns, and full
+secured financial correction still need integration.

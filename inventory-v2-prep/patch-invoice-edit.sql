@@ -15,7 +15,11 @@ begin
     if v_invoice_date is distinct from v_invoice.invoice_date or v_location_code is distinct from v_invoice.location_code then
       raise exception 'Posted invoice date/location require an audited accounting or routing correction';
     end if;
-    if v_identity_or_financial_change and exists(select 1 from bb_inventory_v2.control c
+    if (v_identity_or_financial_change or exists(
+       select 1 from jsonb_array_elements(v_norm_items) n
+       join public.invoice_lines il on il.line_id=n->>'lineId' and il.invoice_id=v_invoice.invoice_id
+       where il.unit_price is distinct from (n->>'unitPrice')::numeric
+    )) and exists(select 1 from bb_inventory_v2.control c
        where c.singleton and (v_invoice.invoice_date<c.cutover or v_invoice.invoice_date<=c.locked_through)) then
       raise exception 'Closed historical invoice accounting is protected';
     end if;
