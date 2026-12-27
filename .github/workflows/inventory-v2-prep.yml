@@ -71,3 +71,5 @@ jobs:
         run: bash inventory-v2-prep/tests/patch-test.sh
       - name: Test actual patched stock adjustment RPC with unified quantity and expiry
         run: bash inventory-v2-prep/tests/swap-test.sh
+      - name: Test actual damage clearance and writeoff RPCs
+        run: bash inventory-v2-prep/tests/damage-test.sh
