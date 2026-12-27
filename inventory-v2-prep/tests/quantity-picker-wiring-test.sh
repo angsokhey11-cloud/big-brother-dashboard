@@ -38,3 +38,5 @@ cp "$root/inventory-v2-prep/tests/stock-flow-source/expiry-lots.js" "$work/"
 (cd "$work"; git apply --include=expiry-lots.js "$prior/big-brother-stock-managemenet.patch")
 cp "$prior/stock-flow-contract.js" "$work/"
 node inventory-v2-prep/tests/stock-flow-wiring-test.mjs "$work"
+(cd "$work"; git apply --include=mobile.html --include=desktop-keyin-parity-v1.js --include=stock-quantity-picker.js "$root/inventory-v2-prep/frontend/remaining-stock-patches/big-brother-stock-managemenet.patch")
+python3 inventory-v2-prep/tests/stock-browser.py "$work"

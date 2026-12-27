@@ -415,3 +415,39 @@ denial without location access and two attempts to consume the same record.
 No remote Edge request, bot message or deployment is involved. Sangha v41
 was checked again for direct inventory dependencies. External end-to-end
 tests remain open.
+
+## Full-schema contention, backup and historical returns
+
+The 40th candidate script, `legacy-opening-check.sql`, checks the historical
+reversal inventory basis before accepting an approved opening. For each
+original issue it compares SKU, invoice line, technical source, quantity and
+recorded movement value less prior physical returns. It checks the remaining
+financial quantity independently. A missing allocation, conflicting source,
+duplicate issue for one line/SKU/source, excess quantity or cent discrepancy
+stops the seed and rolls back the transaction. Historical movement amounts
+are the proposed control totals for this check. If approved historical COGS
+differs, investigate and document the exception before proceeding. Do not
+change prior transactions to make the check pass. The diagnostic in
+`diagnostics/legacy-sale-basis.sql` is read-only and groups discrepancies.
+The test `tests/staging-prior-return.sql` rejects missing basis, overstated
+quantity and a one-cent valuation error. A five-unit USD 10 sale with a
+synthetic prior USD 4.01 return restores exactly USD 5.99 on its final return.
+
+The disposable rehearsal probe generator is excluded from the install bundle.
+On an empty isolated project only, apply the generated private test helpers,
+call rehearsal_probe() in session A and inspect the SKU and Stock Flow
+transaction locks using pg_try_advisory_xact_lock in session B during its
+seven-second hold. Both locks were unavailable, an unrelated SKU was free,
+and the second session saw no fixture data. Both became available after
+rollback. Holding the SKU lock for five seconds in one session while calling
+rehearsal_retry() in another forced an actual receipt timeout, then a
+successful retry and a deduplicated repeat. Both helpers were dropped and
+the branch was verified empty and disabled. This tests real overlapping
+sessions with one active stock writer. The two competing invoice writers run
+on the isolated PostgreSQL CI fixture.
+
+The CI restore job uses pg_dump and transactional pg_restore into a fresh
+synthetic database and compares tables, functions and triggers. It verifies
+private access, immutable history and a new invoice consuming the last unit
+after restore, with USD 10 total sale COGS and the original database unchanged.
+This does not verify a production backup or a complete Supabase restore.
