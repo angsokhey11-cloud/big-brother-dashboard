@@ -115,3 +115,5 @@ jobs:
         run: |
           bash inventory-v2-prep/tests/invoice-cancel-source-test.sh
           psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/invoice-cancel-test.sql
+      - name: Test reported batch damage, exact-cost custody and warehouse receipt
+        run: bash inventory-v2-prep/tests/held-damage-test.sh

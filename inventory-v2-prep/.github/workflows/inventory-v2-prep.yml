@@ -1,0 +1,119 @@
+name: Inventory V2 isolated accounting tests
+on:
+  push:
+    branches: [inventory-v2-prep]
+    paths: ['inventory-v2-prep/**', '.github/workflows/inventory-v2-prep.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.ref == 'refs/heads/inventory-v2-prep'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic-only
+          POSTGRES_DB: inventory_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: synthetic-only
+      PGDATABASE: inventory_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create isolated test roles and install disabled candidate
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -c 'create role anon; create role authenticated;'
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/core.sql
+      - name: Test accounting transactions in rollback
+        run: psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/core-test.sql
+      - name: Confirm no fixture transactions remain
+        run: |
+          test "$(psql -Atc 'select count(*) from bb_inventory_v2.event')" = 0
+          test "$(psql -Atc 'select enabled from bb_inventory_v2.control')" = f
+      - name: Test simultaneous stock deductions and retries
+        run: bash inventory-v2-prep/tests/concurrency.sh
+      - name: Install synthetic legacy schema and bridge
+        run: |
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/legacy-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/bridge.sql
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/extra.sql
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/reporting.sql
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/advanced.sql
+      - name: Test legacy movement bridge and report routing in rollback
+        run: psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/bridge-test.sql
+      - name: Test stock swaps, damage claims, writeoff links and borrow obligations
+        run: psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/advanced-test.sql
+      - name: Verify no fixture movement or enabled gate remains
+        run: |
+          test "$(psql -Atc 'select count(*) from public.stock_activity')" = 0
+          test "$(psql -Atc 'select count(*) from bb_inventory_v2.bridge_row')" = 0
+          test "$(psql -Atc 'select enabled from bb_inventory_v2.control')" = f
+      - name: Verify quantity-only client contract
+        run: node inventory-v2-prep/tests/unified-stock-test.mjs
+      - name: Test concurrent legacy invoices and rollback of linked expense
+        run: bash inventory-v2-prep/tests/bridge-concurrency.sh
+      - name: Verify exact legacy source patches and versioned read RPCs
+        run: bash inventory-v2-prep/tests/patch-test.sh
+      - name: Test actual patched stock adjustment RPC with unified quantity and expiry
+        run: bash inventory-v2-prep/tests/swap-test.sh
+      - name: Test actual damage clearance and writeoff RPCs
+        run: bash inventory-v2-prep/tests/damage-test.sh
+      - name: Test actual stock-flow and exchange receiving RPCs
+        run: bash inventory-v2-prep/tests/exchange-test.sh
+      - name: Test actual supplier recovery settlement RPC
+        run: bash inventory-v2-prep/tests/recovery-test.sh
+      - name: Test actual customer borrow and clearance RPCs
+        run: bash inventory-v2-prep/tests/borrow-test.sh
+      - name: Install purchase cost provenance and exact purchase editor patches
+        run: |
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/purchase-correction-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/purchase-correction.sql
+          bash inventory-v2-prep/tests/purchase-correction-test.sh
+      - name: Test actual COGS and income statement RPCs with Stock Settlement
+        run: bash inventory-v2-prep/tests/finance-test.sh
+      - name: Verify unified COGS presentation and historical label restoration
+        run: node inventory-v2-prep/tests/unified-cogs-ui-test.mjs
+      - name: Verify Stock Flow versioned payload and actual patched expiry/save adapters
+        run: |
+          node inventory-v2-prep/tests/stock-flow-contract-test.mjs
+          bash inventory-v2-prep/tests/stock-flow-wiring-test.sh
+      - name: Verify canonical single-quantity Stock Flow desktop and mobile picker
+        run: bash inventory-v2-prep/tests/quantity-picker-wiring-test.sh
+      - name: Test actual Live Stock, Batch Stock and Adjustment read RPCs
+        run: bash inventory-v2-prep/tests/stock-read-test.sh
+      - name: Test versioned remaining Stock Flow and Stock Report screens
+        run: bash inventory-v2-prep/tests/remaining-stock-test.sh
+      - name: Test actual unified Batch Editor correction, expiry plan and stable retry
+        run: bash inventory-v2-prep/tests/batch-edit-test.sh
+      - name: Test compensating invoice delta planner with original issue provenance
+        run: |
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/invoice-delta-plan.sql
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/invoice-delta-plan-test.sql
+      - name: Install and test actual invoice editor with compensated stock postings
+        run: |
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/invoice-edit-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/invoice-edit-adapter.sql
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/invoice-cancel-adapter.sql
+          bash inventory-v2-prep/tests/invoice-edit-source-test.sh
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/invoice-edit-rpc-test.sql
+      - name: Verify exact cancellation patches and canonical inverse before archival
+        run: |
+          bash inventory-v2-prep/tests/invoice-cancel-source-test.sh
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/invoice-cancel-test.sql
+      - name: Test reported batch damage, exact-cost custody and warehouse receipt
+        run: bash inventory-v2-prep/tests/held-damage-test.sh
