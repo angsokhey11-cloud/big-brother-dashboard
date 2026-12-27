@@ -15,6 +15,8 @@ begin
   end if;$new$);
  if d=p then raise exception 'Invoice cancellation preview guard anchor missing';end if;
  p:=d;
+ -- Preserve the WHERE keyword when the original predicate has an additional condition.
+ d:=replace(d,'from public.stock_activity a where a.movement_id=s.stock_movement_id and','from bb_inventory_v2.active_sale_rows(s.stock_movement_id) a where');
  d:=replace(d,'from public.stock_activity a where a.movement_id=s.stock_movement_id','from bb_inventory_v2.active_sale_rows(s.stock_movement_id) a');
  if d=p then raise exception 'Cancellation preview active source anchor missing';end if;
  execute d;
@@ -37,8 +39,8 @@ begin
  if d=p then raise exception 'Invoice cancellation archive anchor missing';end if;
  p:=d;
  d:=replace(d,$old$    'stockMovements',(select coalesce(jsonb_agg(to_jsonb(x) order by x.transaction_id),'[]'::jsonb) from public.stock_activity x where x.movement_id=s.stock_movement_id),$old$,$new$    'stockMovements',(select coalesce(jsonb_agg(to_jsonb(x) order by x.transaction_id),'[]'::jsonb) from public.stock_activity x where x.movement_id=s.stock_movement_id),
-    'invoiceStockCorrections',(select coalesce(jsonb_agg(jsonb_build_object('posting',to_jsonb(ep),'movement',to_jsonb(a)) order by ep.transaction_id),'[]'::jsonb)
-      from bb_inventory_v2.invoice_edit_post ep join public.stock_activity a using(transaction_id) where ep.invoice_id=i.invoice_id),$new$);
+    'invoiceStockCorrections',(select coalesce(jsonb_agg(jsonb_build_object('posting',to_jsonb(ep),'movement',to_jsonb(correction_row)) order by ep.transaction_id),'[]'::jsonb)
+      from bb_inventory_v2.invoice_edit_post ep join public.stock_activity correction_row using(transaction_id) where ep.invoice_id=i.invoice_id),$new$);
  if d=p then raise exception 'Cancellation correction archive anchor missing';end if;
  p:=d;
  d:=replace(d,'select count(*),coalesce(sum(x.qty),0) into v_original_count,v_qty from public.stock_activity x where x.movement_id=s.stock_movement_id;',

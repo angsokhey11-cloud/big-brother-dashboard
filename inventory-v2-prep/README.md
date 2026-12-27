@@ -224,3 +224,55 @@ bb_flow_expiry in the three prefill functions, stock allocation Telegram
 v14, Sangha's bb-staff-assistant-v3 v41, bb-bank-assistant v112, or Serey v29.
 The bot review is a static source inspection, not an executed Telegram test.
 No Edge Function was deployed or changed.
+
+## Empty full-schema Supabase rehearsal (27-Dec-2026)
+
+The approved isolated Supabase development branch `inventory-v2-rehearsal` was
+created without production records. Automatic historical migration replay
+failed because the recorded migration history does not contain the original
+base schema. A schema-only reconstruction from the parent's read-only catalog
+restored 191 application tables, 781 original application functions (verified
+definition hashes), 20 views, 841 constraints, 488 indexes, 10 policies and
+186 application triggers plus the auth user sync trigger. Five outbound
+notification triggers were disabled on this branch; no production secrets,
+cron jobs, Edge Functions, storage files or transaction data were copied.
+The Supabase branch's automatic migration status remains MIGRATIONS_FAILED;
+do not merge this branch or treat it as an automated deployment rehearsal.
+
+All 33 candidate SQL files compiled and installed together on the isolated
+schema. Full-schema testing identified and fixed two cancellation defects:
+an invalid WHERE replacement in the cancellation preview and an ambiguous
+stock movement alias in the correction archive. Both are corrected in
+`patch-invoice-cancel.sql` and covered by the source regression test.
+
+Run `tests/staging-rehearsal.sql` only on the explicitly selected, empty,
+disposable rehearsal project. It uses the original authenticated application
+RPCs, real triggers and permissions, synthetic master records and a temporary
+cutover inside a single transaction. It verifies purchase plus promotions,
+independent free receipt, FEFO direct sale, expiry correction and retry,
+original-cost reductions, current-average increases, oversell rejection,
+same-day edited invoice cancellation and archive, batch issue/edit counters
+and Back Sale, older invoice cancellation rejection and dated reversal,
+daily/monthly COGS, purchase price correction and purchase variance,
+Stock Loan/Return and settlement reporting, damage custody, write-off,
+staff allowance, and denied location/unknown-user/private schema access.
+
+Observed PASS: 25 immutable inventory events; ending GOOD quantity 14 with
+USD 37.80 carrying value, plus one damaged unit at USD 2.70; net sale COGS
+USD 6.00; purchase correction USD 5.00 inventory and USD 1.00 variance;
+Stock Settlement loss USD 1.10; two noncash expenses totaling USD 5.40.
+Verified after rollback that the branch had zero users, stock movements,
+invoices, expenses, inventory events and pools, and the gate was disabled.
+The dated reversal fixture sends the legacy API's explicit empty
+`stockAllocations` array for its single-source direct line. Omitting that key
+does not work in the existing legacy RPC; mixed/group reversal and
+quantity-only reversal client routing still need acceptance testing.
+This is not a complete end-to-end release test.
+
+Remaining: full-schema acceptance for other adapters and alternate routes
+(including mixed/group reversal, batch editor, exchange, held damage,
+supplier recoveries, bots and prefill), concurrency against the full schema,
+real desktop/mobile PWA and native-device acceptance, a rehearsed opening
+snapshot/rollback procedure, and explicit production activation approval.
+No production data or schema or release channel was changed. The staging
+branch remains available for continuation and may incur branch usage charges.
