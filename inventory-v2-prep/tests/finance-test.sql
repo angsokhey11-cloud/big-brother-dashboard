@@ -48,6 +48,13 @@ begin
   or (d#>>'{statement,retainedEarningsUSD}')::numeric<>71.6 or jsonb_array_length(d#>'{stockSettlementSection,entries}')<>3
  then raise exception 'Incorrect Stock Settlement / financial report: %',d;end if;
  if (select count(*) from public.expenses)<>0 then raise exception 'Stock Settlement manufactured expenses';end if;
+ perform bb_inventory_v2.correct_purchase_receipt('purchase-c','PI-C',15,'2027-01-03',auth.uid());
+ d:=public.bb_report_income_statement(2027,1);
+ if (d#>>'{statement,purchaseCostVarianceUSD}')::numeric<>2
+  or (d#>>'{statement,cogsUSD}')::numeric<>4
+  or (d#>>'{statement,netProfitUSD}')::numeric<>70.6
+  or (d#>>'{purchaseCostVarianceSection,inventoryDeltaExactUSD}')::numeric<>3
+ then raise exception 'Purchase variance not reflected in the actual income report: %',d;end if;
  if (public.bb_report_income_statement(2026,12)#>>'{statement,netProfitUSD}')::numeric<>65 then raise exception 'Prior-period restated';end if;
  a:=public.bb_cogs_monthly_report(2027,1);
  if a->>'inventoryCostVersion'<>'2' or (a#>>'{totals,totalMonthlyCOGSUSD}')::numeric<>4

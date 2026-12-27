@@ -79,6 +79,11 @@ jobs:
         run: bash inventory-v2-prep/tests/recovery-test.sh
       - name: Test actual customer borrow and clearance RPCs
         run: bash inventory-v2-prep/tests/borrow-test.sh
+      - name: Install purchase cost provenance and exact purchase editor patches
+        run: |
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/purchase-correction-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/purchase-correction.sql
+          bash inventory-v2-prep/tests/purchase-correction-test.sh
       - name: Test actual COGS and income statement RPCs with Stock Settlement
         run: bash inventory-v2-prep/tests/finance-test.sh
       - name: Verify unified COGS presentation and historical label restoration
