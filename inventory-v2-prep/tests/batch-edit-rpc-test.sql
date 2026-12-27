@@ -62,5 +62,10 @@ begin
  if r->>'success'<>'true' or (select location_code from public.stock_batches where batch_id='BE')<>'Q'
  or exists(select 1 from public.stock_activity where batch_id='BE' and (from_location_code='Q' or to_location_code='Q' or location_code='Q'))
  or (select sum(qty) from bb_inventory_v2.lot where scope_key='B:BE')<>4 then raise exception 'Location correction changed immutable movement or stock scope';end if;
+ r:=public.bb_stock_edit_batch_location('{"batchId":"BE","locationCode":"Q","reason":"Fixture authorized","requestId":"LOC-1"}');
+ if r->>'duplicate'<>'true' then raise exception 'Authorized route retry failed';end if;
+ begin perform public.bb_stock_edit_batch_location('{"batchId":"BE","locationCode":"P","reason":"Fixture authorized","requestId":"LOC-1"}');raise exception 'MISSED';
+ exception when others then if sqlerrm not like '%routing request reused%' then raise;end if;end;
+
 end $$;
 rollback;

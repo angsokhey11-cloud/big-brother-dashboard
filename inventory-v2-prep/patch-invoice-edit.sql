@@ -7,7 +7,7 @@ begin
  if md5(d)<>'b9298cd9c9ec878ee13a632ae88cb452' then raise exception 'Invoice edit source changed';end if;
  p:=d;
  d:=replace(d,$old$  v_stock_rebuild boolean := false;$old$,$new$  v_stock_rebuild boolean := false;
-  v_v2_edit boolean:=false; v_v2_alloc jsonb:='{}';$new$);
+  v_v2_edit boolean:=false; v_v2_alloc jsonb:='{}'; v_v2_invoice public.invoices%rowtype;$new$);
  if d=p then raise exception 'Invoice edit declarations missing';end if;
  p:=d;
  d:=replace(d,$old$    v_line_id:=trim(coalesce(v_item->>'lineId',''));
@@ -46,7 +46,10 @@ begin
     end if;
     if v_stock_rebuild then
       v_v2_edit:=true;
-      v_v2_alloc:=bb_inventory_v2.correct_invoice_stock(v_invoice,v_norm_items,v_new_invoice_no,v_customer_id,v_customer_name);
+      v_v2_invoice:=v_invoice;
+      v_v2_invoice.salesperson_staff_id:=v_staff_id;
+      v_v2_invoice.salesperson_name_snapshot:=v_staff_name;
+      v_v2_alloc:=bb_inventory_v2.correct_invoice_stock(v_v2_invoice,v_norm_items,v_new_invoice_no,v_customer_id,v_customer_name);
     end if;
   end if;
   if v_stock_rebuild and not v_v2_edit then

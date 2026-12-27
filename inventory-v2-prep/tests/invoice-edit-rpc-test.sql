@@ -6,32 +6,39 @@ insert into public.staff(staff_id,staff_name,status) values('IE-ST','Fixture','a
 insert into public.app_users(user_id,staff_id,active,email) values(auth.uid(),'IE-ST',true,'fixture@example.invalid');
 insert into public.customers(customer_id,customer_name,active,location_code) values('IE-C','Fixture Customer',true,'P');
 insert into public.products(product_code,product_name,unit,active,track_stock,item_type) values
- ('IE-A','A','pcs',true,true,'PRODUCT'),('IE-B','B','pcs',true,true,'PRODUCT'),('IE-C-SKU','C','pcs',true,true,'PRODUCT');
+ ('IE-A','A','pcs',true,true,'PRODUCT'),('IE-B','B','pcs',true,true,'PRODUCT'),('IE-C-SKU','C','pcs',true,true,'PRODUCT'),('IE-GA','GA','pcs',true,true,'PRODUCT'),('IE-GB','GB','pcs',true,true,'PRODUCT');
+insert into public.product_group_mapping values('IE-GA','IE-GROUP',true,'active'),('IE-GB','IE-GROUP',true,'active');
 insert into public.invoices(invoice_id,invoice_no,invoice_date,customer_id,customer_name_snapshot,currency,grand_total,batch_id,location_code,payment_method,subtotal,amount_paid,outstanding,reversal_amount)
 values('IE1','INV-IE1',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-C','Fixture Customer','USD',40,null,'P','Credit',40,0,40,0),
- ('IE2','INV-IE2',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-C','Fixture Customer','USD',20,'IE-BATCH','P','Credit',20,0,20,0);
-update public.invoices set exchange_rate=1,discount=0 where invoice_id in ('IE1','IE2');
-insert into public.stock_batches(batch_id,batch_date,location_code,status,issued_qty,sold_qty) values('IE-BATCH',current_date,'P','Open',5,2);
+ ('IE2','INV-IE2',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-C','Fixture Customer','USD',20,'IE-BATCH','P','Credit',20,0,20,0),
+ ('IE3','INV-IE3',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-C','Fixture Customer','USD',30,'IE-G','P','Credit',30,0,30,0);
+update public.invoices set exchange_rate=1,discount=0 where invoice_id in ('IE1','IE2','IE3');
+insert into public.stock_batches(batch_id,batch_date,location_code,status,issued_qty,sold_qty) values('IE-BATCH',current_date,'P','Open',5,2),('IE-G',current_date,'P','Open',8,3);
 insert into public.stock_batch_items(batch_id,product_code,issued_qty,sold_qty_snapshot,pending_qty_snapshot,purchased_issued_qty,purchased_sold_qty_snapshot,purchased_pending_qty_snapshot,zero_cost_pending_qty_snapshot,zero_cost_sold_qty_snapshot)
- values('IE-BATCH','IE-B',5,2,3,5,2,3,0,0);
-insert into public.sales_stock_sync(invoice_id,stock_movement_id) values('IE1','IE-M1'),('IE2','IE-M2');
+ values('IE-BATCH','IE-B',5,2,3,5,2,3,0,0),('IE-G','IE-GA',4,2,2,4,2,2,0,0),('IE-G','IE-GB',4,1,3,0,0,0,3,1);
+update public.stock_batch_items set zero_cost_issued_qty=4 where batch_id='IE-G' and product_code='IE-GB';
+insert into public.sales_stock_sync(invoice_id,stock_movement_id) values('IE1','IE-M1'),('IE2','IE-M2'),('IE3','IE-M3');
 insert into public.invoice_lines(line_id,invoice_id,line_no,entry_type,product_code,display_product_code,product_name_snapshot,qty,unit_price,line_total,stock_allocation_json)
 values('IE-L1','IE1',1,'EXACT','IE-A','IE-A','A',4,10,40,'[{"source":"PURCHASED","qty":4}]'),
  ('IE-L2','IE2',1,'EXACT','IE-B','IE-B','B',2,10,20,'[{"productCode":"IE-B","source":"PURCHASED","qty":2}]');
+insert into public.invoice_lines(line_id,invoice_id,line_no,entry_type,product_group_code,display_product_code,product_name_snapshot,qty,unit_price,line_total,stock_allocation_json) values('IE-L3','IE3',1,'GROUP','IE-GROUP','IE-GROUP','Group',3,10,30,'[{"productCode":"IE-GA","source":"PURCHASED","qty":2},{"productCode":"IE-GB","source":"ZERO_COST","qty":1}]');
 -- Technical opening quantities are seeded while disabled; canonical pool
 -- and expiry state are independently seeded before active sales.
 insert into public.stock_activity(transaction_id,movement_id,activity_date,product_code,qty,location_code,from_bucket,to_bucket,to_location_code,movement_type)
 values('TRX-000001','STK-000001',current_date,'IE-A',10,'P','EXTERNAL','WAREHOUSE_GOOD','P','PURCHASE'),
  ('TRX-000002','STK-000002',current_date,'IE-B',5,'P','EXTERNAL','BATCH_PENDING','P','BATCH_STOCK'),
- ('TRX-000006','STK-000004',current_date,'IE-C-SKU',5,'P','EXTERNAL','WAREHOUSE_GOOD','P','PURCHASE');
+ ('TRX-000006','STK-000004',current_date,'IE-C-SKU',5,'P','EXTERNAL','WAREHOUSE_GOOD','P','PURCHASE'),
+ ('TRX-000007','STK-000005',current_date,'IE-GA',4,'P','EXTERNAL','BATCH_PENDING','P','BATCH_STOCK'),('TRX-000008','STK-000006',current_date,'IE-GB',4,'P','EXTERNAL','BATCH_ZERO_COST','P','BATCH_STOCK');
 set constraints all immediate;
 set constraints all deferred;
-insert into bb_inventory_v2.pool values('IE-A','GOOD',10,20),('IE-B','GOOD',5,10),('IE-C-SKU','GOOD',5,15);
-insert into bb_inventory_v2.lot values('IE-A','GOOD','W:P','2029-01-01',10),('IE-B','GOOD','B:IE-BATCH','2029-01-01',5),('IE-C-SKU','GOOD','W:P','2029-01-01',5);
+insert into bb_inventory_v2.pool values('IE-A','GOOD',10,20),('IE-B','GOOD',5,10),('IE-C-SKU','GOOD',5,15),('IE-GA','GOOD',4,8),('IE-GB','GOOD',4,4);
+insert into bb_inventory_v2.lot values('IE-A','GOOD','W:P','2029-01-01',10),('IE-B','GOOD','B:IE-BATCH','2029-01-01',5),('IE-C-SKU','GOOD','W:P','2029-01-01',5),('IE-GA','GOOD','B:IE-G','2029-01-01',4),('IE-GB','GOOD','B:IE-G','2029-01-02',4);
 update bb_inventory_v2.control set cutover=date_trunc('month',now() at time zone 'Asia/Phnom_Penh')::date,snapshot_ref='INVOICE_EDIT',enabled=true;
 insert into public.stock_activity(transaction_id,movement_id,activity_date,product_code,qty,location_code,from_bucket,to_bucket,from_location_code,movement_type,client_request_id,batch_id)
 values('TRX-000003','IE-M1',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-A',4,'P','WAREHOUSE_GOOD','EXTERNAL','P','DIRECT_SALE','INVOICE:IE-L1',null),
- ('TRX-000004','IE-M2',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-B',2,'P','BATCH_PENDING','EXTERNAL','P','BATCH_SALE','BATCH-INVOICE:IE-L2','IE-BATCH');
+ ('TRX-000004','IE-M2',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-B',2,'P','BATCH_PENDING','EXTERNAL','P','BATCH_SALE','BATCH-INVOICE:IE-L2','IE-BATCH'),
+ ('TRX-000009','IE-M3',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-GA',2,'P','BATCH_PENDING','EXTERNAL','P','BATCH_SALE','BATCH-INVOICE:IE-L3:A','IE-G'),
+ ('TRX-000010','IE-M3',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-GB',1,'P','BATCH_ZERO_COST','EXTERNAL','P','BATCH_SALE','BATCH-INVOICE:IE-L3:B','IE-G');
 insert into public.stock_activity(transaction_id,movement_id,activity_date,product_code,qty,location_code,from_bucket,to_bucket,to_location_code,movement_type,purchase_item_id,expiry_date,line_value)
  values('TRX-000005','STK-000003',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-A',4,'P','EXTERNAL','WAREHOUSE_GOOD','P','PURCHASE','IE-PURCHASE','2029-01-02',16);
 set constraints all immediate;
@@ -106,6 +113,16 @@ begin
  set constraints all immediate;
  if (select sum(cogs_usd) from bb_inventory_v2.event where product_code='IE-B')<>0
  or (select qty from bb_inventory_v2.pool where product_code='IE-B' and pool_key='GOOD')<>5 then raise exception 'Corrected invoice cancellation used gross rather than remaining COGS';end if;
+ -- Group lines retain actual multi-SKU source allocation, including
+ -- the old technical free bucket (which still carries canonical value).
+ p:='{"invoiceId":"IE3","invoiceNo":"INV-IE3","customerId":"IE-C","paymentMethod":"Credit","locationCode":"P","items":[{"lineId":"IE-L3","qty":2,"unitPrice":10}]}';
+ perform public.bb_sales_history_update_invoice_core_access_v1(p);
+ if (select sum(qty) from bb_inventory_v2.active_sale_rows('IE-M3'))<>2 then raise exception 'Group reduction failed';end if;
+ perform public.bb_sales_history_update_invoice_core_access_v1(jsonb_set(p,'{items,0,qty}','5'));
+ if (select sum(qty) from bb_inventory_v2.active_sale_rows('IE-M3'))<>5
+ or (select sum(pending_qty_snapshot) from public.stock_batch_items where batch_id='IE-G')<>3
+ or (select sum(sold_qty_snapshot) from public.stock_batch_items where batch_id='IE-G')<>5
+ then raise exception 'Group increase or technical source counters failed';end if;
  update bb_inventory_v2.control set locked_through=(now() at time zone 'Asia/Phnom_Penh')::date where singleton;
  p:=jsonb_build_object('invoiceId','IE1','invoiceNo','INV-IE1','customerId','IE-C','paymentMethod','Credit','locationCode','P',
   'items',jsonb_build_array(jsonb_build_object('lineId',lid,'qty',2,'unitPrice',99)));

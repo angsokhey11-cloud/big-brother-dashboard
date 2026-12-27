@@ -85,6 +85,25 @@ begin
 
   v_after:=$new$);
   if d=old_d then raise exception 'Batch historical route close anchor missing: %',sig;end if;
+  old_d:=d;
+  d:=replace(d,$old$  if found then
+    return jsonb_build_object($old$,$new$  if found then
+    if (select enabled from bb_inventory_v2.control where singleton) and (
+      v_existing.edited_by_user_id is distinct from v_editor_user
+      or v_existing.batch_id is distinct from v_batch_id
+      or v_existing.reason is distinct from v_reason
+      or v_existing.after_payload->>'locationCode' is distinct from v_new_location
+      or not public.bb_has_location_access(v_existing.after_payload->>'locationCode')
+      or not public.bb_has_location_access(v_existing.before_payload->>'locationCode')
+      ROUTE_HEADER_CHECK
+    ) then raise exception 'Batch routing request reused with different actor, access or payload';end if;
+    return jsonb_build_object($new$);
+  if d=old_d then raise exception 'Batch routing retry anchor missing: %',sig;end if;
+  d:=replace(d,'ROUTE_HEADER_CHECK',case when sig like '%header%' then $header$
+      or v_existing.after_payload->>'salesmanStaffId' is distinct from v_salesman_id
+      or v_existing.after_payload->>'driverStaffId' is distinct from v_driver_id
+      or coalesce(v_existing.after_payload->>'driver2StaffId','') is distinct from coalesce(v_driver2_id,'')
+      $header$ else '' end);
   execute d;
  end loop;
 end $patch$;
