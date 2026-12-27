@@ -69,3 +69,5 @@ jobs:
         run: bash inventory-v2-prep/tests/bridge-concurrency.sh
       - name: Verify exact legacy source patches and versioned read RPCs
         run: bash inventory-v2-prep/tests/patch-test.sh
+      - name: Test actual patched stock adjustment RPC with unified quantity and expiry
+        run: bash inventory-v2-prep/tests/swap-test.sh
