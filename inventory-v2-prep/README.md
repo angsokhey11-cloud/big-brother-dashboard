@@ -77,3 +77,7 @@ Approved public naming: **Stock Loan**, **Stock Loan Return**, **Outstanding Sto
 
 ## Single quantity Stock Flow picker
 `frontend/quantity-picker-patches/` builds on both earlier frontend patch bundles, version-gating a shared canonical quantity picker and editable movement rows for Batch Stock, Back Sale, Staff Allowance and Warehouse Damage. Source/dates remain server-authorized and the previous save/expiry contract removes the legacy cost split before posting. The actual desktop/mobile code paths are exercised with exact-pinned snapshots, including legacy fallback and changed-source rejection. See the bundle README for excluded workflows and the remaining activation gates.
+
+### Remaining stock-report and movement-screen candidate
+
+After `reporting.sql` and the schema-dependent legacy adapters, install `stock-read-model.sql` and then `patch-stock-read-model.sql` **only in the isolated rehearsal schema**. Existing public RPCs keep their permission checks and original shape in V1. V2 Live Stock returns canonical good and damaged carrying values; stock swap snapshot supplies the signed-in controller and scoped warehouse lots; open batch details verify exact quantities and show expiry rows. `frontend/remaining-stock-patches` is the next pinned patch layer. The V2 legacy batch editor action is intentionally unavailable pending complete edit parity; this is not yet a deployable release.

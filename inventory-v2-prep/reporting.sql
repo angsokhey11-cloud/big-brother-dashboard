@@ -31,6 +31,17 @@ create function bb_inventory_v2.scope_plan(p_scope text)
 returns jsonb language plpgsql stable security invoker set search_path='' as $$
 declare result jsonb; mismatch boolean;
 begin
+ if left(p_scope,2)='D:' then
+  if nullif(substr(p_scope,3),'') is null or p_scope like 'D:HELD:%' then raise exception 'Invalid damaged warehouse scope';end if;
+  with expiry as (
+   select l.product_code, l.expiry_key,sum(l.qty) qty from bb_inventory_v2.lot l
+   where l.scope_key=p_scope and l.pool_key like 'D:%' and l.qty>0 group by 1,2
+  ), products as (
+   select product_code,sum(qty) qty,jsonb_agg(jsonb_build_object('expiryDate',coalesce(nullif(expiry_key,'infinity'::date)::text,'unknown'),'qty',qty) order by expiry_key) lots
+   from expiry group by product_code
+  ) select coalesce(jsonb_object_agg(product_code,jsonb_build_object('inventoryCostVersion',2,'quantity',qty,'lots',lots)),'{}'::jsonb) into result from products;
+  return result;
+ end if;
  if left(p_scope,2) not in ('W:','B:') or nullif(substr(p_scope,3),'') is null then raise exception 'Invalid scope';end if;
  with compat as (
   select i.product_code,i.purchased_pending_qty_snapshot p,i.zero_cost_pending_qty_snapshot z

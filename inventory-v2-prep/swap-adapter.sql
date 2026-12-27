@@ -17,7 +17,7 @@ declare
  lines jsonb:='[]';deltas jsonb:='[]';response jsonb;rev text;before_qty numeric;
 begin
  if actor is null or public.bb_is_active_user() is not true or public.bb_stock_keyin_route_access('create') is not true
- or public.bb_has_location_access(p_location) is not true or not (select enabled from bb_inventory_v2.control where singleton)
+ or public.bb_has_location_access(p_location) is not true or p_controller is distinct from public.bb_actor_staff_id() or not (select enabled from bb_inventory_v2.control where singleton)
  then raise exception 'Stock swap access denied';end if;
  if nullif(p_request,'') is null or jsonb_typeof(items) is distinct from 'array' or jsonb_array_length(items)<2 then raise exception 'Invalid stock swap';end if;
  -- The enclosing writer acquired BB_STOCK_WRITE already. Keep it here too

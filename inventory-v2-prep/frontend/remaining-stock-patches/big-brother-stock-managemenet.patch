@@ -1,0 +1,738 @@
+diff --git a/adjustment-mobile.html b/adjustment-mobile.html
+index 8868c93..1422ec3 100644
+--- a/adjustment-mobile.html
++++ b/adjustment-mobile.html
+@@ -109,7 +109,7 @@ document.body.classList.add('bb-adjust-mobile');
+ const refresh=document.getElementById('refreshBtn');
+ if(refresh){refresh.title='Refresh Stock';refresh.setAttribute('aria-label','Refresh Stock')}
+ const title=document.querySelector('.title');if(title)title.textContent='🔁 Stock Swap Adjustment';
+-const subtitle=document.querySelector('.subtitle');if(subtitle)subtitle.textContent='Swap Purchased Warehouse stock between SKUs. OUT must equal IN.';
++const subtitle=document.querySelector('.subtitle');if(subtitle)subtitle.textContent='Swap warehouse stock between SKUs. OUT must equal IN.';
+ const add=document.getElementById('addBtn');if(add)add.textContent='＋ Add Swap Line';
+ const clear=document.getElementById('clearBtn');if(clear)clear.textContent='Clear Draft';
+ const save=document.getElementById('saveBtn');if(save)save.textContent='Save Stock Swap';
+@@ -117,7 +117,7 @@ const save=document.getElementById('saveBtn');if(save)save.textContent='Save Sto
+ `;
+ 
+ try{
+- const response=await fetch('adjustment.html?v=20261116-many-to-many-v3',{cache:'no-store'});
++ const response=await fetch('adjustment.html?v=inventory-v2-swap-candidate',{cache:'no-store'});
+  if(!response.ok)throw new Error('Could not load Stock Swap source.');
+  let html=await response.text();
+  const headClose=html.toLowerCase().indexOf('</head>');
+diff --git a/adjustment.html b/adjustment.html
+index 2162f94..6086d0a 100644
+--- a/adjustment.html
++++ b/adjustment.html
+@@ -67,7 +67,7 @@ button{cursor:pointer}
+       </div>
+ 
+       <div class="card">
+-        <div class="section-title"><span>2. Add Swap Products</span><small>Purchased Warehouse only · Zero-Cost protected</small></div>
++        <div class="section-title"><span>2. Add Swap Products</span><small id="stockBasis">Purchased Warehouse only · Zero-Cost protected</small></div>
+         <div class="field search-picker">
+           <label>Search Product</label>
+           <input id="productSearch" autocomplete="off" placeholder="Search product name, code or barcode">
+@@ -89,6 +89,7 @@ button{cursor:pointer}
+           <div class="field"><label>Transferred Value</label><div class="after-box"><span>Cost carried</span><strong id="valueImpact">$0.00</strong></div></div>
+           <button id="addBtn" class="btn primary" type="button">＋ Add Swap Line</button>
+         </div>
++        <div id="swapExpiry" hidden style="margin-top:12px"><strong>Expiry quantities</strong><div id="swapExpiryRows"></div><button id="addExpiry" type="button" class="btn">Add expiry date</button><small id="swapExpiryHint"></small></div>
+       </div>
+ 
+       <div class="card">
+@@ -107,7 +108,7 @@ button{cursor:pointer}
+         <div id="valueBalance" class="side-note" style="margin-top:9px">Inventory value: Add Swap OUT products to calculate the weighted transfer cost.</div>
+ 
+         <div class="success" id="successPanel"><strong id="successTitle">Stock Swap saved.</strong><span id="successText"></span></div>
+-        <div class="save-actions"><button id="clearBtn" class="btn" type="button">Clear Preview</button><button id="saveBtn" class="btn primary" type="button" disabled>Save Stock Swap</button></div>
++        <div class="save-actions"><button id="clearBtn" class="btn" type="button">Clear Preview</button><button id="checkSwapPending" class="btn" type="button" hidden>Check previous swap</button><button id="saveBtn" class="btn primary" type="button" disabled>Save Stock Swap</button></div>
+       </div>
+     </main>
+ 
+@@ -133,10 +134,49 @@ button{cursor:pointer}
+ const $=id=>document.getElementById(id);
+ const clean=v=>String(v==null?'':v).trim();
+ const num=v=>Number(v||0);
+-const qty=v=>num(v).toLocaleString('en-US',{maximumFractionDigits:2});
++const qty=v=>num(v).toLocaleString('en-US',{maximumFractionDigits:4});
+ const money=v=>(num(v)<0?'−$':'$')+Math.abs(num(v)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+-let snapshot=null,selected=null,direction='OUT',lines=[];
++let snapshot=null,selected=null,direction='OUT',lines=[],snapshotSeq=0,saving=false;
++const v2=()=>+snapshot?.inventoryCostVersion===2;
++const balance=p=>num(v2()?p?.warehouseQty:p?.warehousePurchased);
++const pendingKey='BB_UNIFIED_STOCK_SWAP_REQUEST';
++function readPending(){return JSON.parse(localStorage.getItem(pendingKey)||'null')}
++function pendingUi(){try{$('checkSwapPending').hidden=!v2()||!readPending()}catch(e){$('checkSwapPending').hidden=true}}
++$('checkSwapPending').onclick=async()=>{if(saving||!v2())return;try{const p=readPending();if(!p)return;const d=await window.BBStockAdapter.rpc('bb_stock_movement_by_request_id',{p_request_id:p.id});if(d?.found&&d.movementId){localStorage.removeItem(pendingKey);pendingUi();clearPreview();await loadSnapshot($('location').value);setStatus('Previous Stock Swap '+d.movementId+' confirmed.','ok')}else setStatus('No confirmed swap found. Retry with the original selections only.','warn')}catch(e){setStatus(e.message||String(e),'error')}};
++function dateValid(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===v}
++function scaled(q){const n=Math.round(q*1e4);if(!Number.isFinite(q)||q<0||!Number.isSafeInteger(n)||Math.abs(q*1e4-n)>1e-5)throw Error('Enter a quantity with up to four decimal places.');return n}
++function expiryRow(date='',available=null){
++ const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap';
++ const field=document.createElement('input');field.type=direction==='IN'?'date':'text';field.value=date;field.className='swap-exp-date';field.setAttribute('aria-label','Expiry date');field.readOnly=direction==='OUT';
++ const count=document.createElement('input');count.type='number';count.step='0.0001';count.min='0';count.value='';count.style.width='125px';count.className='swap-exp-qty';count.setAttribute('aria-label','Quantity for '+(date||'expiry date'));
++ row.append(field,count);
++ if(available!==null){count.max=String(available);const note=document.createElement('small');note.textContent='Available '+qty(available);row.append(note)}
++ if(direction==='IN'){const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.onclick=()=>row.remove();row.append(remove)}
++ $('swapExpiryRows').append(row)
++}
++function renderExpiry(){
++ $('swapExpiry').hidden=!v2()||!selected;$('swapExpiryRows').replaceChildren();
++ if(!v2()||!selected)return;
++ $('addExpiry').hidden=direction!=='IN';
++ $('swapExpiryHint').textContent=direction==='IN'?'Enter the verified physical expiry date and quantity for each incoming SKU lot.':'Enter the quantity to remove from each actual warehouse expiry lot.';
++ if(direction==='OUT')for(const lot of selected.expiryLots||[])expiryRow(lot.expiryDate,lot.qty);else expiryRow();
++}
++function readExpiry(q){
++ const parts=[],seen=new Set();let total=0;
++ for(const row of $('swapExpiryRows').children){
++  const date=row.querySelector('.swap-exp-date').value,field=row.querySelector('.swap-exp-qty'),n=scaled(Number(field.value));
++  if(!n)continue;
++  if((direction==='IN'||date!=='unknown')&&!dateValid(date))throw Error('Enter a valid expiry date.');
++  if(seen.has(date))throw Error('Combine duplicate expiry dates.');
++  if(direction==='OUT'&&n>scaled(Number(field.max)))throw Error('Expiry quantity exceeds actual warehouse balance.');
++  seen.add(date);parts.push({expiryDate:date,qty:n/1e4});total+=n;
++ }
++ if(total!==scaled(q)||total===0)throw Error('Expiry quantities must equal the swap quantity.');
++ return parts;
++}
++$('addExpiry').addEventListener('click',()=>expiryRow());
++
+ const EPS=0.000001;
+ 
+ function localDate(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+@@ -145,17 +185,20 @@ function requestId(){return 'STKADJ-'+Date.now()+'-'+Math.random().toString(36).
+ function reasonName(code){return ({SKU_SWAP:'SKU / Product Correction',PHYSICAL_COUNT:'Physical Count Reclassification',DATA_CORRECTION:'Data Entry Correction',OTHER:'Other'})[code]||''}
+ 
+ async function loadSnapshot(locationCode){
+-  setStatus('Loading current Warehouse physical stock...');
++  const ticket=++snapshotSeq;setStatus('Loading current Warehouse physical stock...');snapshot=null;$('saveBtn').disabled=true;
+   try{
+     if(!window.BBStockAdapter)throw new Error('Stock Supabase adapter did not load.');
+     const data=await window.BBStockAdapter.rpc('bb_stock_adjustment_snapshot',{p_location_code:clean(locationCode)||null});
++    if(ticket!==snapshotSeq)return;
+     snapshot=data;
++    if(v2()){document.querySelector('.subtitle').textContent='Reclassify unified warehouse stock between SKUs. Quantity and carrying value stay balanced.';document.querySelector('.notice div').textContent='Swap only: total OUT must equal total IN. Select actual expiry quantities; the ledger transfers carrying value atomically.';$('stockBasis').textContent='Unified warehouse inventory';$('selectedPurchased').previousElementSibling.textContent='Available';$('selectedZero').parentElement.hidden=true;$('afterQty').previousElementSibling.textContent='Warehouse';$('adjustQty').step='0.0001'}
+     fillSelectors();
+     renderRecent();
+     $('snapshotTime').textContent=(data.generatedAt||'').replace(' ',' · ')||'Ready';
+-    setStatus('Stock Swap ready · '+(data.locationName||data.locationCode||'Warehouse')+' · Purchased stock only.','ok');
++    setStatus('Stock Swap ready · '+(data.locationName||data.locationCode||'Warehouse')+(v2()?' · Unified inventory.':' · Purchased stock only.'),'ok');
+     if(selected){selected=(data.products||[]).find(p=>p.productCode===selected.productCode)||null;renderSelected();}
+-  }catch(error){console.error(error);setStatus(error.message||String(error),'error')}
++    renderLines();pendingUi();
++  }catch(error){if(ticket!==snapshotSeq)return;snapshot=null;$('saveBtn').disabled=true;console.error(error);setStatus(error.message||String(error),'error')}
+ }
+ 
+ function fillSelectors(){
+@@ -164,7 +207,8 @@ function fillSelectors(){
+   if((snapshot.locations||[]).some(x=>x.locationCode===keepLoc))loc.value=keepLoc;else if(snapshot.locationCode)loc.value=snapshot.locationCode;
+   const ctl=$('controller'),keepCtl=ctl.value;
+   ctl.innerHTML='<option value="">Select Inventory Controller</option>'+((snapshot.staff||[]).map(x=>'<option value="'+esc(x.staffId)+'">'+esc(x.staffName)+' — '+esc(x.staffId)+'</option>').join(''));
+-  if((snapshot.staff||[]).some(x=>x.staffId===keepCtl))ctl.value=keepCtl;
++  if(v2()){if((snapshot.staff||[]).length!==1)throw Error('Signed-in inventory controller unavailable.');ctl.value=snapshot.staff[0].staffId;ctl.disabled=true}
++  else if((snapshot.staff||[]).some(x=>x.staffId===keepCtl))ctl.value=keepCtl;
+ }
+ 
+ function searchProducts(){
+@@ -173,19 +217,19 @@ function searchProducts(){
+   const box=$('searchResults');
+   if(!q){box.classList.remove('open');box.innerHTML='';return}
+   const rows=(snapshot.products||[]).filter(p=>[p.productName,p.productCode,p.barcode,p.category].join(' ').toLowerCase().includes(q)).slice(0,30);
+-  box.innerHTML=rows.length?rows.map(p=>'<div class="result" data-code="'+esc(p.productCode)+'"><strong>'+esc(p.productName||p.productCode)+'</strong><span>'+esc(p.productCode)+(p.unit?' · '+esc(p.unit):'')+' · Purchased '+qty(p.warehousePurchased)+' · Zero-Cost '+qty(p.warehouseZeroCost)+' protected</span></div>').join(''):'<div class="empty">No product found.</div>';
++  box.innerHTML=rows.length?rows.map(p=>'<div class="result" data-code="'+esc(p.productCode)+'"><strong>'+esc(p.productName||p.productCode)+'</strong><span>'+esc(p.productCode)+(p.unit?' · '+esc(p.unit):'')+(v2()?' · Available '+qty(balance(p)):' · Purchased '+qty(p.warehousePurchased)+' · Zero-Cost '+qty(p.warehouseZeroCost)+' protected')+'</span></div>').join(''):'<div class="empty">No product found.</div>';
+   box.classList.add('open');
+   box.querySelectorAll('.result').forEach(el=>el.addEventListener('click',()=>selectProduct(el.dataset.code)));
+ }
+-function selectProduct(code){selected=(snapshot.products||[]).find(p=>p.productCode===code)||null;$('productSearch').value=selected?selected.productName:'';$('searchResults').classList.remove('open');renderSelected();$('adjustQty').focus()}
++function selectProduct(code){if(saving||!snapshot)return;selected=(snapshot.products||[]).find(p=>p.productCode===code)||null;$('productSearch').value=selected?selected.productName:'';$('searchResults').classList.remove('open');renderSelected();$('adjustQty').focus()}
+ function renderSelected(){
+   $('selectedName').textContent=selected?(selected.productName||selected.productCode):'No product selected';
+   $('selectedMeta').textContent=selected?[selected.productCode,selected.unit,selected.category].filter(Boolean).join(' · '):'Search and select a product above.';
+-  $('selectedPurchased').textContent=qty(selected?.warehousePurchased);
++  $('selectedPurchased').textContent=qty(balance(selected));
+   $('selectedZero').textContent=qty(selected?.warehouseZeroCost);
+-  $('selectedPhysical').textContent=qty(selected?.warehousePurchased);
+-  $('selectedCost').textContent=money(selected?.averageCost);
+-  updateCalc();
++  $('selectedPhysical').textContent=qty(balance(selected));
++  $('selectedCost').textContent=selected?.averageCost==null&&v2()?'—':money(selected?.averageCost);
++  renderExpiry();updateCalc();
+ }
+ function swapTotals(){
+   const outs=lines.filter(x=>x.direction==='OUT'),ins=lines.filter(x=>x.direction==='IN');
+@@ -195,9 +239,9 @@ function swapTotals(){
+   const transferCost=outQty>EPS?outValue/outQty:0;
+   return {outQty,inQty,outValue,bookedOutValue,transferCost,balanced:outQty>EPS&&inQty>EPS&&Math.abs(outQty-inQty)<=EPS};
+ }
+-function setDirection(next){direction=next;$('increaseBtn').classList.toggle('active',direction==='IN');$('decreaseBtn').classList.toggle('active',direction==='OUT');updateCalc()}
++function setDirection(next){if(saving)return;direction=next;$('increaseBtn').classList.toggle('active',direction==='IN');$('decreaseBtn').classList.toggle('active',direction==='OUT');renderExpiry();updateCalc()}
+ function updateCalc(){
+-  const before=num(selected?.warehousePurchased),q=Math.max(0,num($('adjustQty').value));
++  const before=balance(selected),q=Math.max(0,num($('adjustQty').value));
+   const after=direction==='IN'?before+q:before-q;
+   const totals=swapTotals(),cost=direction==='OUT'?num(selected?.averageCost):num(totals.transferCost);
+   const impact=(direction==='IN'?1:-1)*q*cost;
+@@ -207,21 +251,23 @@ function updateCalc(){
+   $('valueImpact').style.color=impact<0?'var(--red)':impact>0?'var(--green)':'var(--navy)';
+ }
+ function addLine(){
+-  if(!selected){setStatus('Select a Product first.','warn');return}
++  if(saving)return;
++  if(!snapshot||!selected){setStatus('Select a Product first.','warn');return}
+   if(lines.some(x=>x.productCode===selected.productCode)){setStatus(selected.productName+' is already in this Swap. Remove it first if you want to change it.','warn');return}
+   const q=num($('adjustQty').value);if(!(q>0)){setStatus('Swap Qty must be greater than 0.','warn');return}
+-  const before=num(selected.warehousePurchased),cost=num(selected.averageCost);
++  const before=balance(selected),cost=num(selected.averageCost);let expiryParts;
++  if(v2())try{expiryParts=readExpiry(q)}catch(e){setStatus(e.message,'error');return}
+   if(direction==='OUT'){
+-    if(q>before+EPS){setStatus('Swap OUT blocked: '+selected.productName+' has only '+qty(before)+' Purchased Warehouse stock. Zero-Cost stock is protected.','error');return}
+-    if(!(cost>0)){setStatus('Swap OUT blocked: '+selected.productName+' has no valid Purchased inventory cost.','error');return}
++    if(q>before+EPS){setStatus('Swap OUT blocked: '+selected.productName+' has only '+qty(before)+(v2()?' warehouse stock.':' Purchased Warehouse stock. Zero-Cost stock is protected.'),'error');return}
++    if(v2()?(selected.averageCost==null||cost<0):!(cost>0)){setStatus('Swap OUT blocked: '+selected.productName+' has no valid inventory cost.','error');return}
+   }
+   const after=direction==='IN'?before+q:before-q;
+-  lines.push({productCode:selected.productCode,productName:selected.productName,unit:selected.unit,beforeQty:before,direction,qty:q,afterQty:after,averageCost:cost});
++  lines.push({productCode:selected.productCode,productName:selected.productName,unit:selected.unit,beforeQty:before,direction,qty:q,afterQty:after,averageCost:cost,...(v2()?{expiryParts}:{})});
+   selected=null;$('productSearch').value='';$('adjustQty').value='';renderSelected();renderLines();
+   const totals=swapTotals();
+   setStatus(totals.balanced?'Stock Swap is balanced and ready to save.':'Swap line added · Total OUT must equal Total IN before Save.',totals.balanced?'ok':'warn')
+ }
+-function removeLine(code){lines=lines.filter(x=>x.productCode!==code);renderLines();updateCalc()}
++function removeLine(code){if(saving)return;lines=lines.filter(x=>x.productCode!==code);renderLines();updateCalc()}
+ window.bbRemoveAdjustmentLine=removeLine;
+ function renderLines(){
+   const box=$('lines'),totals=swapTotals();
+@@ -237,7 +283,7 @@ function renderLines(){
+         : Math.round((num(x.qty)*totals.outValue/totals.inQty+Number.EPSILON)*100)/100;
+       bookedIn+=value;
+     }
+-    return '<div class="line-row"><div class="line-product"><strong>'+esc(x.productName||x.productCode)+'</strong><span>'+esc(x.productCode)+(x.unit?' · '+esc(x.unit):'')+'</span></div><div class="num">'+qty(x.beforeQty)+'</div><div style="text-align:right"><span class="pill '+(x.direction==='IN'?'increase':'decrease')+'">'+(x.direction==='IN'?'+ Swap IN':'− Swap OUT')+'</span></div><div class="num '+(x.direction==='IN'?'good':'bad')+'">'+(x.direction==='IN'?'+':'−')+qty(x.qty)+'</div><div class="num">'+qty(x.afterQty)+'</div><div class="num">'+(lineCost>0?money(lineCost):'Pending OUT')+'</div><div class="num '+(value>0?'good':value<0?'bad':'')+'">'+(lineCost>0?money(value):'—')+'</div><div style="text-align:right"><button class="remove" type="button" onclick="bbRemoveAdjustmentLine(\''+esc(x.productCode)+'\')">Remove</button></div></div>';
++    return '<div class="line-row"><div class="line-product"><strong>'+esc(x.productName||x.productCode)+'</strong><span>'+esc(x.productCode)+(x.unit?' · '+esc(x.unit):'')+(x.expiryParts?' · '+x.expiryParts.map(p=>esc(p.expiryDate)+': '+qty(p.qty)).join(' / '):'')+'</span></div><div class="num">'+qty(x.beforeQty)+'</div><div style="text-align:right"><span class="pill '+(x.direction==='IN'?'increase':'decrease')+'">'+(x.direction==='IN'?'+ Swap IN':'− Swap OUT')+'</span></div><div class="num '+(x.direction==='IN'?'good':'bad')+'">'+(x.direction==='IN'?'+':'−')+qty(x.qty)+'</div><div class="num">'+qty(x.afterQty)+'</div><div class="num">'+(lineCost>0?money(lineCost):'Pending OUT')+'</div><div class="num '+(value>0?'good':value<0?'bad':'')+'">'+(lineCost>0?money(value):'—')+'</div><div style="text-align:right"><button class="remove" type="button" onclick="bbRemoveAdjustmentLine(\''+esc(x.productCode)+'\')">Remove</button></div></div>';
+   }).join(''):'<div class="empty">Add at least one Swap OUT product and one Swap IN product.</div>';
+   $('sumProducts').textContent=String(lines.length);
+   $('sumIncrease').textContent=qty(totals.inQty);
+@@ -260,15 +306,16 @@ function renderLines(){
+     $('sumNet').textContent='Need OUT '+qty(totals.inQty-totals.outQty);
+     $('sumNet').style.color='var(--red)';
+   }
+-  $('saveBtn').disabled=!totals.balanced;
++  $('saveBtn').disabled=!snapshot||!totals.balanced||saving;
+ }
+ function renderRecent(){
+   const box=$('recent'),rows=snapshot?.recent||[];
+   box.innerHTML=rows.length?rows.map(r=>{const n=num(r.netQty);return '<div class="recent-row"><div><strong>'+esc(r.movementId||'-')+'</strong><span>'+esc(r.activityDate||'')+'</span></div><div><strong>'+esc(r.reason||'Adjustment')+'</strong><span>'+esc(r.controllerName||'')+(r.productCount?' · '+r.productCount+' product'+(Number(r.productCount)===1?'':'s'):'')+'</span></div><div class="net '+(n>0?'pos':n<0?'neg':'')+'">'+(n>0?'+':'')+qty(n)+'</div></div>'}).join(''):'<div class="empty">No Stock Swaps saved yet.</div>';
+ }
+-function clearPreview(){lines=[];selected=null;direction='OUT';$('increaseBtn').classList.remove('active');$('decreaseBtn').classList.add('active');$('productSearch').value='';$('adjustQty').value='';renderSelected();renderLines();$('successPanel').classList.remove('show');setStatus('Stock Swap Preview cleared.','ok')}
++function clearPreview(){if(saving)return;lines=[];selected=null;direction='OUT';$('increaseBtn').classList.remove('active');$('decreaseBtn').classList.add('active');$('productSearch').value='';$('adjustQty').value='';renderSelected();renderLines();$('successPanel').classList.remove('show');setStatus('Stock Swap Preview cleared.','ok')}
+ 
+ async function save(){
++  if(saving||!snapshot)return;
+   const totals=swapTotals();
+   if(!totals.balanced){setStatus('Stock Swap is not balanced. Total OUT must equal Total IN.','error');return}
+   const controllerId=clean($('controller').value),locationCode=clean($('location').value),reasonCode=clean($('reason').value),note=clean($('note').value);
+@@ -276,18 +323,28 @@ async function save(){
+   if(!locationCode){setStatus('Warehouse Location is required.','warn');$('location').focus();return}
+   if(!reasonCode){setStatus('Swap Reason is required.','warn');$('reason').focus();return}
+   if(reasonCode==='OTHER'&&!note){setStatus('Note is required when Adjustment Reason is Other.','warn');$('note').focus();return}
++  if(snapshot.locationCode!==locationCode){setStatus('Warehouse snapshot changed. Refresh before saving.','error');return}
+   const controller=(snapshot.staff||[]).find(x=>x.staffId===controllerId);
+-  const message='Save this Stock Swap?\n\nSwap OUT: '+qty(totals.outQty)+'\nSwap IN: '+qty(totals.inQty)+'\nWeighted IN Cost: '+money(totals.transferCost)+' per unit\nTransfer Value: '+money(totals.bookedOutValue)+'\n\nNet Warehouse Qty change: 0\nInventory Value change: $0.00\nZero-Cost stock: untouched';
++  const message='Save this Stock Swap?\n\nSwap OUT: '+qty(totals.outQty)+'\nSwap IN: '+qty(totals.inQty)+'\nWeighted IN Cost: '+money(totals.transferCost)+' per unit\nTransfer Value: '+money(totals.bookedOutValue)+'\n\nNet Warehouse Qty change: 0\nInventory Value change: $0.00'+(v2()?'\nDisplayed cost is indicative; actual ledger value is booked atomically.':'\nZero-Cost stock: untouched');
+   if(!window.confirm(message))return;
+-  $('saveBtn').disabled=true;$('refreshBtn').disabled=true;setStatus('Saving balanced Stock Swap to Supabase...');
++  saving=true;$('saveBtn').disabled=true;$('refreshBtn').disabled=true;$('location').disabled=true;setStatus('Saving balanced Stock Swap to Supabase...');
+   try{
+-    const payload={requestId:requestId(),activityDate:$('activityDate').value||localDate(),inventoryControllerStaffId:controllerId,inventoryControllerName:controller?.staffName||'',locationCode,referenceNo:clean($('reference').value),reasonCode,reasonName:reasonName(reasonCode),note,items:lines.map(x=>({productCode:x.productCode,direction:x.direction,qty:x.qty}))};
++    const payload={requestId:requestId(),activityDate:$('activityDate').value||localDate(),inventoryControllerStaffId:controllerId,inventoryControllerName:controller?.staffName||'',locationCode,referenceNo:clean($('reference').value),reasonCode,reasonName:reasonName(reasonCode),note,items:lines.map(x=>({productCode:x.productCode,direction:x.direction,qty:x.qty,...(v2()?{expiryParts:x.expiryParts}:{})})),...(v2()?{inventoryCostVersion:2}:{})};
++    if(v2()){
++      const {requestId:ignored,...body}=payload,signature=JSON.stringify(body);
++      let pending=readPending();
++      if(pending&&pending.signature!==signature)throw Error('Previous swap is unresolved. Restore the same selections and retry; do not submit a second swap.');
++      if(!pending){pending={id:payload.requestId,signature};localStorage.setItem(pendingKey,JSON.stringify(pending))}
++      payload.requestId=pending.id;
++    }
+     const result=await window.BBStockAdapter.rpc('bb_stock_save_adjustment',{p_payload:payload});
++    if(!result?.success)throw Error(result?.message||'Stock swap not confirmed. Retry with the same selections.');
++    if(v2())localStorage.removeItem(pendingKey);
+     $('successTitle').textContent='✅ Stock Swap '+(result.movementId||'')+' saved.';$('successText').textContent=(result.message||'Balanced Stock Swap saved successfully.')+' Revision '+(result.revision||'')+'.';$('successPanel').classList.add('show');
+     lines=[];selected=null;$('productSearch').value='';$('adjustQty').value='';renderSelected();renderLines();
+     await loadSnapshot(locationCode);setStatus('Stock Swap saved · OUT = IN · inventory value protected.','ok');
+   }catch(error){console.error(error);setStatus(error.message||String(error),'error')}
+-  finally{$('saveBtn').disabled=!swapTotals().balanced;$('refreshBtn').disabled=false}
++  finally{saving=false;$('saveBtn').disabled=!snapshot||!swapTotals().balanced;$('refreshBtn').disabled=false;$('location').disabled=false;pendingUi()}
+ }
+ 
+ $('activityDate').value=localDate();
+diff --git a/batch-existing-rollover-keyin-v1.js b/batch-existing-rollover-keyin-v1.js
+index 8710ac1..ad3ea32 100644
+--- a/batch-existing-rollover-keyin-v1.js
++++ b/batch-existing-rollover-keyin-v1.js
+@@ -10,7 +10,16 @@ const esc=v=>str(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"
+ const PENDING_KEY='BB_STOCK_KEYIN_EXISTING_BATCH_PENDING_V1';
+ const EPS=.000001;
+ let batches=[],sourceItems=[],selected={},loading=false,saving=false,lastRevision='',lastReceipt=null;
+-let initialized=false;
++let initialized=false,sourceEpoch=0,sourceReady=false;
++const v2=()=>!!window.BBInventoryV2?.active();
++function eligible(x){
++ const date=[window.BBLots.today(),$('activityDate')?.value||''].sort().pop();
++ return (x.expiryLots||[]).reduce((n,p)=>n+(p.expiryDate==='unknown'||p.expiryDate>=date?num(p.qty):0),0);
++}
++function validQty(q,max){return Number.isFinite(q)&&q>=0&&Math.abs(q*1e6-Math.round(q*1e6))<1e-5&&q<=max+EPS}
++const qtyText=q=>Number(q).toLocaleString("en-US",{maximumFractionDigits:6});
++function carryQty(x){return Number(selected[str(x.productCode)]??0)}
++
+ 
+ function rpc(name,args={}){
+   if(!window.BBStockAdapter||typeof window.BBStockAdapter.rpc!=='function')
+@@ -89,8 +98,27 @@ function selectOptions(){
+     )+'</option>').join('');
+   if(batches.some(b=>b.batchId===oldTarget&&b.batchId!==src.value))dst.value=oldTarget;
+ }
+-function listSource(){
+-  const b=sourceBatch();
++async function listSource(){
++  const b=sourceBatch(),epoch=++sourceEpoch;
++  sourceReady=false;sourceItems=[];
++  try{
++    const active=await window.BBInventoryV2.ready();
++    if(epoch!==sourceEpoch)return;
++    if(active){
++      const plans=b?await window.BBInventoryV2.plan('B:'+b.batchId):{};
++      if(epoch!==sourceEpoch||b?.batchId!==sourceBatch()?.batchId)return;
++      const map=new Map(lineItems(b).map(x=>[str(x.productCode),x]));
++      sourceItems=Object.entries(plans).map(([code,plan])=>{
++        if(+plan.inventoryCostVersion!==2||!Array.isArray(plan.lots)||!map.has(code)||
++          Math.abs(num(plan.quantity)-plan.lots.reduce((n,p)=>n+num(p.qty),0))>EPS)
++          throw Error('Batch expiry balance is not reconciled: '+code);
++        return {...map.get(code),pendingQty:num(plan.quantity),expiryLots:plan.lots};
++      }).filter(x=>physical(x)>EPS);
++      for(const code of Object.keys(selected))if(!sourceItems.some(x=>x.productCode===code))delete selected[code];
++      sourceReady=true;renderLines();return;
++    }
++  }catch(e){if(epoch===sourceEpoch){sourceItems=[];renderLines();status(e.message,true)}return}
++
+   sourceItems=lineItems(b).filter(x=>physical(x)>EPS);
+   const next={};
+   for(const x of sourceItems){
+@@ -102,7 +130,7 @@ function listSource(){
+     }
+   }
+   selected=next;
+-  renderLines();
++  sourceReady=true;renderLines();
+ }
+ function renderLines(){
+   const host=$('bbCarryLines');
+@@ -117,6 +145,7 @@ function renderLines(){
+   }
+   host.innerHTML=sourceItems.map((x,i)=>{
+     const code=str(x.productCode),max=physical(x),p=purchased(x),z=zero(x),part=splitFor(code,x);
++    if(v2())return '<div class="bb-carry-item"><div class="bb-carry-desc"><strong>'+ (i+1)+'. '+esc(x.productName||code)+'</strong><small>'+esc(code)+' · '+qtyText(eligible(x))+' transferable / '+qtyText(max)+' physical</small></div><label>Transfer Qty<input class="bb-carry-qty bb-carry-total-qty" type="number" min="0" step="0.000001" inputmode="decimal" max="'+eligible(x)+'" data-code="'+esc(code)+'" value="'+esc(carryQty(x))+'"></label></div>';
+     return '<div class="bb-carry-item"><div class="bb-carry-desc"><strong>'+(i+1)+'. '+esc(x.productName||code)+'</strong>'+
+       '<small>'+esc(code)+' · Available '+max+' '+esc(x.unit||'PCS')+
+       '<span class="bb-carry-source-split"> · Purchased '+p+' / Zero-Cost '+z+'</span></small></div>'+
+@@ -129,6 +158,10 @@ function renderLines(){
+   host.querySelectorAll('.bb-carry-qty').forEach(input=>input.addEventListener('input',()=>{
+     const code=input.dataset.code,source=sourceItems.find(x=>str(x.productCode)===code);
+     if(!source)return;
++    if(v2()){
++      selected[code]=input.value.trim()===''?0:Number(input.value);
++      input.dataset.invalid=validQty(carryQty(source),eligible(source))?'0':'1';preview();return;
++    }
+     const parts=splitFor(code,source);
+     parts[input.dataset.source]=num(input.value);
+     selected[code]=parts;
+@@ -144,6 +177,7 @@ function preview(){
+   if(!box)return;
+   let total=0,p=0,z=0,products=0,invalid=false;
+   for(const x of sourceItems){
++    if(v2()){const q=carryQty(x);if(!validQty(q,eligible(x)))invalid=true;if(q>EPS){total+=q;products++}continue}
+     const parts=splitFor(x.productCode,x),q=parts.purchasedQty+parts.zeroCostQty;
+     if(!(q>EPS))continue;
+     total+=q;products++;
+@@ -153,11 +187,11 @@ function preview(){
+   }
+   const left=Math.max(0,num(source?.totalRemainingQty)-total);
+   box.textContent=source
+-    ?'Selected '+products+' products · '+total+' units (Purchased '+p+', Zero-Cost '+z+')\n'+
++    ?'Selected '+products+' products · '+total+' units'+(v2()?'':' (Purchased '+p+', Zero-Cost '+z+')')+'\n'+
+       'Old Batch remaining after transfer: '+left+' units\n'+
+       (dest?'Destination '+dest.batchId+': '+num(dest.totalRemainingQty)+' → '+(num(dest.totalRemainingQty)+total)+' units':'Select a destination Open Batch.')+
+       (left<=EPS&&total>0?'\n✓ Old Batch will be ready for normal Close Batch checks.':'')+
+-      (invalid?'\n⚠ Purchased or Zero-Cost Qty exceeds the available source.':'')
++      (invalid?(v2()?'\nReview quantities against eligible expiry lots.':'\n⚠ Purchased or Zero-Cost Qty exceeds the available source.'):'')
+     :'Waiting for Source Batch.';
+   box.dataset.error=invalid?'1':'0';
+ }
+@@ -168,16 +202,16 @@ async function refresh(){
+     const data=await rpc('bb_stock_keyin_fast');
+     batches=(data.openBatches||[]).filter(b=>isOpen(b)&&num(b.totalRemainingQty)>EPS);
+     lastRevision=str(data.revision);
+-    selectOptions();listSource();
+-    status('Live stock loaded · '+batches.length+' Open Batches. Stock is not moved until you confirm Save.');
++    window.BBInventoryV2?.clear();selectOptions();await listSource();
++    if(sourceReady)status('Live stock loaded · '+batches.length+' Open Batches. Stock is not moved until you confirm Save.');
+   }catch(error){
+     status('Could not load live Batch stock: '+(error?.message||String(error)),true);
+   }finally{loading=false;setButtons(false);pendingUi()}
+ }
+ function fillAll(){
+-  if(!sourceBatch())return status('Choose your old Source Batch first.',true);
++  if(!sourceBatch()||!sourceReady)return status('Choose your old Source Batch and wait for the live balance.',true);
+   selected={};
+-  for(const x of sourceItems)selected[str(x.productCode)]={
++  for(const x of sourceItems)selected[str(x.productCode)]=v2()?eligible(x):{
+     purchasedQty:purchased(x),zeroCostQty:zero(x)
+   };
+   renderLines();
+@@ -191,9 +225,9 @@ function receipt(result){
+   if(!box)return;
+   box.hidden=false;
+   box.textContent='✓ Saved: '+str(result.sourceBatchId)+' → '+str(result.targetBatchId)+
+-    '\nMoved '+num(result.transferQty)+' units (Purchased '+
++    '\nMoved '+num(result.transferQty)+' units'+(v2()?' (unified inventory)':' (Purchased '+
+     (result.lines||[]).reduce((a,x)=>a+num(x.purchasedQty),0)+', Zero-Cost '+
+-    (result.lines||[]).reduce((a,x)=>a+num(x.zeroCostQty),0)+'). Movement '+str(result.movementId)+'.'+
++    (result.lines||[]).reduce((a,x)=>a+num(x.zeroCostQty),0)+')')+'. Movement '+str(result.movementId)+'.'+
+     (result.sourceCleared?'\nOld Batch has no remaining stock. Use Stock Report → Close Batch after checking outstanding damage.':
+       '\nOld Batch still has '+num(result.sourceRemainingQty)+' units.');
+ }
+@@ -216,12 +250,17 @@ async function checkPending(){
+   finally{setButtons(false);pendingUi()}
+ }
+ async function save(){
+-  if(saving)return;
++  if(saving||!sourceReady)return;
+   const source=sourceBatch(),dest=targetBatch();
+   if(!source||!dest)return status('Select both Source and Destination Open Batches.',true);
+   if(source.batchId===dest.batchId)return status('Source and Destination must be different.',true);
+   const items=[],split=[];let qty=0,invalid=false;
+   for(const x of sourceItems){
++    if(v2()){
++      const q=carryQty(x);if(!validQty(q,eligible(x)))invalid=true;
++      if(q>EPS){items.push({productCode:str(x.productCode),qty:q});split.push((x.productName||x.productCode)+': '+q);qty+=q}
++      continue;
++    }
+     const parts=splitFor(x.productCode,x);
+     const q=parts.purchasedQty+parts.zeroCostQty;
+     if(!(q>EPS))continue;
+@@ -233,11 +272,11 @@ async function save(){
+     qty+=q;
+   }
+   if(!items.length)return status('Enter Qty or choose Transfer All Remaining.',true);
+-  if(invalid)return status('Purchased or Zero-Cost Qty exceeds current Source stock. Please correct before Save.',true);
++  if(invalid)return status(v2()?'Review transfer quantities against eligible expiry lots.':'Purchased or Zero-Cost Qty exceeds current Source stock. Please correct before Save.',true);
+   const activityDate=str($('activityDate')?.value);
+   if(!activityDate)return status('Choose Transaction Date above.',true);
+   try{window.flowCarryPrepare(items,source.batchId)}catch(e){return status(e.message,true)}
+-  const signature=JSON.stringify({sourceBatchId:source.batchId,targetBatchId:dest.batchId,activityDate,items});
++  const signature=JSON.stringify({sourceBatchId:source.batchId,targetBatchId:dest.batchId,activityDate,items,...(v2()?{inventoryCostVersion:2}:{})});
+   let pending=pendingRead();
+   if(pending&&pending.signature!==signature){
+     status('A previous transfer request is unresolved. Use Check Previous Transfer before changing the transfer.',true);
+@@ -254,12 +293,13 @@ async function save(){
+       signature,sourceBatchId:source.batchId,targetBatchId:dest.batchId
+     };
+     pendingWrite(pending);
++    if(v2()&&pendingRead()?.id!==pending.id)return status("Cannot persist the transfer request. Enable local storage and retry.",true);
+   }
+   saving=true;setButtons(true);status('Posting stock transfer transaction…');
+   try{
+     const result=await rpc('bb_flow_save',{p_payload:{movementType:'BATCH_TRANSFER',expiryPlanVersion:1,
+       requestId:pending.id,sourceBatchId:source.batchId,targetBatchId:dest.batchId,
+-      activityDate,items
++      activityDate,items,...(v2()?{inventoryCostVersion:2}:{})
+     }});
+     if(!result?.success)throw Error(result?.message||'Transfer could not be confirmed');
+     receipt(result);pendingWrite(null);
+@@ -346,6 +386,7 @@ function makeUi(){
+   host.appendChild(panel);
+   $('bbCarryMode').addEventListener('change',applyMode);
+   $('bbCarrySource').addEventListener('change',()=>{selected={};selectOptions();listSource()});
++  $('activityDate')?.addEventListener('change',()=>{if(mode()&&v2()&&sourceReady)renderLines()});
+   $('bbCarryTarget').addEventListener('change',preview);
+   $('bbCarryRefresh').addEventListener('click',refresh);
+   $('bbCarryFillAll').addEventListener('click',fillAll);
+diff --git a/batch-v2-stock-guard.js b/batch-v2-stock-guard.js
+index 7ef20b5..fc92e15 100644
+--- a/batch-v2-stock-guard.js
++++ b/batch-v2-stock-guard.js
+@@ -2134,7 +2134,7 @@ function renderUnifiedMovement(){
+  if(!items.length){body.innerHTML='<tr><td colspan="6" class="empty">No products added yet.</td></tr>';return}
+  const picker=window.BBUnifiedStockPicker;
+  const route=movementType==='BATCH_STOCK'?(isBatchTransferSource()?'Source Batch → New Batch':'Warehouse → Batch'):
+-  movementType==='BACK_SALE'?'Batch → Warehouse':movementType==='STAFF_ALLOWANCE'?'Warehouse → Staff':'Warehouse → Damaged';
++  movementType==='BACK_SALE'?'Batch → Warehouse':movementType==='STAFF_ALLOWANCE'?'Warehouse → Staff':movementType==='DAMAGE_CLEAR'?'Damaged → Clearance':'Warehouse → Damaged';
+  body.innerHTML=items.map((item,index)=>`<tr>
+    <td><strong>${h(item.productName)}</strong></td><td>${h(item.productCode)}</td>
+    <td class="amount bb-unified-available">${picker.token()?h(picker.available(item.productCode).toLocaleString('en-US',{maximumFractionDigits:6})):'—'}</td>
+diff --git a/damaged-clearance-keyin.js b/damaged-clearance-keyin.js
+index 05caad6..7b44146 100644
+--- a/damaged-clearance-keyin.js
++++ b/damaged-clearance-keyin.js
+@@ -2386,11 +2386,11 @@
+ 
+ 
+         const available =
+-          num(
++          (window.BBUnifiedStockPicker?.active()?window.BBUnifiedStockPicker.available(item.productCode):num(
+             stockFor(
+               item.productCode
+             ).damaged
+-          );
++          ));
+ 
+ 
+         if (
+diff --git a/desktop-keyin-parity-v1.js b/desktop-keyin-parity-v1.js
+index 44700ac..f41a869 100644
+--- a/desktop-keyin-parity-v1.js
++++ b/desktop-keyin-parity-v1.js
+@@ -554,7 +554,8 @@ function mobilePool(){
+   let rows=receiving?(window.BBReportedDamageReceiving?.availableProducts?.()||[]):baseMobilePool();
+   if(t==='STOCK_DAMAGE'&&damageMode()==='BATCH')rows=window.flowReported?window.BBReportedDamageReceiving.availableProducts():window.flowBatchPool();
+   if(window.BBUnifiedStockPicker?.active()){
+-    rows=rows.filter(p=>window.BBUnifiedStockPicker.available(p.productCode)>0);
++    if(t==='DAMAGE_CLEAR')rows=Array.isArray(products)?products.slice():[];
++    rows=rows.filter(p=>window.BBUnifiedStockPicker.available(p.productCode)>0&&(t!=='DAMAGE_CLEAR'||window.flowSupplierAllows(p.productCode)));
+   }else if(t==='BATCH_STOCK'){
+     rows=rows.filter(p=>physicalAvailable(p.productCode)>EPS);
+   }else if(t==='STAFF_ALLOWANCE'){
+@@ -682,8 +683,12 @@ function syncProductLauncher(){
+ async function openProductPicker(){
+   await import('../big-brother-products-editor/company-product-order.js?v=20261221-order1').then(()=>window.BBProductOrder.ready()).catch(()=>null);
+   const t=movement();
++  try{
++    await window.BBUnifiedStockPicker.prepare();
++    if(t!==movement())return;
++  }catch(error){setStatus(clean(error?.message)||'Stock source unavailable. Refresh and retry.','error');return}
+   if(t==='DAMAGE_CLEAR'){
+-    try{await bbLoadDamageSourceBalances();await window.flowLoadSupplier()}
++    try{if(!window.BBUnifiedStockPicker.active())await bbLoadDamageSourceBalances();await window.flowLoadSupplier()}
+     catch(error){
+       if(typeof setStatus==='function')setStatus('Unable to check exact damaged stock sources: '+clean(error?.message),'error');
+       return;
+@@ -705,10 +710,6 @@ async function openProductPicker(){
+     if(typeof setStatus==='function')setStatus('Load the selected salesman damage report first.','error');
+     return;
+   }
+-  try{
+-    await window.BBUnifiedStockPicker.prepare();
+-    if(t!==movement())return;
+-  }catch(error){setStatus(clean(error?.message)||'Stock source unavailable. Refresh and retry.','error');return}
+   const overlay=$('bbMobileProductPicker');
+   if(!overlay)return;
+   $('bbMobileProductSearch').value='';
+@@ -800,6 +801,7 @@ function confirmProductQty(){
+       const picker=window.BBUnifiedStockPicker;
+       if(!picker.active()||!activeQtyToken)throw Error('Stock source changed. Reopen the product picker.');
+       const product=activeProduct;
++      if(movement()==='DAMAGE_CLEAR'&&!window.flowSupplierAllows(product.productCode))throw Error('Product is not available for the selected supplier.');
+       const selected=picker.read(product.productCode,$('bbMobileQtyInput').value,activeQtyToken);
+       if(!Array.isArray(items)||items.some(x=>clean(x.productCode)===clean(product.productCode)))
+         throw Error('This product is already in the selected stock movement.');
+diff --git a/index.html b/index.html
+index 525d51a..8e4691f 100644
+--- a/index.html
++++ b/index.html
+@@ -43,18 +43,18 @@ ${marker}`;
+     if(bodyClose<0)throw new Error('Stock Management source is missing </body>.');
+     const view=String(new URLSearchParams(location.search).get('view')||'keyin').toLowerCase();
+ 
+-    let pageScripts='<scr'+'ipt src="batch-v2-stock-guard.js?v=20261227-quantityv2"></scr'+'ipt>\n';
++    let pageScripts='<scr'+'ipt src="batch-v2-stock-guard.js?v=20261227-stockreadv2"></scr'+'ipt>\n';
+     if(view==='keyin'){
+       pageScripts+='<scr'+'ipt src="batch-incentive-mode-v1.js?v=20260918-1"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="back-sale-live-remaining.js?v=20260912-live-remaining-1"></scr'+'ipt>\n';
+-      pageScripts+='<scr'+'ipt src="damaged-clearance-keyin.js?v=20261223-flow1"></scr'+'ipt>\n';
++      pageScripts+='<scr'+'ipt src="damaged-clearance-keyin.js?v=20261227-stockreadv2"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="damaged-exchange-receive-keyin.js?v=20260910-3"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="customer-borrow-keyin-v1.js?v=20261227-stockloan1"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="batch-transaction-date-v1.js?v=20261002-1"></scr'+'ipt>\n';
+-      pageScripts+='<scr'+'ipt src="desktop-keyin-parity-v1.js?v=20261227-quantityv2"></scr'+'ipt>\n';
++      pageScripts+='<scr'+'ipt src="desktop-keyin-parity-v1.js?v=20261227-stockreadv2"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="stock-allocation-prefill-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="batch-transfer-prefill-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
+-      pageScripts+='<scr'+'ipt src="batch-existing-rollover-keyin-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
++      pageScripts+='<scr'+'ipt src="batch-existing-rollover-keyin-v1.js?v=20261227-stockreadv2"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="batch-selling-window-keyin-v1.js?v=20261112-issue1"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="back-sale-prefill-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="back-sale-desktop-edit-v1.js?v=20261227-quantityv2"></scr'+'ipt>\n';
+@@ -62,7 +62,7 @@ ${marker}`;
+     }
+     if(view==='damaged')pageScripts+='<scr'+'ipt src="damaged-stock-page.js?v=20260910-1"></scr'+'ipt>\n';
+ 
+-    if(view==='keyin')pageScripts+='<scr'+'ipt src="expiry-lots.js?v=20261227-inventoryv2"></scr'+'ipt><link rel="stylesheet" href="lots.css?v=1"><link rel="stylesheet" href="phone.css?v=2"><scr'+'ipt src="stock-flow-contract.js?v=20261227-inventoryv2"></scr'+'ipt><scr'+'ipt src="stock-quantity-picker.js?v=20261227-quantityv2"></scr'+'ipt><scr'+'ipt src="stock-flow.js?v=20261227-quantityv2" ></scr'+'ipt>';
++    if(view==='keyin')pageScripts+='<scr'+'ipt src="expiry-lots.js?v=20261227-inventoryv2"></scr'+'ipt><link rel="stylesheet" href="lots.css?v=1"><link rel="stylesheet" href="phone.css?v=2"><scr'+'ipt src="stock-flow-contract.js?v=20261227-stockreadv2"></scr'+'ipt><scr'+'ipt src="stock-quantity-picker.js?v=20261227-stockreadv2"></scr'+'ipt><scr'+'ipt src="stock-flow.js?v=20261227-stockreadv2" ></scr'+'ipt>';
+     html=html.slice(0,bodyClose)+pageScripts+html.slice(bodyClose);
+     if(view==='keyin')html=html.replace('<html lang="en">','<html lang="en" data-bb-stock-flow-boot="loading">').replace('<title>BIG BROTHER — Stock Management Zero-Cost Batch V3</title>','<title>BIG BROTHER — Stock-Flow</title>');
+     document.open();document.write(html);document.close();
+diff --git a/mobile.html b/mobile.html
+index 343b1d1..e0df8b5 100644
+--- a/mobile.html
++++ b/mobile.html
+@@ -651,7 +651,8 @@ function mobilePool(){
+   let rows=baseMobilePool();
+   if(t==='STOCK_DAMAGE'&&damageMode()==='BATCH')rows=window.flowReported?window.BBReportedDamageReceiving.availableProducts():window.flowBatchPool();
+   if(window.BBUnifiedStockPicker?.active()){
+-    rows=rows.filter(p=>window.BBUnifiedStockPicker.available(p.productCode)>0);
++    if(t==='DAMAGE_CLEAR')rows=Array.isArray(products)?products.slice():[];
++    rows=rows.filter(p=>window.BBUnifiedStockPicker.available(p.productCode)>0&&(t!=='DAMAGE_CLEAR'||window.flowSupplierAllows(p.productCode)));
+   }else if(t==='BATCH_STOCK'){
+     rows=rows.filter(p=>physicalAvailable(p.productCode)>EPS);
+   }else if(t==='STAFF_ALLOWANCE'){
+@@ -773,8 +774,12 @@ function syncProductLauncher(){
+ async function openProductPicker(){
+   await import('../big-brother-products-editor/company-product-order.js?v=20261221-order1').then(()=>window.BBProductOrder.ready()).catch(()=>null);
+   const t=movement();
++  try{
++    await window.BBUnifiedStockPicker.prepare();
++    if(t!==movement())return;
++  }catch(error){setStatus(clean(error?.message)||'Stock source unavailable. Refresh and retry.','error');return}
+   if(t==='DAMAGE_CLEAR'){
+-    try{await bbLoadDamageSourceBalances();await window.flowLoadSupplier()}
++    try{if(!window.BBUnifiedStockPicker.active())await bbLoadDamageSourceBalances();await window.flowLoadSupplier()}
+     catch(error){
+       if(typeof setStatus==='function')setStatus('Unable to check exact damaged stock sources: '+clean(error?.message),'error');
+       return;
+@@ -792,10 +797,6 @@ async function openProductPicker(){
+     if(typeof setStatus==='function')setStatus('Select an Open Batch first.','error');
+     return;
+   }
+-  try{
+-    await window.BBUnifiedStockPicker.prepare();
+-    if(t!==movement())return;
+-  }catch(error){setStatus(clean(error?.message)||'Stock source unavailable. Refresh and retry.','error');return}
+   const overlay=$('bbMobileProductPicker');
+   if(!overlay)return;
+   $('bbMobileProductSearch').value='';
+@@ -887,6 +888,7 @@ function confirmProductQty(){
+       const picker=window.BBUnifiedStockPicker;
+       if(!picker.active()||!activeQtyToken)throw Error('Stock source changed. Reopen the product picker.');
+       const product=activeProduct;
++      if(movement()==='DAMAGE_CLEAR'&&!window.flowSupplierAllows(product.productCode))throw Error('Product is not available for the selected supplier.');
+       const selected=picker.read(product.productCode,$('bbMobileQtyInput').value,activeQtyToken);
+       if(!Array.isArray(items)||items.some(x=>clean(x.productCode)===clean(product.productCode)))
+         throw Error('This product is already in the selected stock movement.');
+@@ -1070,13 +1072,13 @@ try{
+  if(!html.includes(marker))throw new Error('Stock mobile cutover marker was not found.');
+  html=html.replace(marker,cutover).replace('<title>BIG BROTHER — Stock In-Out V3.0 Fast Reference Bootstrap</title>','<title>BIG BROTHER — Stock-Flow</title>').replaceAll('Stock Database','Supabase Stock Database').replaceAll('Purchase Database','Supabase Purchase Database');
+  const bodyClose=html.toLowerCase().lastIndexOf('</body>');if(bodyClose<0)throw new Error('Stock source is missing </body>.');
+- const scripts='\n<script src="batch-v2-stock-guard.js?v=20261227-quantityv2"><\/script>\n<script src="batch-incentive-mode-v1.js?v=20260918-1"><\/script>\n<script src="back-sale-live-remaining.js?v=20260912-live-remaining-1"><\/script>\n<script src="damaged-clearance-keyin.js?v=20261223-flow1"><\/script>\n<script src="damaged-exchange-receive-keyin.js?v=20260910-3"><\/script>\n<script src="customer-borrow-keyin-v1.js?v=20261227-stockloan1"><\/script>\n<script src="batch-transaction-date-v1.js?v=20261002-1"><\/script>\n<script>'+MOBILE_PATCH+'<\/script>\n<script>'+MOBILE_UX_V2+'<\/script>\n';
++ const scripts='\n<script src="batch-v2-stock-guard.js?v=20261227-stockreadv2"><\/script>\n<script src="batch-incentive-mode-v1.js?v=20260918-1"><\/script>\n<script src="back-sale-live-remaining.js?v=20260912-live-remaining-1"><\/script>\n<script src="damaged-clearance-keyin.js?v=20261227-stockreadv2"><\/script>\n<script src="damaged-exchange-receive-keyin.js?v=20260910-3"><\/script>\n<script src="customer-borrow-keyin-v1.js?v=20261227-stockloan1"><\/script>\n<script src="batch-transaction-date-v1.js?v=20261002-1"><\/script>\n<script>'+MOBILE_PATCH+'<\/script>\n<script>'+MOBILE_UX_V2+'<\/script>\n';
+  const prefillScripts='\n<script src="stock-allocation-prefill-v1.js?v=20261224-lots1"><\/script>\n<script src="batch-transfer-prefill-v1.js?v=20261224-lots1"><\/script>\n<script src="back-sale-prefill-v1.js?v=20261224-lots1"><\/script>\n';
+  const compactBatchCss='';
+  const backSaleEditor='\n\n<script src="mobile-back-sale-edit-v1.js?v=20261227-quantityv2"><\/script>\n';
+  const sourceSelectorScript='\n<script src="back-sale-source-selector-v1.js?v=20261227-quantityv2"><\/script>\n';
+- const carryForwardScript='\n<script src="batch-existing-rollover-keyin-v1.js?v=20261224-lots1"><\/script>\n';
+- html=html.slice(0,bodyClose)+scripts+prefillScripts+compactBatchCss+backSaleEditor+sourceSelectorScript+carryForwardScript+'\n<script src="batch-selling-window-keyin-v1.js?v=20261112-issue1"><\/script>\n'+'<scr'+'ipt src="expiry-lots.js?v=20261227-inventoryv2"></scr'+'ipt><link rel="stylesheet" href="lots.css?v=1"><link rel="stylesheet" href="phone.css?v=2"><scr'+'ipt src="stock-flow-contract.js?v=20261227-inventoryv2"></scr'+'ipt><scr'+'ipt src="stock-quantity-picker.js?v=20261227-quantityv2"></scr'+'ipt><scr'+'ipt src="stock-flow.js?v=20261227-quantityv2" ></scr'+'ipt>'+html.slice(bodyClose);
++ const carryForwardScript='\n<script src="batch-existing-rollover-keyin-v1.js?v=20261227-stockreadv2"><\/script>\n';
++ html=html.slice(0,bodyClose)+scripts+prefillScripts+compactBatchCss+backSaleEditor+sourceSelectorScript+carryForwardScript+'\n<script src="batch-selling-window-keyin-v1.js?v=20261112-issue1"><\/script>\n'+'<scr'+'ipt src="expiry-lots.js?v=20261227-inventoryv2"></scr'+'ipt><link rel="stylesheet" href="lots.css?v=1"><link rel="stylesheet" href="phone.css?v=2"><scr'+'ipt src="stock-flow-contract.js?v=20261227-stockreadv2"></scr'+'ipt><scr'+'ipt src="stock-quantity-picker.js?v=20261227-stockreadv2"></scr'+'ipt><scr'+'ipt src="stock-flow.js?v=20261227-stockreadv2" ></scr'+'ipt>'+html.slice(bodyClose);
+  html=html.replace('<html lang="en">','<html lang="en" data-bb-stock-flow-boot="loading">');
+  document.open();document.write(html);document.close();
+ }catch(error){
+diff --git a/stock-flow-contract.js b/stock-flow-contract.js
+index 56a449d..359d457 100644
+--- a/stock-flow-contract.js
++++ b/stock-flow-contract.js
+@@ -4,7 +4,7 @@
+ const canonicalJson=value=>JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)
+  ?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+ const payloadIdentity=d=>{const copy={...d};delete copy.requestId;return canonicalJson(copy)};
+-const serverSplit=d=>['BATCH_STOCK','BATCH_TRANSFER','BACK_SALE','STAFF_ALLOWANCE'].includes(d.movementType)||
++const serverSplit=d=>['BATCH_STOCK','BATCH_TRANSFER','BACK_SALE','STAFF_ALLOWANCE','DAMAGE_CLEAR'].includes(d.movementType)||
+  (d.movementType==='STOCK_DAMAGE'&&d.damageSource==='WAREHOUSE');
+ function expiryPayload(d,{version,rows,readParts}){
+  const unified=()=>Number(version)===2;
+@@ -27,9 +27,9 @@ function expiryPayload(d,{version,rows,readParts}){
+        x.expiryParts.reduce((n,p)=>n+Math.round(p.qty*1e6),0)!==Math.round(x.qty*1e6))
+      throw Error('Review expiry quantities and dates for '+x.productCode+'.');
+    }
+-   if(unified()&&loanType(d.movementType)){
++   if(unified()&&(loanType(d.movementType)||d.movementType==='DAMAGE_CLEAR')){
+     if(x.qty!==Math.round(x.qty*1e4)/1e4||x.expiryParts.some(p=>p.qty!==Math.round(p.qty*1e4)/1e4))
+-     throw Error('Stock Loan quantities allow up to four decimal places.');
++     throw Error('Stock Loan and Damage Clearance quantities allow up to four decimal places.');
+     if(d.movementType==='CUSTOMER_BORROW'&&x.expiryParts.some(p=>p.expiryDate==='unknown'||!/^\d{4}-\d{2}-\d{2}$/.test(p.expiryDate)))
+      throw Error('Enter the actual expiry date for each received Stock Loan quantity.');
+    }
+diff --git a/stock-flow.js b/stock-flow.js
+index 0d87f6e..132b527 100644
+--- a/stock-flow.js
++++ b/stock-flow.js
+@@ -354,12 +354,13 @@ const quantityPicker=window.BBStockQuantityPicker.create({
+  day:()=>[BBLots.today(),el('activityDate')?.value||''].sort().pop(),load:src=>lots.load(src),readyVersion:async()=>{if(!await actorReady)throw Error('Signed-in staff identity unavailable. Refresh the form.')}
+ });
+ window.BBUnifiedStockPicker=quantityPicker;
++window.BBInventoryV2=Object.freeze({ready:async()=>{if(!await actorReady)throw Error('Signed-in staff identity unavailable. Refresh the form.');return unified()},active:unified,plan:src=>lots.load(src),clear:()=>lots.clear()});
+ function expiryControl(item,src,allow,container,carry=false){
+  const code=item.replacementProductCode||item.productCode||item.dataset?.code;
+  const canonical=unified()&&!carry&&(
+   movementType==='CUSTOMER_BORROW_CLEAR'||movementType==='STAFF_ALLOWANCE'||
+   (movementType==='STOCK_DAMAGE'&&!isBatch())||
+-  ['BATCH_STOCK','BACK_SALE'].includes(movementType));
++  ['BATCH_STOCK','BACK_SALE','DAMAGE_CLEAR'].includes(movementType));
+  const auto=carry||canonical||['BATCH_STOCK','BACK_SALE'].includes(movementType);
+  const cfg=auto?(carry?'FEFO':movementType==='BACK_SALE'?'LEFO':'FEFO'):'';
+  const qty=()=>carry?[...container.querySelectorAll('.bb-carry-qty')].reduce((n,f)=>n+Number(f.value),0):+item.qty;
+@@ -384,8 +385,8 @@ function expiryControl(item,src,allow,container,carry=false){
+   const s={src,code,parts:[],manual:!!seed};state.set(item,s);
+   // Loans, damage and allowances are not sales; preserve the existing
+   // ability to move expired stock. The server still validates source lots.
+-  const includeExpired=canonical&&['CUSTOMER_BORROW_CLEAR','STAFF_ALLOWANCE','STOCK_DAMAGE'].includes(movementType);
+-  const ed=lots.mount(content,{src,code,qty,mode:cfg,seed,compact:true,requireV2:canonical,
++  const includeExpired=canonical&&['CUSTOMER_BORROW_CLEAR','STAFF_ALLOWANCE','STOCK_DAMAGE','DAMAGE_CLEAR'].includes(movementType);
++  const ed=lots.mount(content,{src,code,qty,mode:cfg,seed,compact:true,requireV2:canonical||unified()&&carry,
+     allowExpired:includeExpired,day:()=>[BBLots.today(),el('activityDate')?.value||''].sort().pop(),
+     onChange:(ps,error)=>{s.parts=ps;show(ps,error)}});
+   ed.shell.open=true;s.ed=ed;
+@@ -412,13 +413,13 @@ function parts(item,qty,src){
+ }
+ window.flowCarry=(host,id)=>{
+  for(const row of host.querySelectorAll('.bb-carry-item')){
+- const field=row.querySelector('.bb-carry-purchased');
+- if(+row.querySelector('.bb-carry-zero').max===0){row.querySelector('.bb-carry-zero').closest('label').hidden=true;row.querySelector('.bb-carry-source-split').hidden=true}
++ const field=row.querySelector('.bb-carry-total-qty,.bb-carry-purchased');
++ if(!unified()&&+row.querySelector('.bb-carry-zero').max===0){row.querySelector('.bb-carry-zero').closest('label').hidden=true;row.querySelector('.bb-carry-source-split').hidden=true}
+  expiryControl(field,'B:'+id,false,row,true);
+  }
+ };
+ window.flowCarryPrepare=(lines,id)=>{
+- for(const line of lines){const field=[...document.querySelectorAll('#bbCarryLines .bb-carry-purchased')].find(f=>f.dataset.code===line.productCode);line.expiryParts=parts(field,line.qty,'B:'+id)}
++ for(const line of lines){const field=[...document.querySelectorAll('#bbCarryLines .bb-carry-total-qty,#bbCarryLines .bb-carry-purchased')].find(f=>f.dataset.code===line.productCode);line.expiryParts=parts(field,line.qty,'B:'+id)}
+ };
+ const report=button('Reported Damage',async()=>{
+  if(!window.flowReported)await pending();
+diff --git a/stock-quantity-picker.js b/stock-quantity-picker.js
+index d84b97c..e2beda3 100644
+--- a/stock-quantity-picker.js
++++ b/stock-quantity-picker.js
+@@ -34,7 +34,7 @@ function parse(data){
+ function create({version,movement,damageSource,scope,load,readyVersion,day}){
+  let loaded=null,pending=null,epoch=0;
+  const active=()=>+version()===2&&(
+-  ['BATCH_STOCK','STAFF_ALLOWANCE','BACK_SALE'].includes(movement())||
++  ['BATCH_STOCK','STAFF_ALLOWANCE','BACK_SALE','DAMAGE_CLEAR'].includes(movement())||
+   (movement()==='STOCK_DAMAGE'&&damageSource()==='WAREHOUSE'));
+  const key=()=>active()?movement()+'|'+scope():'';
+  function current(){return loaded&&loaded.key===key()?loaded:null}
+@@ -42,7 +42,7 @@ function create({version,movement,damageSource,scope,load,readyVersion,day}){
+   await readyVersion();
+   if(!active())return false;
+   const src=scope(),id=key();
+-  if(!/^[WB]:.+$/.test(src))throw Error('Select the stock source first.');
++  if(!/^[WBD]:.+$/.test(src))throw Error('Select the stock source first.');
+   if(current())return true;
+   if(pending?.key===id)return pending.promise;
+   // Each load gets a generation; changes and refreshes invalidate stale responses.
+@@ -69,6 +69,7 @@ function create({version,movement,damageSource,scope,load,readyVersion,day}){
+   if(!snapshot||!expected||expected!==snapshot.token)throw Error('Stock source changed or is not loaded. Refresh and select the product again.');
+   const q=units(value),balance=eligible(snapshot,code);
+   if(q<=0)throw Error('Quantity must be greater than zero.');
++  if(movement()==='DAMAGE_CLEAR'&&q%100!==0)throw Error('Damage clearance allows up to four decimal places.');
+   if(q>balance)throw Error('Quantity exceeds available stock: '+balance/scale+'.');
+   return {qty:q/scale,available:balance/scale};
+  }

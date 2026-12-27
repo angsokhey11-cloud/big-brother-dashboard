@@ -78,6 +78,10 @@ declare d text:=pg_get_functiondef('public.bb_flow_plan_lots(text)'::regprocedur
 begin
  if md5(d)<>'7240a88ce19c3ac832de9ed6102382f6' then raise exception 'Legacy definition changed: public.bb_flow_plan_lots(text)'; end if;
  old_d:=d;
+ d:=replace(d,$old$ elsif left(p_source,2)='W:' then loc:=substr(p_source,3);end if;$old$,$new$ elsif left(p_source,2)='W:' then loc:=substr(p_source,3);
+ elsif left(p_source,2)='D:' and p_source not like 'D:HELD:%' and (select enabled from bb_inventory_v2.control where singleton) then loc:=substr(p_source,3);end if;$new$);
+ if d=old_d then raise exception 'Patch anchor missing: damaged scope authorization';end if;
+ old_d:=d;
  d:=replace(d,$old$ with live as ($old$,$new$ if (select enabled from bb_inventory_v2.control where singleton) then
    return bb_inventory_v2.scope_plan(p_source);
  end if;

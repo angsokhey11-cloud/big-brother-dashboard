@@ -1,0 +1,112 @@
+diff --git a/batch-v2-page.js b/batch-v2-page.js
+index f760462..e968be9 100644
+--- a/batch-v2-page.js
++++ b/batch-v2-page.js
+@@ -580,17 +580,18 @@ async function openDetail(id){
+     $('detailTitle').textContent=b.batchId||id;
+     $('detailSub').textContent=[bbShowDate(b.batchDate),b.salesmanName,b.locationName].filter(Boolean).join(' · ');
+     const canEdit=MODE!=='closed'&&b.canClose===true&&String(b.status||'').toUpperCase()!=='CLOSED';
++    const unified=+b.inventoryCostVersion===2;
+     const canFinalize=b.closeEligible&&b.canClose&&MODE!=='closed';
+     $('detailBody').innerHTML=
+       '<div class="detail-kpis"><div><span>Sent</span><strong>'+qty(b.issuedQty)+'</strong></div><div><span>Sold</span><strong>'+qty(b.soldQty)+'</strong></div><div><span>Back</span><strong>'+qty(b.backSaleQty)+'</strong></div><div><span>Damage</span><strong>'+qty(b.damagedQty)+'</strong></div><div><span>Remaining</span><strong>'+qty(b.remainingQty)+'</strong></div><div><span>Status</span><strong>'+badge(b.status)+'</strong></div></div>'+
+       '<div class="section"><h3>Batch Items</h3><div class="tablewrap"><table class="viewer-items"><thead><tr><th>#</th><th>Product</th><th class="num">Sent</th><th class="num">Sold</th><th class="num">Back</th><th class="num">Damage</th><th class="num">Other</th><th class="num">Remaining</th><th>Status</th></tr></thead><tbody>'+
+-      sortProducts(b.lines).map((x,n)=>'<tr><td>'+(n+1)+'</td><td><strong>'+esc(x.productName)+'</strong><div class="tiny">'+esc(x.productCode)+' · '+esc(x.unit)+'</div></td><td class="num">'+qty(x.issuedQty)+'</td><td class="num">'+qty(x.soldQty)+'</td><td class="num">'+qty(x.backSaleQty)+'</td><td class="num">'+qty(x.damagedQty)+'</td><td class="num">'+qty(x.otherOutQty)+'</td><td class="num remain">'+qty(x.remainingQty)+'</td><td>'+badge(x.itemStatus)+'</td></tr>').join('')+
++      sortProducts(b.lines).map((x,n)=>'<tr><td>'+(n+1)+'</td><td><strong>'+esc(x.productName)+'</strong><div class="tiny">'+esc(x.productCode)+' · '+esc(x.unit)+'</div>'+(unified?'<div class="tiny">'+(x.expiryLots||[]).map(l=>esc(l.expiryDate==='unknown'?'Expiry unknown':bbShowDate(l.expiryDate))+': '+qty(l.qty)).join(' · ')+'</div>':'')+'</td><td class="num">'+qty(x.issuedQty)+'</td><td class="num">'+qty(x.soldQty)+'</td><td class="num">'+qty(x.backSaleQty)+'</td><td class="num">'+qty(x.damagedQty)+'</td><td class="num">'+qty(x.otherOutQty)+'</td><td class="num remain">'+qty(x.remainingQty)+'</td><td>'+badge(x.itemStatus)+'</td></tr>').join('')+
+       '</tbody></table></div></div>'+
+       '<div class="section"><h3>Related Invoices</h3><div class="tablewrap"><table class="viewer-invoices"><thead><tr><th>#</th><th>Invoice</th><th>Date</th><th>Customer</th><th class="basket">Purchased Products</th><th class="num">Grand Total</th></tr></thead><tbody>'+
+       ((b.invoices||[]).map((i,n)=>'<tr><td>'+(n+1)+'</td><td><strong>'+esc(i.invoiceNo)+'</strong></td><td>'+esc(bbShowDate(i.invoiceDate))+'</td><td>'+esc(i.customer||'—')+'</td><td class="basket">'+basket(i.products,b.lines)+'</td><td class="num">'+esc(i.currency||'USD')+' '+Number(i.grandTotal||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">No invoices yet.</td></tr>')+
+       '</tbody></table></div></div>'+
+       (b.status==='Closed'?'<div class="closed-note">Closed '+esc(bbShowDate(b.closedAt))+' · '+esc(b.closedByName||'')+'</div>':'')+
+-      (canEdit||canFinalize?'<div class="finalize batch-detail-actions">'+(canEdit?'<button id="editBatchBtn" class="btn ghost">✏ Edit Batch</button>':'')+(canFinalize?'<button id="finalizeBtn" class="btn primary">✅ Finalize & Move to Closed Batch</button>':'')+'</div>':'');
++      (canEdit||canFinalize?'<div class="finalize batch-detail-actions">'+(canEdit?(unified?'<span class="tiny">Stock changes: use Stock Flow to select actual expiry dates.</span>':'<button id="editBatchBtn" class="btn ghost">✏ Edit Batch</button>'):'')+(canFinalize?'<button id="finalizeBtn" class="btn primary">✅ Finalize & Move to Closed Batch</button>':'')+'</div>':'');
+     $('overlay').classList.add('show');
+     if($('editBatchBtn'))$('editBatchBtn').onclick=()=>openBatchEditor(id);
+     if($('finalizeBtn'))$('finalizeBtn').onclick=()=>closeBatch(id);
+diff --git a/index.html b/index.html
+index b7727e2..984e372 100644
+--- a/index.html
++++ b/index.html
+@@ -1021,7 +1021,21 @@ body.embed .page{
+ 
+ </style>
+ 
+-</head>
++<style>
++.bb-inventory-v2 .summary-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
++.v2-stock-summary{background:#fff;border:1px solid #dce6ef;border-radius:12px;padding:12px;display:grid;gap:4px;color:#143957;min-width:0}
++.v2-stock-summary small,.v2-stock-summary span{color:#53697b;font-size:12px}.v2-stock-summary strong{font-size:21px}
++.bb-inventory-v2 .stock-head,.bb-inventory-v2 .legend,.bb-inventory-v2 .chip[data-filter="zeroCost"]{display:none!important}
++.bb-inventory-v2 .chip[data-filter="batch"]{display:inline-flex!important}
++.v2-stock-columns,.v2-stock-item summary{display:grid;grid-template-columns:minmax(160px,2fr) repeat(5,minmax(75px,1fr));gap:9px;padding:12px;align-items:center}
++.v2-stock-columns{background:#edf4fa;font-size:12px;font-weight:600;color:#405a73;text-align:right}.v2-stock-columns span:first-child{text-align:left}
++.v2-stock-item{background:#fff;border-bottom:1px solid #dce6ef;color:#193d58}
++.v2-stock-item summary{list-style:none;cursor:pointer;font-size:13px;text-align:right}.v2-stock-item summary::-webkit-details-marker{display:none}
++.v2-stock-item summary span:first-child{text-align:left;min-width:0;overflow-wrap:anywhere}.v2-stock-item summary span:first-child:before{content:'▸ ';color:#356ca1}.v2-stock-item[open] summary span:first-child:before{content:'▾ '}
++.v2-stock-item summary small{display:block;color:#657789;font-size:11px;margin-top:3px}
++.v2-lot-wrap{padding:8px 14px 14px;background:#f7fafc}.v2-lot-wrap table{width:100%;border-collapse:collapse;margin-top:7px;font-size:12px}.v2-lot-wrap th,.v2-lot-wrap td{text-align:left;padding:7px;border-bottom:1px solid #dde6ed}.v2-lot-wrap th:last-child,.v2-lot-wrap td:last-child{text-align:right}
++@media(max-width:700px){.bb-inventory-v2 .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.v2-stock-summary{padding:9px}.v2-stock-summary strong{font-size:17px}.v2-stock-columns{display:none}.v2-stock-item summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:left;font-size:12px}.v2-stock-item summary span:first-child{grid-column:1/-1}.v2-stock-item summary span[data-label]::before{content:attr(data-label);display:block;color:#60778b;font-size:10px;margin-bottom:3px}.v2-stock-item summary span:last-child{grid-column:span 2}.v2-lot-wrap{padding:8px}.v2-lot-wrap table{font-size:11px}}
++</style></head>
+ 
+ 
+ <body>
+@@ -3052,6 +3066,37 @@ function renderSummary(){
+    RENDER
+    ============================================================ */
+ 
++let legacyLiveSummary=null,legacyLiveLegend=null;
++const v2Qty=v=>Number(v||0).toLocaleString('en-US',{maximumFractionDigits:6});
++function v2Render(){
++ const grid=document.querySelector('.summary-grid'),legend=document.querySelector('.legend'),head=document.querySelector('.stock-head');
++ if(legacyLiveSummary===null){legacyLiveSummary=grid.innerHTML;legacyLiveLegend=legend.innerHTML}
++ document.body.classList.add('bb-inventory-v2');
++ head.hidden=true;legend.hidden=true;
++ const zero=document.querySelector('.chip[data-filter="zeroCost"]');zero.hidden=true;
++ if(activeFilter==='zeroCost'){activeFilter='all';zero.classList.remove('active');document.querySelector('[data-filter="all"]').classList.add('active')}
++ const t=report.totals||{};
++ grid.innerHTML=[['Warehouse',v2Qty(t.warehouseQty),money(t.warehouseValue)],['Open batch',v2Qty(t.batchQty),money(t.batchValue)],['Total good stock',v2Qty(t.goodQty),money(t.goodValue)],['Damaged / held',v2Qty(t.damagedQty),money(t.damageValue)]].map(([label,q,v])=>'<div class="v2-stock-summary"><small>'+label+'</small><strong>'+q+'</strong><span>'+v+'</span></div>').join('');
++ $('lastUpdate').textContent=report.generatedAt||'';
++ const expanded=new Set([...$('rows').querySelectorAll('details[open]')].map(d=>d.dataset.code));
++ const q=$('searchInput').value.trim().toLowerCase();
++ const match=p=>[p.productCode,p.productName].some(v=>String(v||'').toLowerCase().includes(q));
++ const filtered=(report.products||[]).filter(p=>match(p)&&(activeFilter==='batch'?+p.batchQty>0:activeFilter==='warehouse'?+p.warehouseQty>0&&+p.batchQty===0:activeFilter==='empty'?+p.goodQty===0&&+p.damagedQty===0:true));
++ filtered.sort((a,b)=>(window.BBProductOrder?.map.get(a.productCode)??9999)-(window.BBProductOrder?.map.get(b.productCode)??9999)||String(a.productName).localeCompare(String(b.productName)));
++ const scope={W:'Warehouse',B:'Open batch',D:'Damaged',HELD:'Held for supplier settlement'};
++ const date=v=>v==='unknown'?'Expiry unknown':String(v).replace(/^(\d{4})-(\d{2})-(\d{2})$/,(_,y,m,d)=>d+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]+'-'+y);
++ $('rows').innerHTML=filtered.length?'<div class="v2-stock-columns"><span>Product</span><span>Warehouse</span><span>Batch</span><span>Damaged</span><span>Avg cost / unit</span><span>Total inventory value</span></div>'+filtered.map(p=>'<details class="v2-stock-item" data-code="'+esc(p.productCode)+'"'+(expanded.has(String(p.productCode))?' open':'')+'><summary><span><strong>'+esc(p.productName||p.productCode)+'</strong><small>'+esc(p.productCode)+' · '+esc(p.unit)+'</small></span><span data-label="Warehouse">'+v2Qty(p.warehouseQty)+'</span><span data-label="Batch">'+v2Qty(p.batchQty)+'</span><span data-label="Damaged">'+v2Qty(p.damagedQty)+'</span><span data-label="Avg / unit">'+(p.averageCost==null?'—':'$'+v2Qty(p.averageCost))+'</span><span data-label="Inventory value">'+money(Number(p.goodValue||0)+Number(p.damageValue||0))+'</span></summary><div class="v2-lot-wrap"><strong>Expiry details</strong><table><thead><tr><th>Stock location type</th><th>Expiry</th><th>Qty</th></tr></thead><tbody>'+((p.expiryLots||[]).map(l=>'<tr><td>'+esc(scope[l.scope]||l.scope)+'</td><td>'+esc(date(l.expiryDate))+'</td><td>'+v2Qty(l.qty)+'</td></tr>').join('')||'<tr><td colspan="3">No stock on hand.</td></tr>')+'</tbody></table></div></details>').join(''):'<div class="empty">No stock records match this filter.</div>';
++}
++function restoreLegacyLive(){
++ if(legacyLiveSummary===null)return;
++ document.body.classList.remove('bb-inventory-v2');
++ document.querySelector('.summary-grid').innerHTML=legacyLiveSummary;
++ document.querySelector('.legend').innerHTML=legacyLiveLegend;
++ document.querySelector('.legend').hidden=false;
++ document.querySelector('.stock-head').hidden=false;
++ document.querySelector('.chip[data-filter="zeroCost"]').hidden=false;
++ legacyLiveSummary=null;legacyLiveLegend=null;
++}
+ function render(){
+ 
+   if(
+@@ -3063,6 +3108,8 @@ function render(){
+   }
+ 
+ 
++  if(+report.inventoryCostVersion===2){v2Render();return}
++  restoreLegacyLive();
+   renderSummary();
+ 
+ 
+diff --git a/mobile.html b/mobile.html
+index 6ef9c89..f4fe3ee 100644
+--- a/mobile.html
++++ b/mobile.html
+@@ -148,7 +148,7 @@ try{
+ `;
+ 
+ try{
+- const response=await fetch('index.html?v=20260923-defaultorder1',{cache:'default'});
++ const response=await fetch('index.html?v=inventory-v2-read-candidate',{cache:'no-store'});
+  if(!response.ok)throw new Error('Could not load Live Stock source.');
+  let html=await response.text();
+  const head=html.toLowerCase().indexOf('</head>');

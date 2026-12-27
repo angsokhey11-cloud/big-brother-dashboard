@@ -89,3 +89,7 @@ jobs:
           bash inventory-v2-prep/tests/stock-flow-wiring-test.sh
       - name: Verify canonical single-quantity Stock Flow desktop and mobile picker
         run: bash inventory-v2-prep/tests/quantity-picker-wiring-test.sh
+      - name: Test actual Live Stock, Batch Stock and Adjustment read RPCs
+        run: bash inventory-v2-prep/tests/stock-read-test.sh
+      - name: Test versioned remaining Stock Flow and Stock Report screens
+        run: bash inventory-v2-prep/tests/remaining-stock-test.sh

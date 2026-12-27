@@ -1,0 +1,86 @@
+[
+  {
+    "repo": "big-brother-stock-managemenet",
+    "path": "adjustment-mobile.html",
+    "beforeBlob": "8868c933e14fd389cd6046f8c8551225c3bbefbb",
+    "afterBlob": "1422ec3ee012ad87a897d018468af79bdcc7ad73"
+  },
+  {
+    "repo": "big-brother-stock-managemenet",
+    "path": "adjustment.html",
+    "beforeBlob": "2162f94ef53c004be19ef8958952c2da98bf10e0",
+    "afterBlob": "6086d0afbf731b505175c6723c00009836aff439"
+  },
+  {
+    "repo": "big-brother-stock-managemenet",
+    "path": "batch-existing-rollover-keyin-v1.js",
+    "beforeBlob": "8710ac1927151415deead5f1e9f81792efab76dc",
+    "afterBlob": "ad3ea32916291bf719857c76ba39cbc21ed2f6c8"
+  },
+  {
+    "repo": "big-brother-stock-managemenet",
+    "path": "batch-v2-stock-guard.js",
+    "beforeBlob": "7ef20b5ed0b2146f891dcd22e8d64617b23e9668",
+    "afterBlob": "fc92e1592e5475bbec09570d7d6f2e4bd08c8396"
+  },
+  {
+    "repo": "big-brother-stock-managemenet",
+    "path": "damaged-clearance-keyin.js",
+    "beforeBlob": "05caad6d10b5277026b66e1655b2414828fa8762",
+    "afterBlob": "7b44146f0e84f674366e35745b3dff971a6a1bc8"
+  },
+  {
+    "repo": "big-brother-stock-managemenet",
+    "path": "desktop-keyin-parity-v1.js",
+    "beforeBlob": "44700ac3fa79bb28bc235a3df097670a109e9e0a",
+    "afterBlob": "f41a869b96eb67e8ca0d4558cd29ee43f65e89bb"
+  },
+  {
+    "repo": "big-brother-stock-managemenet",
+    "path": "index.html",
+    "beforeBlob": "525d51a2c203f1618d75b9ba7621ea40fac217c3",
+    "afterBlob": "8e4691f32fe50fdbad6eac6db9abf3948166d8c2"
+  },
+  {
+    "repo": "big-brother-stock-managemenet",
+    "path": "mobile.html",
+    "beforeBlob": "343b1d1bd99c7ceebaf45956c84bad8b24ab96b0",
+    "afterBlob": "e0df8b5e8607d1d217c28084fcdd92e6a8d60a26"
+  },
+  {
+    "repo": "big-brother-stock-managemenet",
+    "path": "stock-flow-contract.js",
+    "beforeBlob": "56a449d6527f4a8399fe025e3f3c27c7c85119d0",
+    "afterBlob": "359d457fb8d0afb07551de033a48f770ac9ffec8"
+  },
+  {
+    "repo": "big-brother-stock-managemenet",
+    "path": "stock-flow.js",
+    "beforeBlob": "0d87f6ec4bed29c46e3ef9c762ca159da75ffe73",
+    "afterBlob": "132b5278262660d488fbb347a706edbcbf62fa95"
+  },
+  {
+    "repo": "big-brother-stock-managemenet",
+    "path": "stock-quantity-picker.js",
+    "beforeBlob": "d84b97ca8b61c359c5d9e6d5725e8c4d921f97e1",
+    "afterBlob": "e2beda3f7ae3daa4581161137653f625d0d3c231"
+  },
+  {
+    "repo": "big-brother-stock-report",
+    "path": "batch-v2-page.js",
+    "beforeBlob": "f760462e03cb205214b6c916de2b0f0ae90f71a9",
+    "afterBlob": "e968be900e221a723b2a754b75dd4532b7fb7311"
+  },
+  {
+    "repo": "big-brother-stock-report",
+    "path": "index.html",
+    "beforeBlob": "b7727e2f6743481e5550444e76bd30f5616fb477",
+    "afterBlob": "984e372b48b146acd15bd714b4281a4bf0251629"
+  },
+  {
+    "repo": "big-brother-stock-report",
+    "path": "mobile.html",
+    "beforeBlob": "6ef9c894eecfa1f3205cfb50d358cd6fad5fe5ef",
+    "afterBlob": "f4fe3ee036b1a3c6536950253aa12b6ff292bb75"
+  }
+]
