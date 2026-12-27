@@ -52,3 +52,14 @@ node "$work/picker.mjs" "$mgmt"
 node "$root/tests/quantity-picker-wiring-test.mjs" "$mgmt"
 node "$root/tests/stock-flow-wiring-test.mjs" "$mgmt"
 node "$root/tests/remaining-stock-ui-test.mjs" "$work"
+# Apply the subsequent batch editor candidate to the already verified V2 report.
+editor="$root/frontend/batch-editor-patches"
+node - "$editor/manifest.json" "$report" before <<'JS'
+const fs=require('fs'),cp=require('child_process'),path=require('path'),assert=require('assert/strict'),[f,dir,phase]=process.argv.slice(2),e=JSON.parse(fs.readFileSync(f));assert.equal(cp.execFileSync('git',['hash-object',path.join(dir,e.path)],{encoding:'utf8'}).trim(),e[phase+'Blob']);
+JS
+(cd "$report";git apply --check "$editor/big-brother-stock-report.patch";git apply "$editor/big-brother-stock-report.patch")
+node - "$editor/manifest.json" "$report" after <<'JS'
+const fs=require('fs'),cp=require('child_process'),path=require('path'),assert=require('assert/strict'),[f,dir,phase]=process.argv.slice(2),e=JSON.parse(fs.readFileSync(f));assert.equal(cp.execFileSync('git',['hash-object',path.join(dir,e.path)],{encoding:'utf8'}).trim(),e[phase+'Blob']);
+JS
+node --check "$report/batch-v2-page.js"
+node "$root/tests/batch-edit-ui-test.mjs" "$report"

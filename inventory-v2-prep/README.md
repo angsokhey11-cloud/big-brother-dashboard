@@ -81,3 +81,7 @@ Approved public naming: **Stock Loan**, **Stock Loan Return**, **Outstanding Sto
 ### Remaining stock-report and movement-screen candidate
 
 After `reporting.sql` and the schema-dependent legacy adapters, install `stock-read-model.sql` and then `patch-stock-read-model.sql` **only in the isolated rehearsal schema**. Existing public RPCs keep their permission checks and original shape in V1. V2 Live Stock returns canonical good and damaged carrying values; stock swap snapshot supplies the signed-in controller and scoped warehouse lots; open batch details verify exact quantities and show expiry rows. `frontend/remaining-stock-patches` is the next pinned patch layer. The V2 legacy batch editor action is intentionally unavailable pending complete edit parity; this is not yet a deployable release.
+
+### Unified Batch Editor candidate
+
+Apply `batch-edit-adapter.sql` then `patch-batch-edit.sql` in the isolated rehearsal, followed by the pinned `frontend/batch-editor-patches` UI layer. Stock IN/OUT corrections use explicitly selected expiry quantities and preserve original carrying value and issued/used balances; the old financial source split is generated only within the existing locked writer. The existing date and selling-window actions remain available according to their permissions. Legacy header/location rewriting remains blocked while V2 is active; it needs a non-destructive routing correction adapter before full release parity. This supersedes the initial read-model candidate's temporary stock-editor UI lock.

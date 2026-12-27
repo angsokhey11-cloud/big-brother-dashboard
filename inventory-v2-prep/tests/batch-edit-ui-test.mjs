@@ -1,0 +1,15 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';import path from 'node:path';
+const source=fs.readFileSync(path.join(process.argv[2],'batch-v2-page.js'),'utf8');
+const a=source.indexOf('function correctionLots('),b=source.indexOf('function setEditStatus(',a);
+const c=source.indexOf('function buildUnifiedAdjustments('),d=source.indexOf('async function submitUnifiedCorrection(',c);
+let rows=[];const data={warehousePlan:{A:{lots:[{expiryDate:'2026-12-26',qty:5},{expiryDate:'2026-12-28',qty:2}]}},batchPlan:{A:{lots:[{expiryDate:'2026-12-26',qty:3},{expiryDate:'unknown',qty:1}]}}};
+const ctx=vm.createContext({editData:data,get editRows(){return rows},businessDay:()=> '2026-12-27'});
+vm.runInContext(source.slice(a,b)+source.slice(c,d),ctx);
+rows=[{productCode:'A',productName:'Milk',adjustmentSide:'IN',adjustmentParts:{'2026-12-28':'1.25'}}];
+assert.equal(ctx.buildUnifiedAdjustments()[0].deltaQty,1.25);
+rows[0].adjustmentParts={'2026-12-26':1};assert.throws(()=>ctx.buildUnifiedAdjustments(),/invalid quantity/);
+rows[0].adjustmentSide='OUT';rows[0].adjustmentParts={'2026-12-26':2,unknown:1};assert.equal(ctx.buildUnifiedAdjustments()[0].deltaQty,-3);
+rows[0].adjustmentParts={unknown:1.01};assert.throws(()=>ctx.buildUnifiedAdjustments(),/invalid quantity/);
+rows[0].adjustmentParts={unknown:0.00001};assert.throws(()=>ctx.buildUnifiedAdjustments(),/invalid quantity/);
+assert.match(source,/inventoryCostVersion:2,batchId:id,requestId:/);assert.match(source,/localStorage\.setItem\(batchCorrectionPendingKey/);
+console.log('Actual unified Batch Editor: date-specific IN/OUT, expiry limits, four decimals, and stable request wiring passed');
