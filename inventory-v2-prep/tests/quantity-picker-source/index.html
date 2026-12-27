@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BIG BROTHER — Stock-Flow</title>
+<style>
+html,body{margin:0;min-height:100%;background:#eef3f8;font-family:Arial,sans-serif}.bb-loader{min-height:100vh;display:flex;align-items:center;justify-content:center}.bb-card{background:#fff;border:1px solid #d9e2ef;border-radius:14px;padding:22px 28px;box-shadow:0 8px 30px #173a6615;color:#17457a;font-weight:800}.bb-sub{margin-top:6px;color:#6b7280;font-size:12px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="bb-loader"><div class="bb-card">Loading Stock-Flow…</div></div>
+<script>
+(async function(){
+  try{
+    const response=await fetch('legacy-google-v3.html?v=20261223-flow-init1',{cache:'default'});
+    if(!response.ok)throw new Error('Could not load Stock Management source.');
+    let html=await response.text();
+
+    const adapter='<scr'+'ipt src="https://angsokhey11-cloud.github.io/big-brother-dashboard/bb-system-dialog-v1.js?v=20261005-dialog2"></scr'+'ipt>\n'
+      +'<scr'+'ipt src="supabase-stock-adapter.js?v=20260912-zero-cost-1"></scr'+'ipt>';
+    const headClose=html.toLowerCase().indexOf('</head>');
+    if(headClose<0)throw new Error('Stock Management source is missing </head>.');
+    html=html.slice(0,headClose)+adapter+'\n'+html.slice(headClose);
+
+    const marker='$("addProductBtn").onclick=addProduct;'+'$("clearBtn").onclick=clearForm;'+'$("refreshBtn").onclick=()=>refreshStockOnly(false);'+'$("saveBtn").onclick=saveMovement;';
+    const cutover=`// SUPABASE STOCK CUTOVER V3
+jsonp=window.BBStockAdapter.jsonp;
+apiPost=window.BBStockAdapter.apiPost;
+try{window.BBStockAdapter.clearLegacyCaches();}catch(_){}
+readCache=()=>null;
+writeCache=()=>{};
+applyCache=()=>false;
+applySharedReportStockCache=()=>false;
+${marker}`;
+    if(!html.includes(marker))throw new Error('Stock Management cutover marker was not found.');
+    html=html.replace(marker,cutover);
+
+    html=html.replace('<title>BIG BROTHER — Stock In-Out V3.0 Fast Reference Bootstrap</title>','<title>BIG BROTHER — Stock Management Zero-Cost Batch V3</title>');
+    html=html.replaceAll('Stock Database','Supabase Stock Database');
+    html=html.replaceAll('Purchase Database','Supabase Purchase Database');
+
+    const bodyClose=html.toLowerCase().lastIndexOf('</body>');
+    if(bodyClose<0)throw new Error('Stock Management source is missing </body>.');
+    const view=String(new URLSearchParams(location.search).get('view')||'keyin').toLowerCase();
+
+    let pageScripts='<scr'+'ipt src="batch-v2-stock-guard.js?v=20261223-flow1"></scr'+'ipt>\n';
+    if(view==='keyin'){
+      pageScripts+='<scr'+'ipt src="batch-incentive-mode-v1.js?v=20260918-1"></scr'+'ipt>\n';
+      pageScripts+='<scr'+'ipt src="back-sale-live-remaining.js?v=20260912-live-remaining-1"></scr'+'ipt>\n';
+      pageScripts+='<scr'+'ipt src="damaged-clearance-keyin.js?v=20261223-flow1"></scr'+'ipt>\n';
+      pageScripts+='<scr'+'ipt src="damaged-exchange-receive-keyin.js?v=20260910-3"></scr'+'ipt>\n';
+      pageScripts+='<scr'+'ipt src="customer-borrow-keyin-v1.js?v=20261227-stockloan1"></scr'+'ipt>\n';
+      pageScripts+='<scr'+'ipt src="batch-transaction-date-v1.js?v=20261002-1"></scr'+'ipt>\n';
+      pageScripts+='<scr'+'ipt src="desktop-keyin-parity-v1.js?v=20261223-flow-init1"></scr'+'ipt>\n';
+      pageScripts+='<scr'+'ipt src="stock-allocation-prefill-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
+      pageScripts+='<scr'+'ipt src="batch-transfer-prefill-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
+      pageScripts+='<scr'+'ipt src="batch-existing-rollover-keyin-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
+      pageScripts+='<scr'+'ipt src="batch-selling-window-keyin-v1.js?v=20261112-issue1"></scr'+'ipt>\n';
+      pageScripts+='<scr'+'ipt src="back-sale-prefill-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
+      pageScripts+='<scr'+'ipt src="back-sale-desktop-edit-v1.js?v=20261031-numbered-back-sale1"></scr'+'ipt>\n';
+      pageScripts+='<scr'+'ipt src="back-sale-source-selector-v1.js?v=20261101-single-source2"></scr'+'ipt>\n';
+    }
+    if(view==='damaged')pageScripts+='<scr'+'ipt src="damaged-stock-page.js?v=20260910-1"></scr'+'ipt>\n';
+
+    if(view==='keyin')pageScripts+='<scr'+'ipt src="expiry-lots.js?v=20261227-inventoryv2"></scr'+'ipt><link rel="stylesheet" href="lots.css?v=1"><link rel="stylesheet" href="phone.css?v=2"><scr'+'ipt src="stock-flow-contract.js?v=20261227-inventoryv2"></scr'+'ipt><scr'+'ipt src="stock-flow.js?v=20261227-inventoryv2" ></scr'+'ipt>';
+    html=html.slice(0,bodyClose)+pageScripts+html.slice(bodyClose);
+    if(view==='keyin')html=html.replace('<html lang="en">','<html lang="en" data-bb-stock-flow-boot="loading">').replace('<title>BIG BROTHER — Stock Management Zero-Cost Batch V3</title>','<title>BIG BROTHER — Stock-Flow</title>');
+    document.open();document.write(html);document.close();
+  }catch(error){
+    console.error(error);
+    document.body.innerHTML='<div class="bb-loader"><div class="bb-card">Could not open Stock Management<div class="bb-sub">'+String(error?.message||error)+'</div></div></div>';
+  }
+})();
+</script>
+</body>
+</html>

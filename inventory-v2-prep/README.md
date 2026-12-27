@@ -74,3 +74,6 @@ Approved public naming: **Stock Loan**, **Stock Loan Return**, **Outstanding Sto
 
 ## Stock Flow expiry/save contract
 `frontend/stock-flow-patches/` now prepares SHA-pinned desktop/mobile wiring for authenticated V2 capability, Stock Loan/Return expiry entry, canonical W/B expiry balances for the covered source paths, complete payload identity before save, and server-derived compatibility cost splits. See its README for explicit coverage and outstanding UI/prefill paths. A separate exact-source fixture tests the patched shared scripts and legacy fallback. This is an intermediate integration step: production remains unchanged and the full UI/cross-module cutover gates above still apply.
+
+## Single quantity Stock Flow picker
+`frontend/quantity-picker-patches/` builds on both earlier frontend patch bundles, version-gating a shared canonical quantity picker and editable movement rows for Batch Stock, Back Sale, Staff Allowance and Warehouse Damage. Source/dates remain server-authorized and the previous save/expiry contract removes the legacy cost split before posting. The actual desktop/mobile code paths are exercised with exact-pinned snapshots, including legacy fallback and changed-source rejection. See the bundle README for excluded workflows and the remaining activation gates.

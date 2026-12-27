@@ -1,0 +1,56 @@
+[
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "back-sale-desktop-edit-v1.js",
+    "beforeBlob": "151c13853a0730adbc874671fee0f6435a793627",
+    "afterBlob": "2828fd24debcc0daae0217f3079f2d9922c97923"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "back-sale-source-selector-v1.js",
+    "beforeBlob": "90724ac855a5da8b230f637e87997c3ca2c1ae18",
+    "afterBlob": "9c5b63f8e26b2523cc14bd9c4a3f4121a94a4784"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "batch-v2-stock-guard.js",
+    "beforeBlob": "294b5b3080bdd006e8dab0280a6d204938abaf4f",
+    "afterBlob": "7ef20b5ed0b2146f891dcd22e8d64617b23e9668"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "desktop-keyin-parity-v1.js",
+    "beforeBlob": "bab2b3b5f8bafa157b79c8ab9b86d6ea2793ba5e",
+    "afterBlob": "44700ac3fa79bb28bc235a3df097670a109e9e0a"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "index.html",
+    "beforeBlob": "fd1c6f46bcd7fb3a3301793ef6491ed1af37a922",
+    "afterBlob": "525d51a2c203f1618d75b9ba7621ea40fac217c3"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "mobile-back-sale-edit-v1.js",
+    "beforeBlob": "537d4b1d12c848e73b674cb03bf96bc6343aa31b",
+    "afterBlob": "f4b6515a85d15140fba7de5c27eede499f7a4e6d"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "mobile.html",
+    "beforeBlob": "90737e0712c3c0447859427a7ec9d16448bdf3ba",
+    "afterBlob": "343b1d1bd99c7ceebaf45956c84bad8b24ab96b0"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "stock-flow.js",
+    "beforeBlob": "ef0a826389c12fc6515eb249e20e1a14f86d57c7",
+    "afterBlob": "0d87f6ec4bed29c46e3ef9c762ca159da75ffe73"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "stock-quantity-picker.js",
+    "beforeBlob": null,
+    "afterBlob": "d84b97ca8b61c359c5d9e6d5725e8c4d921f97e1"
+  }
+]

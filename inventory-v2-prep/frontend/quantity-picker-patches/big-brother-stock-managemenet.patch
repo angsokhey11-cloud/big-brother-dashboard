@@ -1,0 +1,478 @@
+diff --git a/back-sale-desktop-edit-v1.js b/back-sale-desktop-edit-v1.js
+index 151c138..2828fd2 100644
+--- a/back-sale-desktop-edit-v1.js
++++ b/back-sale-desktop-edit-v1.js
+@@ -11,7 +11,7 @@ const body=document.getElementById('itemRows');
+ if(!body)return;
+ function active(){try{return movementType==='BACK_SALE'&&Array.isArray(items)}catch(_){return false}}
+ function enhance(){
+- if(!active())return;
++ if(!active()||window.BBUnifiedStockPicker?.active())return;
+  [...body.querySelectorAll('tr')].forEach((tr,index)=>{
+    const item=items[index],cells=tr.querySelectorAll('td');
+    if(!item||cells.length<7)return;
+diff --git a/back-sale-source-selector-v1.js b/back-sale-source-selector-v1.js
+index 90724ac..9c5b63f 100644
+--- a/back-sale-source-selector-v1.js
++++ b/back-sale-source-selector-v1.js
+@@ -22,7 +22,7 @@ function available(row,type){
+  return null;
+ }
+ function decorate(){
+- if(!active())return;
++ if(!active()||window.BBUnifiedStockPicker?.active())return;
+  const body=document.getElementById('itemRows');if(!body)return;
+  [...body.querySelectorAll('tr')].forEach((tr,index)=>{
+   const item=items[index],cells=tr.querySelectorAll('td');
+@@ -91,7 +91,7 @@ if(typeof priorValidate==='function'){
+  window.validate=function(payload){
+   const error=priorValidate.apply(this,arguments);
+   if(error)return error;
+-  if(payload?.movementType!=='BACK_SALE')return error;
++  if(payload?.movementType!=='BACK_SALE'||window.BBUnifiedStockPicker?.active())return error;
+   for(const line of payload.items||[]){
+    const p=Number(line.purchasedQty),z=Number(line.zeroCostQty),qty=Number(line.qty);
+    if(line.purchasedQty===undefined||line.zeroCostQty===undefined||
+diff --git a/batch-v2-stock-guard.js b/batch-v2-stock-guard.js
+index 294b5b3..7ef20b5 100644
+--- a/batch-v2-stock-guard.js
++++ b/batch-v2-stock-guard.js
+@@ -1833,6 +1833,7 @@ function addZeroCostBatchProduct(){
+ 
+ window.addProduct =
+ function(){
++  if(window.BBUnifiedStockPicker?.active())return setStatus('Use Add Product to select the unified quantity and review expiry.','error');
+ 
+ 
+   /* ==========================================================
+@@ -2126,6 +2127,36 @@ function saveOriginalHeader(){
+ }
+ 
+ 
++function renderUnifiedMovement(){
++ saveOriginalHeader();
++ const header=tableHeader(),body=document.getElementById('itemRows');if(!header||!body)return;
++ header.innerHTML='<th>Product</th><th>Code</th><th class="amount">Available</th><th class="amount">Qty</th><th>Movement</th><th></th>';
++ if(!items.length){body.innerHTML='<tr><td colspan="6" class="empty">No products added yet.</td></tr>';return}
++ const picker=window.BBUnifiedStockPicker;
++ const route=movementType==='BATCH_STOCK'?(isBatchTransferSource()?'Source Batch → New Batch':'Warehouse → Batch'):
++  movementType==='BACK_SALE'?'Batch → Warehouse':movementType==='STAFF_ALLOWANCE'?'Warehouse → Staff':'Warehouse → Damaged';
++ body.innerHTML=items.map((item,index)=>`<tr>
++   <td><strong>${h(item.productName)}</strong></td><td>${h(item.productCode)}</td>
++   <td class="amount bb-unified-available">${picker.token()?h(picker.available(item.productCode).toLocaleString('en-US',{maximumFractionDigits:6})):'—'}</td>
++   <td class="amount"><input class="bb-unified-quantity-input" data-index="${index}" aria-label="Quantity for ${h(item.productName)}" type="number" min="0.000001" step="0.000001" required inputmode="decimal" value="${h(item.qty)}" oninput="window.bbUnifiedEditQty(${index},this)"> ${h(item.unit)}</td>
++   <td><span class="badge">${h(route)}</span></td>
++   <td><button class="remove" onclick="removeProduct(${index})">Remove</button></td>
++ </tr>`).join('');
++ try{updatePreview()}catch(_){}
++}
++window.bbUnifiedEditQty=function(index,input){
++ if(!window.BBUnifiedStockPicker?.active()||!items[index])return;
++ const row=items[index],picker=window.BBUnifiedStockPicker;
++ try{
++  const q=picker.read(row.productCode,input.value);
++  row.qty=q.qty;row.availableBefore=q.available;
++  delete row.purchasedQty;delete row.zeroCostQty;
++  input.setCustomValidity('');input.removeAttribute('aria-invalid');input.style.borderColor='';
++  try{updatePreview()}catch(_){}
++ }catch(error){
++  input.setCustomValidity(error.message);input.setAttribute('aria-invalid','true');input.style.borderColor='#d33';
++ }
++};
+ function renderBatchHeader(){
+ 
+   saveOriginalHeader();
+@@ -2215,6 +2246,7 @@ function restoreOriginalHeader(){
+ 
+ window.renderItems =
+ function(){
++  if(window.BBUnifiedStockPicker?.active())return renderUnifiedMovement();
+ 
+   if(
+     !isNewBatchStock()
+@@ -2463,6 +2495,13 @@ function(){
+   }
+ 
+ 
++  if(window.BBUnifiedStockPicker?.active()){
++    payload.items=items.map(item=>({productCode:s(item.productCode),productName:s(item.productName),unit:s(item.unit),qty:Number(item.qty),unitCost:0}));
++    payload.stockSource=isBatchTransferSource()?'OPEN_BATCH':'WAREHOUSE';
++    payload.sourceBatchId=isBatchTransferSource()?s(selectedTransferSourceBatch()?.batchId):'';
++    return payload;
++  }
++
+   payload.items =
+     items.map(
+       item =>{
+@@ -2575,7 +2614,7 @@ function syncMode(){
+     ){
+ 
+       subtitle.textContent =
+-        'Physical Stock key-in with separate Purchased and Zero-Cost Batch stock. Sales consume Zero-Cost first.';
++        window.BBUnifiedStockPicker?.active()?'Physical Stock key-in with unified quantities and expiry allocation.':'Physical Stock key-in with separate Purchased and Zero-Cost Batch stock. Sales consume Zero-Cost first.';
+ 
+     }
+ 
+@@ -2591,7 +2630,7 @@ function syncMode(){
+     ){
+ 
+       help.textContent =
+-        isBatchTransferSource()
++        window.BBUnifiedStockPicker?.active()?'Select stock quantities and verify expiry dates.':isBatchTransferSource()
+           ? 'Transfer keeps Purchased Qty and Zero-Cost Qty separate. Warehouse stock is unchanged.'
+           : 'Each Batch keeps Purchased Qty and Zero-Cost Qty separately.';
+ 
+diff --git a/desktop-keyin-parity-v1.js b/desktop-keyin-parity-v1.js
+index bab2b3b..44700ac 100644
+--- a/desktop-keyin-parity-v1.js
++++ b/desktop-keyin-parity-v1.js
+@@ -189,6 +189,7 @@ let clientProductRows=[];
+ let clientProductClientId='';
+ let clientProductLoading=false;
+ let activeProduct=null;
++let activeQtyToken=null;
+ let batchWorkInitialized=false;
+ 
+ const style=document.createElement('style');
+@@ -552,7 +553,9 @@ function mobilePool(){
+   const receiving=t==='STOCK_DAMAGE'&&damageMode()==='BATCH';
+   let rows=receiving?(window.BBReportedDamageReceiving?.availableProducts?.()||[]):baseMobilePool();
+   if(t==='STOCK_DAMAGE'&&damageMode()==='BATCH')rows=window.flowReported?window.BBReportedDamageReceiving.availableProducts():window.flowBatchPool();
+-  if(t==='BATCH_STOCK'){
++  if(window.BBUnifiedStockPicker?.active()){
++    rows=rows.filter(p=>window.BBUnifiedStockPicker.available(p.productCode)>0);
++  }else if(t==='BATCH_STOCK'){
+     rows=rows.filter(p=>physicalAvailable(p.productCode)>EPS);
+   }else if(t==='STAFF_ALLOWANCE'){
+     rows=rows.filter(p=>physicalAvailable(p.productCode)>EPS);
+@@ -571,6 +574,7 @@ function mobilePool(){
+ }
+ function availabilityText(product){
+   const t=movement();
++  if(window.BBUnifiedStockPicker?.active())return 'Available '+window.BBUnifiedStockPicker.available(product.productCode).toLocaleString('en-US',{maximumFractionDigits:6});
+   if(t==='RECEIVE_FROM_CLIENT')return 'Client product';
+   if(t==='CUSTOMER_BORROW')return 'Borrow into Batch';
+   if(t==='CUSTOMER_BORROW_CLEAR'){
+@@ -701,6 +705,10 @@ async function openProductPicker(){
+     if(typeof setStatus==='function')setStatus('Load the selected salesman damage report first.','error');
+     return;
+   }
++  try{
++    await window.BBUnifiedStockPicker.prepare();
++    if(t!==movement())return;
++  }catch(error){setStatus(clean(error?.message)||'Stock source unavailable. Refresh and retry.','error');return}
+   const overlay=$('bbMobileProductPicker');
+   if(!overlay)return;
+   $('bbMobileProductSearch').value='';
+@@ -751,7 +759,12 @@ function openQtyModal(product){
+   const batch=movement()==='BATCH_STOCK';
+   const warehouseDamage=movement()==='STOCK_DAMAGE'&&damageMode()==='WAREHOUSE';
+   const damageClear=movement()==='DAMAGE_CLEAR';
+-  const split=batch||movement()==='STAFF_ALLOWANCE'||warehouseDamage||damageClear;
++  const unified=window.BBUnifiedStockPicker?.active();
++  activeQtyToken=unified?window.BBUnifiedStockPicker.token():null;
++  const split=!unified&&(batch||movement()==='STAFF_ALLOWANCE'||warehouseDamage||damageClear);
++  const qtyField=$('bbMobileQtyInput');
++  qtyField.step=unified?'0.000001':'0.01';
++  if(unified)qtyField.max=String(window.BBUnifiedStockPicker.available(product.productCode));else qtyField.removeAttribute('max');
+   $('bbMobileSingleQtyWrap').hidden=split;
+   $('bbMobilePurchasedQtyWrap').hidden=!split;
+ 
+@@ -776,10 +789,30 @@ function openQtyModal(product){
+ function closeQtyModal(){
+   const overlay=$('bbMobileQtyModal');
+   if(overlay)overlay.hidden=true;
+-  activeProduct=null;
++  activeProduct=null;activeQtyToken=null;
+ }
+ function confirmProductQty(){
+   if(!activeProduct)return;
++  // V2 does not select a financial stock class. The canonical plan is scoped
++  // to the authorized warehouse/batch, and the server rechecks live balances.
++  if(activeQtyToken||window.BBUnifiedStockPicker?.active()){
++    try{
++      const picker=window.BBUnifiedStockPicker;
++      if(!picker.active()||!activeQtyToken)throw Error('Stock source changed. Reopen the product picker.');
++      const product=activeProduct;
++      const selected=picker.read(product.productCode,$('bbMobileQtyInput').value,activeQtyToken);
++      if(!Array.isArray(items)||items.some(x=>clean(x.productCode)===clean(product.productCode)))
++        throw Error('This product is already in the selected stock movement.');
++      items.push({productCode:product.productCode,productName:product.productName||product.productCode,unit:product.unit,
++        qty:selected.qty,unitCost:0,availableBefore:selected.available});
++      if(typeof clearProductSearch==='function')clearProductSearch();
++      if(typeof renderItems==='function')renderItems();
++      if(typeof updatePreview==='function')updatePreview();
++      closeQtyModal();setStatus('Product added. Review expiry quantities before saving.','success');
++      setTimeout(syncAllV2,0);
++    }catch(error){setStatus(clean(error?.message)||'Could not add stock product.','error')}
++    return;
++  }
+   const batch=movement()==='BATCH_STOCK';
+   const allowance=movement()==='STAFF_ALLOWANCE';
+   const warehouseDamage=movement()==='STOCK_DAMAGE'&&damageMode()==='WAREHOUSE';
+diff --git a/index.html b/index.html
+index fd1c6f4..525d51a 100644
+--- a/index.html
++++ b/index.html
+@@ -43,7 +43,7 @@ ${marker}`;
+     if(bodyClose<0)throw new Error('Stock Management source is missing </body>.');
+     const view=String(new URLSearchParams(location.search).get('view')||'keyin').toLowerCase();
+ 
+-    let pageScripts='<scr'+'ipt src="batch-v2-stock-guard.js?v=20261223-flow1"></scr'+'ipt>\n';
++    let pageScripts='<scr'+'ipt src="batch-v2-stock-guard.js?v=20261227-quantityv2"></scr'+'ipt>\n';
+     if(view==='keyin'){
+       pageScripts+='<scr'+'ipt src="batch-incentive-mode-v1.js?v=20260918-1"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="back-sale-live-remaining.js?v=20260912-live-remaining-1"></scr'+'ipt>\n';
+@@ -51,18 +51,18 @@ ${marker}`;
+       pageScripts+='<scr'+'ipt src="damaged-exchange-receive-keyin.js?v=20260910-3"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="customer-borrow-keyin-v1.js?v=20261227-stockloan1"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="batch-transaction-date-v1.js?v=20261002-1"></scr'+'ipt>\n';
+-      pageScripts+='<scr'+'ipt src="desktop-keyin-parity-v1.js?v=20261223-flow-init1"></scr'+'ipt>\n';
++      pageScripts+='<scr'+'ipt src="desktop-keyin-parity-v1.js?v=20261227-quantityv2"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="stock-allocation-prefill-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="batch-transfer-prefill-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="batch-existing-rollover-keyin-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="batch-selling-window-keyin-v1.js?v=20261112-issue1"></scr'+'ipt>\n';
+       pageScripts+='<scr'+'ipt src="back-sale-prefill-v1.js?v=20261224-lots1"></scr'+'ipt>\n';
+-      pageScripts+='<scr'+'ipt src="back-sale-desktop-edit-v1.js?v=20261031-numbered-back-sale1"></scr'+'ipt>\n';
+-      pageScripts+='<scr'+'ipt src="back-sale-source-selector-v1.js?v=20261101-single-source2"></scr'+'ipt>\n';
++      pageScripts+='<scr'+'ipt src="back-sale-desktop-edit-v1.js?v=20261227-quantityv2"></scr'+'ipt>\n';
++      pageScripts+='<scr'+'ipt src="back-sale-source-selector-v1.js?v=20261227-quantityv2"></scr'+'ipt>\n';
+     }
+     if(view==='damaged')pageScripts+='<scr'+'ipt src="damaged-stock-page.js?v=20260910-1"></scr'+'ipt>\n';
+ 
+-    if(view==='keyin')pageScripts+='<scr'+'ipt src="expiry-lots.js?v=20261227-inventoryv2"></scr'+'ipt><link rel="stylesheet" href="lots.css?v=1"><link rel="stylesheet" href="phone.css?v=2"><scr'+'ipt src="stock-flow-contract.js?v=20261227-inventoryv2"></scr'+'ipt><scr'+'ipt src="stock-flow.js?v=20261227-inventoryv2" ></scr'+'ipt>';
++    if(view==='keyin')pageScripts+='<scr'+'ipt src="expiry-lots.js?v=20261227-inventoryv2"></scr'+'ipt><link rel="stylesheet" href="lots.css?v=1"><link rel="stylesheet" href="phone.css?v=2"><scr'+'ipt src="stock-flow-contract.js?v=20261227-inventoryv2"></scr'+'ipt><scr'+'ipt src="stock-quantity-picker.js?v=20261227-quantityv2"></scr'+'ipt><scr'+'ipt src="stock-flow.js?v=20261227-quantityv2" ></scr'+'ipt>';
+     html=html.slice(0,bodyClose)+pageScripts+html.slice(bodyClose);
+     if(view==='keyin')html=html.replace('<html lang="en">','<html lang="en" data-bb-stock-flow-boot="loading">').replace('<title>BIG BROTHER — Stock Management Zero-Cost Batch V3</title>','<title>BIG BROTHER — Stock-Flow</title>');
+     document.open();document.write(html);document.close();
+diff --git a/mobile-back-sale-edit-v1.js b/mobile-back-sale-edit-v1.js
+index 537d4b1..f4b6515 100644
+--- a/mobile-back-sale-edit-v1.js
++++ b/mobile-back-sale-edit-v1.js
+@@ -7,7 +7,7 @@ const isBackSale=()=>document.body.classList.contains('bb-stock-mobile') &&
+   document.body.dataset.bbMovement==='BACK_SALE';
+ function decorate(){
+   const body=host();
+-  if(!body||!isBackSale())return;
++  if(!body||!isBackSale()||window.BBUnifiedStockPicker?.active())return;
+   [...body.querySelectorAll('tr')].forEach((tr,i)=>{
+     if(tr.querySelector('td.empty')||tr.dataset.bbBackSaleEdit==='1')return;
+     const cells=tr.querySelectorAll('td');
+@@ -36,7 +36,7 @@ function decorate(){
+   });
+ }
+ function update(input,finalize){
+-  if(!isBackSale())return;
++  if(!isBackSale()||window.BBUnifiedStockPicker?.active())return;
+   const tr=input.closest('tr');
+   const index=Number(tr?.dataset.bbBackSaleIndex);
+   if(!Number.isInteger(index)||!items[index])return;
+diff --git a/mobile.html b/mobile.html
+index 90737e0..343b1d1 100644
+--- a/mobile.html
++++ b/mobile.html
+@@ -290,6 +290,7 @@ let clientProductRows=[];
+ let clientProductClientId='';
+ let clientProductLoading=false;
+ let activeProduct=null;
++let activeQtyToken=null;
+ let batchWorkInitialized=false;
+ 
+ const style=document.createElement('style');
+@@ -649,7 +650,9 @@ function mobilePool(){
+   const t=movement();
+   let rows=baseMobilePool();
+   if(t==='STOCK_DAMAGE'&&damageMode()==='BATCH')rows=window.flowReported?window.BBReportedDamageReceiving.availableProducts():window.flowBatchPool();
+-  if(t==='BATCH_STOCK'){
++  if(window.BBUnifiedStockPicker?.active()){
++    rows=rows.filter(p=>window.BBUnifiedStockPicker.available(p.productCode)>0);
++  }else if(t==='BATCH_STOCK'){
+     rows=rows.filter(p=>physicalAvailable(p.productCode)>EPS);
+   }else if(t==='STAFF_ALLOWANCE'){
+     rows=rows.filter(p=>physicalAvailable(p.productCode)>EPS);
+@@ -668,6 +671,7 @@ function mobilePool(){
+ }
+ function availabilityText(product){
+   const t=movement();
++  if(window.BBUnifiedStockPicker?.active())return 'Available '+window.BBUnifiedStockPicker.available(product.productCode).toLocaleString('en-US',{maximumFractionDigits:6});
+   if(t==='RECEIVE_FROM_CLIENT')return 'Client product';
+   if(t==='CUSTOMER_BORROW')return 'Stock Loan into Batch';
+   if(t==='CUSTOMER_BORROW_CLEAR'){
+@@ -788,6 +792,10 @@ async function openProductPicker(){
+     if(typeof setStatus==='function')setStatus('Select an Open Batch first.','error');
+     return;
+   }
++  try{
++    await window.BBUnifiedStockPicker.prepare();
++    if(t!==movement())return;
++  }catch(error){setStatus(clean(error?.message)||'Stock source unavailable. Refresh and retry.','error');return}
+   const overlay=$('bbMobileProductPicker');
+   if(!overlay)return;
+   $('bbMobileProductSearch').value='';
+@@ -838,7 +846,12 @@ function openQtyModal(product){
+   const batch=movement()==='BATCH_STOCK';
+   const warehouseDamage=movement()==='STOCK_DAMAGE'&&damageMode()==='WAREHOUSE';
+   const damageClear=movement()==='DAMAGE_CLEAR';
+-  const split=batch||movement()==='STAFF_ALLOWANCE'||warehouseDamage||damageClear;
++  const unified=window.BBUnifiedStockPicker?.active();
++  activeQtyToken=unified?window.BBUnifiedStockPicker.token():null;
++  const split=!unified&&(batch||movement()==='STAFF_ALLOWANCE'||warehouseDamage||damageClear);
++  const qtyField=$('bbMobileQtyInput');
++  qtyField.step=unified?'0.000001':'0.01';
++  if(unified)qtyField.max=String(window.BBUnifiedStockPicker.available(product.productCode));else qtyField.removeAttribute('max');
+   $('bbMobileSingleQtyWrap').hidden=split;
+   $('bbMobilePurchasedQtyWrap').hidden=!split;
+ 
+@@ -863,10 +876,30 @@ function openQtyModal(product){
+ function closeQtyModal(){
+   const overlay=$('bbMobileQtyModal');
+   if(overlay)overlay.hidden=true;
+-  activeProduct=null;
++  activeProduct=null;activeQtyToken=null;
+ }
+ function confirmProductQty(){
+   if(!activeProduct)return;
++  // V2 does not select a financial stock class. The canonical plan is scoped
++  // to the authorized warehouse/batch, and the server rechecks live balances.
++  if(activeQtyToken||window.BBUnifiedStockPicker?.active()){
++    try{
++      const picker=window.BBUnifiedStockPicker;
++      if(!picker.active()||!activeQtyToken)throw Error('Stock source changed. Reopen the product picker.');
++      const product=activeProduct;
++      const selected=picker.read(product.productCode,$('bbMobileQtyInput').value,activeQtyToken);
++      if(!Array.isArray(items)||items.some(x=>clean(x.productCode)===clean(product.productCode)))
++        throw Error('This product is already in the selected stock movement.');
++      items.push({productCode:product.productCode,productName:product.productName||product.productCode,unit:product.unit,
++        qty:selected.qty,unitCost:0,availableBefore:selected.available});
++      if(typeof clearProductSearch==='function')clearProductSearch();
++      if(typeof renderItems==='function')renderItems();
++      if(typeof updatePreview==='function')updatePreview();
++      closeQtyModal();setStatus('Product added. Review expiry quantities before saving.','success');
++      setTimeout(syncAllV2,0);
++    }catch(error){setStatus(clean(error?.message)||'Could not add stock product.','error')}
++    return;
++  }
+   const batch=movement()==='BATCH_STOCK';
+   const allowance=movement()==='STAFF_ALLOWANCE';
+   const warehouseDamage=movement()==='STOCK_DAMAGE'&&damageMode()==='WAREHOUSE';
+@@ -1037,13 +1070,13 @@ try{
+  if(!html.includes(marker))throw new Error('Stock mobile cutover marker was not found.');
+  html=html.replace(marker,cutover).replace('<title>BIG BROTHER — Stock In-Out V3.0 Fast Reference Bootstrap</title>','<title>BIG BROTHER — Stock-Flow</title>').replaceAll('Stock Database','Supabase Stock Database').replaceAll('Purchase Database','Supabase Purchase Database');
+  const bodyClose=html.toLowerCase().lastIndexOf('</body>');if(bodyClose<0)throw new Error('Stock source is missing </body>.');
+- const scripts='\n<script src="batch-v2-stock-guard.js?v=20261223-flow1"><\/script>\n<script src="batch-incentive-mode-v1.js?v=20260918-1"><\/script>\n<script src="back-sale-live-remaining.js?v=20260912-live-remaining-1"><\/script>\n<script src="damaged-clearance-keyin.js?v=20261223-flow1"><\/script>\n<script src="damaged-exchange-receive-keyin.js?v=20260910-3"><\/script>\n<script src="customer-borrow-keyin-v1.js?v=20261227-stockloan1"><\/script>\n<script src="batch-transaction-date-v1.js?v=20261002-1"><\/script>\n<script>'+MOBILE_PATCH+'<\/script>\n<script>'+MOBILE_UX_V2+'<\/script>\n';
++ const scripts='\n<script src="batch-v2-stock-guard.js?v=20261227-quantityv2"><\/script>\n<script src="batch-incentive-mode-v1.js?v=20260918-1"><\/script>\n<script src="back-sale-live-remaining.js?v=20260912-live-remaining-1"><\/script>\n<script src="damaged-clearance-keyin.js?v=20261223-flow1"><\/script>\n<script src="damaged-exchange-receive-keyin.js?v=20260910-3"><\/script>\n<script src="customer-borrow-keyin-v1.js?v=20261227-stockloan1"><\/script>\n<script src="batch-transaction-date-v1.js?v=20261002-1"><\/script>\n<script>'+MOBILE_PATCH+'<\/script>\n<script>'+MOBILE_UX_V2+'<\/script>\n';
+  const prefillScripts='\n<script src="stock-allocation-prefill-v1.js?v=20261224-lots1"><\/script>\n<script src="batch-transfer-prefill-v1.js?v=20261224-lots1"><\/script>\n<script src="back-sale-prefill-v1.js?v=20261224-lots1"><\/script>\n';
+  const compactBatchCss='';
+- const backSaleEditor='\n\n<script src="mobile-back-sale-edit-v1.js?v=20261224-lots1"><\/script>\n';
+- const sourceSelectorScript='\n<script src="back-sale-source-selector-v1.js?v=20261101-single-source2"><\/script>\n';
++ const backSaleEditor='\n\n<script src="mobile-back-sale-edit-v1.js?v=20261227-quantityv2"><\/script>\n';
++ const sourceSelectorScript='\n<script src="back-sale-source-selector-v1.js?v=20261227-quantityv2"><\/script>\n';
+  const carryForwardScript='\n<script src="batch-existing-rollover-keyin-v1.js?v=20261224-lots1"><\/script>\n';
+- html=html.slice(0,bodyClose)+scripts+prefillScripts+compactBatchCss+backSaleEditor+sourceSelectorScript+carryForwardScript+'\n<script src="batch-selling-window-keyin-v1.js?v=20261112-issue1"><\/script>\n'+'<scr'+'ipt src="expiry-lots.js?v=20261227-inventoryv2"></scr'+'ipt><link rel="stylesheet" href="lots.css?v=1"><link rel="stylesheet" href="phone.css?v=2"><scr'+'ipt src="stock-flow-contract.js?v=20261227-inventoryv2"></scr'+'ipt><scr'+'ipt src="stock-flow.js?v=20261227-inventoryv2" ></scr'+'ipt>'+html.slice(bodyClose);
++ html=html.slice(0,bodyClose)+scripts+prefillScripts+compactBatchCss+backSaleEditor+sourceSelectorScript+carryForwardScript+'\n<script src="batch-selling-window-keyin-v1.js?v=20261112-issue1"><\/script>\n'+'<scr'+'ipt src="expiry-lots.js?v=20261227-inventoryv2"></scr'+'ipt><link rel="stylesheet" href="lots.css?v=1"><link rel="stylesheet" href="phone.css?v=2"><scr'+'ipt src="stock-flow-contract.js?v=20261227-inventoryv2"></scr'+'ipt><scr'+'ipt src="stock-quantity-picker.js?v=20261227-quantityv2"></scr'+'ipt><scr'+'ipt src="stock-flow.js?v=20261227-quantityv2" ></scr'+'ipt>'+html.slice(bodyClose);
+  html=html.replace('<html lang="en">','<html lang="en" data-bb-stock-flow-boot="loading">');
+  document.open();document.write(html);document.close();
+ }catch(error){
+diff --git a/stock-flow.js b/stock-flow.js
+index ef0a826..0d87f6e 100644
+--- a/stock-flow.js
++++ b/stock-flow.js
+@@ -293,7 +293,9 @@ function controller(){
+  }
+ }
+ controller();
+-rpc('bb_flow_context',{p_source:''}).then(a=>{actor=a;controller();later()}).catch(warn);
++const actorReady=rpc('bb_flow_context',{p_source:''}).then(a=>{
++ actor=a;controller();if(unified())renderItems();later();return a
++}).catch(e=>{warn(e);return null});
+ const source=()=>{
+  const loc=pick(locations,'locationSelect')?.locationCode||'PP-01';
+  if(unified()&&movementType==='CUSTOMER_BORROW_CLEAR')return 'B:'+(window.BBStockCustomerBorrow?.selectedClearBatch()?.batchId||'');
+@@ -347,6 +349,11 @@ function editor(item,src,allow,container){
+  }).catch(warn);
+ }
+ const lots=BBLots.create(rpc);
++const quantityPicker=window.BBStockQuantityPicker.create({
++ version:()=>actor?.inventoryCostVersion,movement:()=>movementType,damageSource:()=>damageSource,scope:source,
++ day:()=>[BBLots.today(),el('activityDate')?.value||''].sort().pop(),load:src=>lots.load(src),readyVersion:async()=>{if(!await actorReady)throw Error('Signed-in staff identity unavailable. Refresh the form.')}
++});
++window.BBUnifiedStockPicker=quantityPicker;
+ function expiryControl(item,src,allow,container,carry=false){
+  const code=item.replacementProductCode||item.productCode||item.dataset?.code;
+  const canonical=unified()&&!carry&&(
+@@ -443,7 +450,7 @@ function table(id){
+  const head=tbl.tHead?.rows[0];if(!head)return;
+  const rows=[...body.rows].filter(r=>r.cells.length>1);
+  const batch=movementType==='BATCH_STOCK'&&!purchase;
+- const zero=batch&&items.some(x=>+x.zeroCostAvailableBefore>0||+x.zeroCostQty>0);
++ const zero=batch&&!quantityPicker.active()&&items.some(x=>+x.zeroCostAvailableBefore>0||+x.zeroCostQty>0);
+  for(const [i,th] of [...head.cells].entries()){
+  if(th.classList.contains('sf-exp'))continue;
+  const title=th.textContent.trim();
+@@ -478,7 +485,7 @@ function table(id){
+  const item=items[i];if(!item)return;
+  const remove=tr.querySelector('button.remove');
+  if(remove&&document.body.classList.contains('bb-stock-mobile')&&remove.textContent!=='×'){remove.setAttribute('aria-label','Remove '+(item.productName||'product'));remove.textContent='×'}
+- tr.cells[0].classList.toggle('mixed',+item.zeroCostQty>0);
++ tr.cells[0].classList.toggle('mixed',!quantityPicker.active()&&+item.zeroCostQty>0);
+  if(batch)for(const z of tr.querySelectorAll('.bb-zero input'))z.style.visibility=+item.zeroCostAvailableBefore>0||+item.zeroCostQty>0?'visible':'hidden';
+  const src=source(),old=tr.querySelector('.sf-exp');
+  if(old&&old._item===item&&old._src===src&&old._v2===unified())return;
+@@ -510,6 +517,7 @@ function polish(){
+  }
+  }
+ }
++let quantityLoad=false,quantityAttemptKey='';
+ function sync(){
+  polish();
+  const launcher=el('bbMobileProductLauncher'),card=el('manualProductPanel')?.closest('.bb-products-card');
+@@ -532,6 +540,21 @@ function sync(){
+  const d=node('details');d.append(node('summary',title,'sf-summary'));while(box.firstChild)d.append(box.firstChild);box.append(d);box.dataset.flowToggle='1';
+  }
+  table('purchaseReceiveRows');table('itemRows');
++ if(quantityPicker.active()&&items.length){
++  const showAvailable=()=>{
++   for(const tr of el('itemRows').rows){
++    const input=tr.querySelector('.bb-unified-quantity-input'),row=items[Number(input?.dataset.index)],avail=tr.querySelector('.bb-unified-available');
++    if(!row||!avail)continue;
++    const label=quantityPicker.token()?quantityPicker.available(row.productCode).toLocaleString('en-US',{maximumFractionDigits:6}):'—';
++    if(avail.textContent!==label)avail.textContent=label;
++   }
++  };
++  showAvailable();
++  if(!quantityPicker.token()&&!quantityLoad&&quantityAttemptKey!==movementType+'|'+source()){
++   quantityLoad=true;quantityAttemptKey=movementType+'|'+source();
++   quantityPicker.prepare().then(ok=>{if(ok&&quantityPicker.active())showAvailable()}).catch(warn).finally(()=>quantityLoad=false);
++  }
++ }
+ }
+ function receipt(r,d){
+  if(!r.flowDocument)return;
+@@ -563,6 +586,8 @@ window.validate=function(d){
+  const err=baseValidate.apply(this,arguments);if(err)return err;
+  if(!actor)return 'Signed-in staff identity unavailable. Refresh the form.';
+  if(!unified())return '';
++ if(window.BBUnifiedStockPicker?.active()&&Array.from(document.querySelectorAll('#itemRows .bb-unified-quantity-input')).some(f=>!f.checkValidity()))
++  return 'Review the highlighted stock quantities.';
+  try{
+   // Finalize before the legacy save handler assigns its request ID.
+   expiryPayload(d);prepared.set(d,payloadIdentity(d));return '';
+@@ -580,7 +605,7 @@ window.apiPost=async function(action,d){
+   // Preserve the existing V1 request/expiry behavior during staged rollout.
+   expiryPayload(d);
+  }
+- const r=await rpc('bb_flow_save',{p_payload:d});contexts.clear();lots.clear();
++ const r=await rpc('bb_flow_save',{p_payload:d});contexts.clear();lots.clear();if(window.BBUnifiedStockPicker){window.BBUnifiedStockPicker.clear();quantityAttemptKey=''}
+  if(r.success&&r.flowDocument)receipt(r,d);
+  return r;
+ };
+@@ -617,7 +642,7 @@ document.addEventListener('change',e=>{
+  later();
+ });
+ document.addEventListener('click',e=>{
+- if(e.target.closest('#refreshBtn')){contexts.clear();lots.clear();for(const cell of document.querySelectorAll('#itemRows .sf-exp'))cell._src=null}
++ if(e.target.closest('#refreshBtn')){contexts.clear();lots.clear();quantityPicker.clear();quantityAttemptKey='';for(const cell of document.querySelectorAll('#itemRows .sf-exp'))cell._src=null}
+  if(e.target.closest('#damageWarehouseBtn,#flowInBtn,#flowOutBtn,.bb-mobile-category-btn'))window.flowReported=false;
+  if(e.target.closest('#damageBatchBtn,[data-type="STOCK_DAMAGE"],#refreshBtn'))setTimeout(pending,160);
+  later();
