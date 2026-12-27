@@ -129,3 +129,7 @@ jobs:
         run: bash inventory-v2-prep/tests/invoice-quantity-client-test.sh
       - name: Verify complete disabled candidate SQL assembly
         run: python3 inventory-v2-prep/build-candidate-sql.py /tmp/inventory-v2-candidate-review.sql
+      - name: Restore synthetic invoice database and verify resumed posting
+        env:
+          POSTGRES_SERVICE: ${{ job.services.postgres.id }}
+        run: bash inventory-v2-prep/tests/recovery.sh
