@@ -77,3 +77,5 @@ jobs:
         run: bash inventory-v2-prep/tests/exchange-test.sh
       - name: Test actual supplier recovery settlement RPC
         run: bash inventory-v2-prep/tests/recovery-test.sh
+      - name: Test actual customer borrow and clearance RPCs
+        run: bash inventory-v2-prep/tests/borrow-test.sh

@@ -109,7 +109,7 @@ begin
  if d=old_d then raise exception 'Flow fingerprint declaration anchor missing';end if;
  old_d:=d;
  d:=replace(d,$old$ if prev.created_by is distinct from auth.uid() then raise exception 'Request identity mismatch';end if;$old$,$new$ if prev.created_by is distinct from auth.uid() then raise exception 'Request identity mismatch';end if;
- if (select enabled from bb_inventory_v2.control where singleton) and t in ('DAMAGE_CLEAR','DAMAGE_EXCHANGE_RECEIVE') and prev.response_payload->>'flowRequestFingerprint' is distinct from flow_fingerprint then raise exception 'Flow request ID reused with different data';end if;$new$);
+ if (select enabled from bb_inventory_v2.control where singleton) and t in ('DAMAGE_CLEAR','DAMAGE_EXCHANGE_RECEIVE','CUSTOMER_BORROW','CUSTOMER_BORROW_CLEAR') and prev.response_payload->>'flowRequestFingerprint' is distinct from flow_fingerprint then raise exception 'Flow request ID reused with different data';end if;$new$);
  if d=old_d then raise exception 'Flow fingerprint retry anchor missing';end if;
  old_d:=d;
  d:=replace(d,$old$ p_payload:=p_payload||jsonb_build_object('inventoryControllerStaffId',ctx->>'staffId','inventoryControllerName',ctx->>'staffName');$old$,$new$ p_payload:=p_payload||jsonb_build_object('inventoryControllerStaffId',ctx->>'staffId','inventoryControllerName',ctx->>'staffName');
@@ -132,6 +132,16 @@ begin
   r:=r||jsonb_build_object('flowRequestFingerprint',flow_fingerprint);
  end if;$new$);
  if d=old_d then raise exception 'Flow request persist anchor missing';end if;
+ old_d:=d;
+ d:=replace(d,$old$ if t in ('CUSTOMER_BORROW','CUSTOMER_BORROW_CLEAR') then return public.bb_stock_save_movement(p_payload); end if;$old$,$new$ if t in ('CUSTOMER_BORROW','CUSTOMER_BORROW_CLEAR') then
+  r:=public.bb_stock_save_movement(p_payload);
+  if (select enabled from bb_inventory_v2.control where singleton) then
+   r:=r||jsonb_build_object('flowRequestFingerprint',flow_fingerprint);
+   update public.stock_movement_requests set response_payload=r where request_id=rid and movement_id=r->>'movementId';
+  end if;
+  return r;
+ end if;$new$);
+ if d=old_d then raise exception 'Flow borrowing route anchor missing';end if;
  execute d;
 end $patch$;
 
