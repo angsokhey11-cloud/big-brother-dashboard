@@ -59,9 +59,9 @@ begin
  if d=old_d then raise exception 'Batch item options anchor missing';end if;
  execute d;
 end $patch$;
--- These original routing writers overwrite the historical stock_activity
--- document snapshots. Protect against stale clients until a dedicated
--- audited non-destructive routing adapter is designed.
+-- Batch identity stays stable on authorized routing changes. The existing
+-- audit records current header corrections; historical movements retain
+-- original location/staff snapshots when V2 is enabled.
 do $patch$
 declare d text; old_d text; sig text; expected text;
 begin
@@ -72,9 +72,19 @@ begin
   d:=pg_get_functiondef(sig::regprocedure);
   if md5(d)<>expected then raise exception 'Batch routing source changed: %',sig;end if;
   old_d:=d;
-  d:=replace(d,$old$  perform pg_advisory_xact_lock(hashtext('BB_STOCK_WRITE'));$old$,$new$  perform pg_advisory_xact_lock(hashtext('BB_STOCK_WRITE'));
-  if (select enabled from bb_inventory_v2.control where singleton) then raise exception 'Unified inventory protects original stock routing history';end if;$new$);
-  if d=old_d then raise exception 'Batch routing anchor missing: %',sig;end if;
+  d:=replace(d,$old$  update public.stock_activity a
+  set $old$,$new$  if not (select enabled from bb_inventory_v2.control where singleton) then
+  update public.stock_activity a
+  set $new$);
+  if d=old_d then raise exception 'Batch historical route update anchor missing: %',sig;end if;
+  old_d:=d;
+  d:=replace(d,$old$  where a.batch_id=v_batch_id;
+
+  v_after:=$old$,$new$  where a.batch_id=v_batch_id;
+  end if;
+
+  v_after:=$new$);
+  if d=old_d then raise exception 'Batch historical route close anchor missing: %',sig;end if;
   execute d;
  end loop;
 end $patch$;

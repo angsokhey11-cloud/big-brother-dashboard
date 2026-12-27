@@ -14,6 +14,9 @@ begin
     v_issues:=array_append(v_issues,'Use the dated invoice reversal workflow for historical invoices; posted revenue and COGS are retained.');
   end if;$new$);
  if d=p then raise exception 'Invoice cancellation preview guard anchor missing';end if;
+ p:=d;
+ d:=replace(d,'from public.stock_activity a where a.movement_id=s.stock_movement_id','from bb_inventory_v2.active_sale_rows(s.stock_movement_id) a');
+ if d=p then raise exception 'Cancellation preview active source anchor missing';end if;
  execute d;
 end $patch$;
 do $patch$
@@ -32,6 +35,25 @@ begin
  d:=replace(d,$old$  delete from public.payments where invoice_id=i.invoice_id;$old$,$new$  perform bb_inventory_v2.flush_invoice_cancellation(i.invoice_id,v_new_move);
   delete from public.payments where invoice_id=i.invoice_id;$new$);
  if d=p then raise exception 'Invoice cancellation archive anchor missing';end if;
+ p:=d;
+ d:=replace(d,'select count(*),coalesce(sum(x.qty),0) into v_original_count,v_qty from public.stock_activity x where x.movement_id=s.stock_movement_id;',
+ 'select count(*),coalesce(sum(x.qty),0) into v_original_count,v_qty from bb_inventory_v2.active_sale_rows(s.stock_movement_id) x;');
+ d:=replace(d,'for a in select * from public.stock_activity x where x.movement_id=s.stock_movement_id order by x.transaction_id',
+ 'for a in select * from bb_inventory_v2.active_sale_rows(s.stock_movement_id) x order by x.transaction_id');
+ d:=replace(d,'from public.stock_activity where movement_id=s.stock_movement_id group by','from bb_inventory_v2.active_sale_rows(s.stock_movement_id) group by');
+ if d=p then raise exception 'Cancellation active sale rows missing';end if;
+ p:=d;
+ d:=replace(d,$old$  update public.stock_activity set movement_type='CANCELLED_SALE'
+  where movement_id=s.stock_movement_id and movement_type in ('BATCH_SALE','DIRECT_SALE');
+  get diagnostics v_count=row_count;
+  if v_count<>v_original_count then raise exception 'Original movement reclassification count mismatch'; end if;$old$,$new$  if not (select enabled from bb_inventory_v2.control where singleton)
+     or not exists(select 1 from bb_inventory_v2.invoice_edit_post where invoice_id=i.invoice_id) then
+    update public.stock_activity set movement_type='CANCELLED_SALE'
+    where movement_id=s.stock_movement_id and movement_type in ('BATCH_SALE','DIRECT_SALE');
+    get diagnostics v_count=row_count;
+    if v_count<>v_original_count then raise exception 'Original movement reclassification count mismatch'; end if;
+  end if;$new$);
+ if d=p then raise exception 'Cancellation reclassification anchor missing';end if;
  execute d;
 end $patch$;
 commit;

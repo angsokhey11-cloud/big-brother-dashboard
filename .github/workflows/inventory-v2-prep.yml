@@ -100,12 +100,16 @@ jobs:
         run: bash inventory-v2-prep/tests/remaining-stock-test.sh
       - name: Test actual unified Batch Editor correction, expiry plan and stable retry
         run: bash inventory-v2-prep/tests/batch-edit-test.sh
-      - name: Verify exact-source invoice edit protection patch (not full RPC execution)
-        run: bash inventory-v2-prep/tests/invoice-edit-source-test.sh
       - name: Test compensating invoice delta planner with original issue provenance
         run: |
           psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/invoice-delta-plan.sql
           psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/invoice-delta-plan-test.sql
+      - name: Install and test actual invoice editor with compensated stock postings
+        run: |
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/invoice-edit-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/invoice-edit-adapter.sql
+          bash inventory-v2-prep/tests/invoice-edit-source-test.sh
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/invoice-edit-rpc-test.sql
       - name: Verify exact cancellation patches and canonical inverse before archival
         run: |
           psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/invoice-cancel-adapter.sql

@@ -45,7 +45,7 @@ begin
  begin perform public.bb_stock_edit_batch_items(jsonb_set(p,'{reason}','"Another reason"'));raise exception 'MISSED';exception when others then if sqlerrm not like '%reused%' then raise;end if;end;
  r:=public.bb_stock_batch_edit_options('BE');if r->>'inventoryCostVersion' is distinct from '2' or (r#>>'{batchPlan,A,quantity}')::numeric is distinct from 1 or (r#>>'{warehousePlan,B,quantity}')::numeric is distinct from 1 then raise exception 'Versioned options wrong %',r;end if;
  begin perform public.bb_stock_edit_batch_items(jsonb_set(jsonb_set(p,'{batchId}','"DENIED"'),'{requestId}','"BEDIT-2"'));raise exception 'MISSED';exception when others then if sqlerrm not like '%Location access denied%' then raise;end if;end;
- begin perform public.bb_stock_edit_batch_header('{"batchId":"BE"}');raise exception 'MISSED';exception when others then if sqlerrm not like '%protects original%' then raise;end if;end;
- begin perform public.bb_stock_edit_batch_location('{"batchId":"BE"}');raise exception 'MISSED';exception when others then if sqlerrm not like '%protects original%' then raise;end if;end;
+ begin perform public.bb_stock_edit_batch_header('{"batchId":"BE"}');raise exception 'MISSED';exception when others then if sqlerrm not like '%required%' then raise;end if;end;
+ begin perform public.bb_stock_edit_batch_location('{"batchId":"BE"}');raise exception 'MISSED';exception when others then if sqlerrm not like '%required%' then raise;end if;end;
 end $$;
 rollback;
