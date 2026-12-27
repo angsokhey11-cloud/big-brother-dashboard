@@ -21,3 +21,4 @@ for layer,repo in [('invoice-quantity-patches','big-brother-invoice-generator'),
 print('PASS source and candidate blob leases')
 PY
 node "$root/tests/invoice-quantity-client-test.mjs" "$tmp"
+python3 "$root/tests/browser-smoke.py" "$tmp"
