@@ -73,3 +73,5 @@ jobs:
         run: bash inventory-v2-prep/tests/swap-test.sh
       - name: Test actual damage clearance and writeoff RPCs
         run: bash inventory-v2-prep/tests/damage-test.sh
+      - name: Test actual stock-flow and exchange receiving RPCs
+        run: bash inventory-v2-prep/tests/exchange-test.sh

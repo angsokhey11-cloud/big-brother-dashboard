@@ -101,8 +101,37 @@ begin
  d:=replace(d,$old$ if v_src is not null and t not in ('BACK_SALE') and not manual and exists ($old$,$new$ if not (select enabled from bb_inventory_v2.control where singleton) and v_src is not null and t not in ('BACK_SALE') and not manual and exists ($new$);
  if d=old_d then raise exception 'Patch anchor missing: public.bb_flow_save(jsonb)';end if;
  old_d:=d;
- d:=replace(d,$old$where a.movement_id=m and a.product_code=z.product_code and t<>'PURCHASE';$old$,$new$where a.movement_id=m and a.product_code=z.product_code and t<>'PURCHASE' and not (t='STAFF_ALLOWANCE' and (select enabled from bb_inventory_v2.control where singleton));$new$);
+ d:=replace(d,$old$where a.movement_id=m and a.product_code=z.product_code and t<>'PURCHASE';$old$,$new$where a.movement_id=m and a.product_code=z.product_code and t<>'PURCHASE' and not (t in ('STAFF_ALLOWANCE','DAMAGE_CLEAR','DAMAGE_EXCHANGE_RECEIVE') and (select enabled from bb_inventory_v2.control where singleton));$new$);
  if d=old_d then raise exception 'Patch anchor missing: public.bb_flow_save(jsonb)';end if;
+ old_d:=d;
+ d:=replace(d,$old$ x jsonb; part jsonb; code text; total numeric; dt date; n int:=0; note_in text:=$old$,$new$ flow_fingerprint text:=md5(p_payload::text);
+ x jsonb; part jsonb; code text; total numeric; dt date; n int:=0; note_in text:=$new$);
+ if d=old_d then raise exception 'Flow fingerprint declaration anchor missing';end if;
+ old_d:=d;
+ d:=replace(d,$old$ if prev.created_by is distinct from auth.uid() then raise exception 'Request identity mismatch';end if;$old$,$new$ if prev.created_by is distinct from auth.uid() then raise exception 'Request identity mismatch';end if;
+ if (select enabled from bb_inventory_v2.control where singleton) and t in ('DAMAGE_CLEAR','DAMAGE_EXCHANGE_RECEIVE') and prev.response_payload->>'flowRequestFingerprint' is distinct from flow_fingerprint then raise exception 'Flow request ID reused with different data';end if;$new$);
+ if d=old_d then raise exception 'Flow fingerprint retry anchor missing';end if;
+ old_d:=d;
+ d:=replace(d,$old$ p_payload:=p_payload||jsonb_build_object('inventoryControllerStaffId',ctx->>'staffId','inventoryControllerName',ctx->>'staffName');$old$,$new$ p_payload:=p_payload||jsonb_build_object('inventoryControllerStaffId',ctx->>'staffId','inventoryControllerName',ctx->>'staffName');
+ if (select enabled from bb_inventory_v2.control where singleton) and t in ('DAMAGE_CLEAR','DAMAGE_EXCHANGE_RECEIVE') then
+  wh:=coalesce(nullif(p_payload->>'warehouseLocationCode',''),nullif(p_payload->>'locationCode',''),'PP-01');
+  if nullif(p_payload->>'locationCode','') is not null and p_payload->>'locationCode'<>wh then raise exception 'Conflicting warehouse locations';end if;
+  p_payload:=p_payload||jsonb_build_object('locationCode',wh,'warehouseLocationCode',wh);
+ end if;$new$);
+ if d=old_d then raise exception 'Flow warehouse route anchor missing';end if;
+ old_d:=d;
+ d:=replace(d,$old$ code:=case when t='DAMAGE_EXCHANGE_RECEIVE' then coalesce(nullif(x->>'replacementProductCode',''),x->>'productCode') else x->>'productCode' end;$old$,$new$ code:=case when t='DAMAGE_EXCHANGE_RECEIVE' then coalesce(nullif(x->>'replacementProductCode',''),x->>'productCode') else x->>'productCode' end;
+ if t='DAMAGE_EXCHANGE_RECEIVE' and (select enabled from bb_inventory_v2.control where singleton) then
+  select coalesce(nullif(x->>'replacementProductCode',''),i.product_code) into code from public.stock_damage_exchange_items i where i.exchange_item_id=(x->>'exchangeItemId')::bigint;
+  if code is null then raise exception 'Exchange item not found';end if;
+ end if;$new$);
+ if d=old_d then raise exception 'Flow replacement SKU anchor missing';end if;
+ old_d:=d;
+ d:=replace(d,$old$ r:=r||jsonb_build_object('flowDocument',doc,'flowLines',p_payload->'items');$old$,$new$ r:=r||jsonb_build_object('flowDocument',doc,'flowLines',p_payload->'items');
+ if (select enabled from bb_inventory_v2.control where singleton) and t in ('DAMAGE_CLEAR','DAMAGE_EXCHANGE_RECEIVE') then
+  r:=r||jsonb_build_object('flowRequestFingerprint',flow_fingerprint);
+ end if;$new$);
+ if d=old_d then raise exception 'Flow request persist anchor missing';end if;
  execute d;
 end $patch$;
 

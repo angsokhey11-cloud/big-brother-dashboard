@@ -5,6 +5,7 @@ insert into public.locations values('P','Fixture Warehouse',true),('Q','Unassign
 insert into public.staff values('STAFF-FIXTURE','Fixture staff','active');
 insert into public.products values('A','A','unit',true,true,'PRODUCT'),('B','B','unit',true,true,'PRODUCT');
 insert into public.clients values('SUP','Supplier','active');
+insert into public.client_products values('SUP','A',true);
 insert into public.stock_damage_clearance_types values('DEDUCT_AS_COST','Deduct as Cost',true),('EXCHANGE_FOR_GOOD_PRODUCTS','Exchange',true),('CLIENT_BUY_BACK','Return to Supplier',true);
 insert into public.expense_categories values('IWO','Inventory Write-Off',true);
 select bb_inventory_v2.seed_opening('2026-12-01','DAMAGE_RPC_FIXTURE',

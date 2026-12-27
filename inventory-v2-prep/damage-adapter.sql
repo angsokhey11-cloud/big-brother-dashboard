@@ -111,6 +111,7 @@ begin
   sku:=nullif(btrim(item->>'productCode'),'');q:=(item->>'qty')::numeric;
   if sku is null or sku=any(seen) or q is null or q<=0 or q<>round(q,4) then raise exception 'Unique damaged SKU and valid quantity required';end if;
   if not exists(select 1 from public.products where product_code=sku and active=true and coalesce(track_stock,true) and upper(coalesce(item_type,'PRODUCT'))='PRODUCT') then raise exception 'Inactive or untracked product %',sku;end if;
+  if claim_kind in ('EXCHANGE','RECOVERY') and not exists(select 1 from public.client_products where client_id=p_client and product_code=sku and active) then raise exception 'Product does not belong to selected supplier';end if;
   seen:=array_append(seen,sku);
   parts:=coalesce(item->'expiryParts',jsonb_build_array(item));part_qty:=0;
   if jsonb_typeof(parts) is distinct from 'array' or jsonb_array_length(parts)=0 then raise exception 'Damage expiry plan required';end if;

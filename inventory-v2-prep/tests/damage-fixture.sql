@@ -15,3 +15,8 @@ create table public.stock_damage_recovery_items(recovery_item_id bigint generate
  product_code text,product_name_snapshot text,unit_snapshot text,recovery_qty numeric,unit_cost numeric,recovery_value numeric,recovered_amount_usd numeric,currency text,status text,client_id text,client_name_snapshot text,recovery_document_no text,reference_no text,note text,created_by uuid);
 create function public.bb_stock_default_warehouse_internal() returns text language sql stable as $$select 'P'::text$$;
 create function public.bb_is_admin() returns boolean language sql stable as $$select auth.uid()='00000000-0000-0000-0000-000000000001'::uuid$$;
+create table public.product_groups(group_code text primary key,group_name text);
+create table public.product_group_mapping(product_code text,group_code text,use_group boolean,status text);
+create table public.client_products(client_id text,product_code text,active boolean);
+create sequence public.bb_flow_ex_seq;
+create sequence public.bb_flow_rts_seq;
