@@ -6,7 +6,7 @@ insert into public.staff(staff_id,staff_name,status) values('IE-ST','Fixture','a
 insert into public.app_users(user_id,staff_id,active,email) values(auth.uid(),'IE-ST',true,'fixture@example.invalid');
 insert into public.customers(customer_id,customer_name,active,location_code) values('IE-C','Fixture Customer',true,'P');
 insert into public.products(product_code,product_name,unit,active,track_stock,item_type) values
- ('IE-A','A','pcs',true,true,'PRODUCT'),('IE-B','B','pcs',true,true,'PRODUCT');
+ ('IE-A','A','pcs',true,true,'PRODUCT'),('IE-B','B','pcs',true,true,'PRODUCT'),('IE-C-SKU','C','pcs',true,true,'PRODUCT');
 insert into public.invoices(invoice_id,invoice_no,invoice_date,customer_id,customer_name_snapshot,currency,grand_total,batch_id,location_code,payment_method,subtotal,amount_paid,outstanding,reversal_amount)
 values('IE1','INV-IE1',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-C','Fixture Customer','USD',40,null,'P','Credit',40,0,40,0),
  ('IE2','INV-IE2',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-C','Fixture Customer','USD',20,'IE-BATCH','P','Credit',20,0,20,0);
@@ -22,11 +22,12 @@ values('IE-L1','IE1',1,'EXACT','IE-A','IE-A','A',4,10,40,'[{"source":"PURCHASED"
 -- and expiry state are independently seeded before active sales.
 insert into public.stock_activity(transaction_id,movement_id,activity_date,product_code,qty,location_code,from_bucket,to_bucket,to_location_code,movement_type)
 values('TRX-000001','STK-000001',current_date,'IE-A',10,'P','EXTERNAL','WAREHOUSE_GOOD','P','PURCHASE'),
- ('TRX-000002','STK-000002',current_date,'IE-B',5,'P','EXTERNAL','BATCH_PENDING','P','BATCH_STOCK');
+ ('TRX-000002','STK-000002',current_date,'IE-B',5,'P','EXTERNAL','BATCH_PENDING','P','BATCH_STOCK'),
+ ('TRX-000006','STK-000004',current_date,'IE-C-SKU',5,'P','EXTERNAL','WAREHOUSE_GOOD','P','PURCHASE');
 set constraints all immediate;
 set constraints all deferred;
-insert into bb_inventory_v2.pool values('IE-A','GOOD',10,20),('IE-B','GOOD',5,10);
-insert into bb_inventory_v2.lot values('IE-A','GOOD','W:P','2029-01-01',10),('IE-B','GOOD','B:IE-BATCH','2029-01-01',5);
+insert into bb_inventory_v2.pool values('IE-A','GOOD',10,20),('IE-B','GOOD',5,10),('IE-C-SKU','GOOD',5,15);
+insert into bb_inventory_v2.lot values('IE-A','GOOD','W:P','2029-01-01',10),('IE-B','GOOD','B:IE-BATCH','2029-01-01',5),('IE-C-SKU','GOOD','W:P','2029-01-01',5);
 update bb_inventory_v2.control set cutover=date_trunc('month',now() at time zone 'Asia/Phnom_Penh')::date,snapshot_ref='INVOICE_EDIT',enabled=true;
 insert into public.stock_activity(transaction_id,movement_id,activity_date,product_code,qty,location_code,from_bucket,to_bucket,from_location_code,movement_type,client_request_id,batch_id)
 values('TRX-000003','IE-M1',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-A',4,'P','WAREHOUSE_GOOD','EXTERNAL','P','DIRECT_SALE','INVOICE:IE-L1',null),
@@ -39,7 +40,7 @@ set constraints all deferred;
 create trigger fixture_stock_insert after insert on public.invoice_lines for each row execute function public.bb_stock_invoice_line_after_insert();
 create trigger fixture_stock_insert_source after insert on public.invoice_lines for each row execute function public.bb_stock_invoice_line_source_aware_after_insert();
 do $$
-declare p jsonb; d jsonb; before_events integer;
+declare p jsonb; d jsonb; before_events integer; lid text; a public.stock_activity%rowtype;
 begin
  p:='{"invoiceId":"IE1","invoiceNo":"INV-IE1","customerId":"IE-C","paymentMethod":"Credit","locationCode":"P","items":[{"lineId":"IE-L1","qty":2,"unitPrice":10}]}';
  d:=public.bb_sales_history_update_invoice_core_access_v1(p);
@@ -67,10 +68,24 @@ begin
  if (select qty from public.invoice_lines where line_id='IE-L1')<>5 then raise exception 'Failed invoice edit changed financial line';end if;
  -- Replace original line by a new exact line. Restored cost is original
  -- event cost; the newly issued stock uses the newly calculated average.
- p:=jsonb_set(p,'{items}','[{"productCode":"IE-A","qty":2,"unitPrice":11}]');
+ p:=jsonb_set(p,'{items}','[{"lineId":"IE-L1","productCode":"IE-C-SKU","qty":2,"unitPrice":11}]');
  perform public.bb_sales_history_update_invoice_core_access_v1(p);
  if exists(select 1 from public.invoice_lines where line_id='IE-L1') or (select sum(qty) from bb_inventory_v2.active_sale_rows('IE-M1'))<>2
- or (select count(*) from bb_inventory_v2.invoice_edit_insert_context)<>0 then raise exception 'New correction line or active source failed';end if;
+ or (select count(*) from bb_inventory_v2.invoice_edit_insert_context)<>0
+ or (select qty from bb_inventory_v2.pool where product_code='IE-C-SKU' and pool_key='GOOD')<>3
+ or (select qty from bb_inventory_v2.pool where product_code='IE-A' and pool_key='GOOD')<>14
+ then raise exception 'New correction line or active source failed';end if;
+ select line_id into strict lid from public.invoice_lines where invoice_id='IE1';
+ if (select remaining_purchased_qty from public.bb_invoice_reversal_direct_source_balance_v2_internal(lid))<>2 then raise exception 'Corrected direct reversal source mismatch';end if;
+ -- A later actual legacy return row resolves the new original sale even
+ -- after the original line was replaced.
+ insert into public.sales_returns(return_id,invoice_id,line_id,return_date,qty,stock_allocation_json)
+ values('IE-RETURN','IE1',lid,(now() at time zone 'Asia/Phnom_Penh')::date,1,'[{"source":"PURCHASED","qty":1}]');
+ insert into public.stock_activity(transaction_id,movement_id,activity_date,product_code,qty,location_code,from_bucket,to_bucket,to_location_code,movement_type,reference_no,expiry_date)
+ values(public.bb_next_prefixed_id('public.stock_activity'::regclass,'transaction_id','TRX',6),'IE-RET-M',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-C-SKU',1,'P','EXTERNAL','WAREHOUSE_GOOD','P','DIRECT_SALE_RETURN','IE-RETURN','2029-01-01');
+ set constraints all immediate;
+ set constraints all deferred;
+ if (select sum(cogs_usd) from bb_inventory_v2.event where product_code='IE-C-SKU')<>3 then raise exception 'Later reversal original cost mismatch';end if;
  p:='{"invoiceId":"IE2","invoiceNo":"INV-IE2","customerId":"IE-C","paymentMethod":"Credit","locationCode":"P","items":[{"lineId":"IE-L2","qty":1,"unitPrice":10}]}';
  perform public.bb_sales_history_update_invoice_core_access_v1(p);
  if not exists(select 1 from public.stock_batch_items where batch_id='IE-BATCH' and pending_qty_snapshot=4 and sold_qty_snapshot=1 and purchased_pending_qty_snapshot=4 and purchased_sold_qty_snapshot=1)
@@ -78,6 +93,28 @@ begin
  perform public.bb_sales_history_update_invoice_core_access_v1(jsonb_set(p,'{items,0,qty}','3'));
  if not exists(select 1 from public.stock_batch_items where batch_id='IE-BATCH' and pending_qty_snapshot=2 and sold_qty_snapshot=3 and purchased_pending_qty_snapshot=2 and purchased_sold_qty_snapshot=3)
  then raise exception 'Batch increase counters wrong';end if;
+ if (select remaining_purchased_qty from public.bb_invoice_reversal_batch_source_balance_v1_internal('IE-L2'))<>3 then raise exception 'Corrected batch reversal source mismatch';end if;
+ -- A same-day cancellation uses remaining original issue fragments, not
+ -- gross rows that already had correction reversals.
+ for a in select * from bb_inventory_v2.active_sale_rows('IE-M2') loop
+  insert into public.stock_activity(transaction_id,movement_id,activity_date,product_code,qty,location_code,from_bucket,to_bucket,to_location_code,movement_type,reference_no,client_request_id,batch_id)
+  values(public.bb_next_prefixed_id('public.stock_activity'::regclass,'transaction_id','TRX',6),'IE-CANCEL-M',(now() at time zone 'Asia/Phnom_Penh')::date,a.product_code,a.qty,'P','EXTERNAL',a.from_bucket,'P','INVOICE_CANCELLATION','IE2','INVOICE-CANCEL:IE2:'||a.transaction_id,'IE-BATCH');
+ end loop;
+ perform bb_inventory_v2.flush_invoice_cancellation('IE2','IE-CANCEL-M');
+ delete from public.invoice_lines where invoice_id='IE2';
+ delete from public.sales_stock_sync where invoice_id='IE2';
+ set constraints all immediate;
+ if (select sum(cogs_usd) from bb_inventory_v2.event where product_code='IE-B')<>0
+ or (select qty from bb_inventory_v2.pool where product_code='IE-B' and pool_key='GOOD')<>5 then raise exception 'Corrected invoice cancellation used gross rather than remaining COGS';end if;
+ update bb_inventory_v2.control set locked_through=(now() at time zone 'Asia/Phnom_Penh')::date where singleton;
+ p:=jsonb_build_object('invoiceId','IE1','invoiceNo','INV-IE1','customerId','IE-C','paymentMethod','Credit','locationCode','P',
+  'items',jsonb_build_array(jsonb_build_object('lineId',lid,'qty',2,'unitPrice',99)));
+ begin
+  perform public.bb_sales_history_update_invoice_core_access_v1(p);
+  raise exception 'Closed invoice edit accepted';
+ exception when others then if sqlerrm<>'Closed historical invoice accounting is protected' then raise;end if;end;
+
+
 end $$;
 set constraints all immediate;
 rollback;

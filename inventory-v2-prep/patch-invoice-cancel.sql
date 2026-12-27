@@ -36,6 +36,11 @@ begin
   delete from public.payments where invoice_id=i.invoice_id;$new$);
  if d=p then raise exception 'Invoice cancellation archive anchor missing';end if;
  p:=d;
+ d:=replace(d,$old$    'stockMovements',(select coalesce(jsonb_agg(to_jsonb(x) order by x.transaction_id),'[]'::jsonb) from public.stock_activity x where x.movement_id=s.stock_movement_id),$old$,$new$    'stockMovements',(select coalesce(jsonb_agg(to_jsonb(x) order by x.transaction_id),'[]'::jsonb) from public.stock_activity x where x.movement_id=s.stock_movement_id),
+    'invoiceStockCorrections',(select coalesce(jsonb_agg(jsonb_build_object('posting',to_jsonb(ep),'movement',to_jsonb(a)) order by ep.transaction_id),'[]'::jsonb)
+      from bb_inventory_v2.invoice_edit_post ep join public.stock_activity a using(transaction_id) where ep.invoice_id=i.invoice_id),$new$);
+ if d=p then raise exception 'Cancellation correction archive anchor missing';end if;
+ p:=d;
  d:=replace(d,'select count(*),coalesce(sum(x.qty),0) into v_original_count,v_qty from public.stock_activity x where x.movement_id=s.stock_movement_id;',
  'select count(*),coalesce(sum(x.qty),0) into v_original_count,v_qty from bb_inventory_v2.active_sale_rows(s.stock_movement_id) x;');
  d:=replace(d,'for a in select * from public.stock_activity x where x.movement_id=s.stock_movement_id order by x.transaction_id',

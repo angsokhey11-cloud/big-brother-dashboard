@@ -84,13 +84,13 @@ After `reporting.sql` and the schema-dependent legacy adapters, install `stock-r
 
 ### Unified Batch Editor candidate
 
-Apply `batch-edit-adapter.sql` then `patch-batch-edit.sql` in the isolated rehearsal, followed by the pinned `frontend/batch-editor-patches` UI layer. Stock IN/OUT corrections use explicitly selected expiry quantities and preserve original carrying value and issued/used balances; the old financial source split is generated only within the existing locked writer. The existing date and selling-window actions remain available according to their permissions. Legacy header/location rewriting remains blocked while V2 is active; it needs a non-destructive routing correction adapter before full release parity. This supersedes the initial read-model candidate's temporary stock-editor UI lock.
+Apply `batch-edit-adapter.sql` then `patch-batch-edit.sql` in the isolated rehearsal, followed by the pinned `frontend/batch-editor-patches` UI layer. Stock IN/OUT corrections use explicitly selected expiry quantities and preserve original carrying value and issued/used balances; the old financial source split is generated only within the existing locked writer. The existing date and selling-window actions remain available according to their permissions. Approved header/location changes now update the current batch header and the existing audit record without changing posted movement snapshots. The prior restrictions on used/cancelled/closed batches and location access remain. This supersedes the initial read-model candidate's temporary stock-editor UI lock.
 
 ### Integrated client overlay verification (27-Dec-2026)
 
 `stage-client-candidate.py <input-repo-directory> <new-output-directory>` verifies the first live-source and every intermediate Git blob SHA, applies all five client patch layers into a new independent output directory, and verifies every final blob. Inputs must contain the five repository directories named by the manifest; the output is a 31-file overlay, not a full deployed application or native build. The current main trees in all five repositories matched the exact input leases. The combined overlay was reconstructed against those exact source files and all 31 changed JavaScript/HTML files and 26 embedded scripts passed JavaScript syntax checking. The isolated accounting workflow including exact patched Batch Editor RPC tests passed. `client-candidate-overlay-manifest.json` records the exact verified final files. No production schema, stock history or application channels were changed.
 
-Remaining release gates: real invoice/purchase editing and routing-history compensating adapters, full-schema rehearsal including all bot/prefill/alternate writers and actual device smoke tests, the approved accounting opening snapshot (including verified physical counts and expiry, values, damage and prior reversal basis), and a recovery rehearsal. The user elected to supply the physical reconciliation later; the new engine must remain disabled and native production feeds unchanged until the gates are satisfied.
+Remaining release gates: full-schema rehearsal including all bot/prefill/alternate writers and actual device smoke tests, the approved accounting opening snapshot (including verified physical counts and expiry, values, damage and prior reversal basis), and a recovery rehearsal. The user elected to supply the physical reconciliation later; the new engine must remain disabled and native production feeds unchanged until the gates are satisfied.
 
 ## Purchase correction / invoice correction preparation
 
@@ -115,34 +115,43 @@ corrections, original cost reversals, mixed currency, retry and permissions.
 The income statement includes signed variance outside sale COGS. The desktop
 and mobile report overlays show the same section and retain historical layout.
 
-`patch-invoice-edit.sql` removes historical stock snapshot rewriting in the
-non-quantity edit route, retains permissions and existing payment/wallet
-wrappers, and protects historic invoice accounting and posted routing dates.
-It **does not yet complete** the quantity/product correction writer. Its source
-patch is tested for exact catalog match only; real invoice editor execution,
-compensating technical stock row/cancellation integration, and full-schema
-financial/stock acceptance remain mandatory. Do not activate production
-or publish apps from this preparation branch.
+### Approved invoice edits and cancellation
 
-The private `invoice-delta-plan.sql` verifies immutable invoice/line identity and
-issued quantity, rejects unverified/cancelled or physically returned stock,
-plans only added FEFO quantity, and reverses the most recent still-available
-original sale portions first. A reduced line keeps the original cost and expiry
-of the undone issue. The isolated test executes the plan and applies one
-canonical reversal to verify the exact original COGS. This planner is not a
-public endpoint or a complete invoice editor; the actual compatibility stock
-row writer, batch counters, subsequent cancellation and returns, and full
-secured financial correction still need integration.
+Install `invoice-delta-plan.sql`, `invoice-edit-adapter.sql`,
+`patch-invoice-edit.sql`, `invoice-cancel-adapter.sql` and
+`patch-invoice-cancel.sql` after the existing core/bridge and purchase
+provenance code. The actual permission-checked invoice editor now calls the
+delta writer inside its existing transaction. Exact-product replacements
+are normalized as old-line removal and new exact line; the invoice ID and
+original stock activity rows remain unchanged. Quantity reductions restore
+the last available original sale fragments at their original COGS and expiry;
+increases use current moving average and FEFO. Existing batch group lines
+use verified SKU allocations. Technical bucket counters remain server-owned
+and batch status follows the original reopen/refresh policy. A private
+transaction/line context prevents original stock insert triggers from
+double-posting newly inserted correction lines. Later return source helpers
+see the current allocation, not gross historical issue quantities.
 
-The cancellation RPC archives and removes active invoice IDs and the
-`sales_stock_sync` link, so waiting for the deferred bridge would lose the
-source identity. `invoice-cancel-adapter.sql` flushes verified cancellation
-inverses **before** active archival; the existing deferred trigger then sees
-the immutable bridge link and is idempotent. The exact preview and save
-patches retain all existing cancellation checks and allow V2 archival
-cancellation only on the invoice's current open business date. Older sales
-use the existing dated reversal workflow instead, preventing retroactive
-revenue deletion alongside a current-date COGS reversal. This is a proposed
-safety decision to verify before release. Isolated tests verify source patch
-anchors and the canonical inverse/archival ordering, not the complete
-wallet/cash/photo archival transaction against live schema.
+The active-period rule protects original historical periods; posted invoice
+date/location still require a separate audited date/routing correction,
+and quantity edits after physical returns keep the existing restriction.
+COGS deltas are dated on the correction business day. Revenue and payment
+changes retain the existing open-period invoice editor policy. The existing
+wallet/AR wrappers and permission/audit paths are preserved. No new exposed
+API or grants. Existing pre-cutover invoice costs without verified V2
+provenance cannot be silently edited.
+
+Same-day archival cancellation uses effective original stock fragments,
+not gross quantities already reversed by corrections, and posts canonical
+inverses before the active invoice/source link is removed. Older invoices
+must use dated invoice reversal. Correction history is retained in the
+cancellation archive; originally issued stock rows are never deleted.
+Exact-source patches preserve the legacy cancellation path while disabled.
+
+Regression tests execute the actual patched invoice core in a catalog-column
+synthetic schema, exercise original-cost reductions/current-average increases,
+price-only edits, retries, new lines and batch counters, and test source
+projection, later return and cancellation inverse handling. Full production
+schema rehearsal (including real wallet/cash/photo archive, bot and alternate
+writers), reconciliation, native/PWA acceptance and recovery rehearsal are
+still release gates. Production remains untouched; no app channel published.

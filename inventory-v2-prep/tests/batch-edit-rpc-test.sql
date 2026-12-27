@@ -47,5 +47,20 @@ begin
  begin perform public.bb_stock_edit_batch_items(jsonb_set(jsonb_set(p,'{batchId}','"DENIED"'),'{requestId}','"BEDIT-2"'));raise exception 'MISSED';exception when others then if sqlerrm not like '%Location access denied%' then raise;end if;end;
  begin perform public.bb_stock_edit_batch_header('{"batchId":"BE"}');raise exception 'MISSED';exception when others then if sqlerrm not like '%required%' then raise;end if;end;
  begin perform public.bb_stock_edit_batch_location('{"batchId":"BE"}');raise exception 'MISSED';exception when others then if sqlerrm not like '%required%' then raise;end if;end;
+ -- Authorized header-only correction does not overwrite original stock rows.
+ insert into public.staff(staff_id,staff_name,status,position) values('IE-SALE','Salesman','active','salesman'),('IE-DRV','Driver','active','driver');
+ r:=public.bb_stock_edit_batch_header('{"batchId":"BE","salesmanStaffId":"IE-SALE","driverStaffId":"IE-DRV","locationCode":"P","reason":"Fixture header","requestId":"HDR-1"}');
+ if r->>'success'<>'true' or (select salesman_staff_id from public.stock_batches where batch_id='BE')<>'IE-SALE'
+ or exists(select 1 from public.stock_activity where batch_id='BE' and salesman_staff_id='IE-SALE') then raise exception 'Header correction rewrote historic stock';end if;
+ -- Location still requires the original access check and unused batch.
+ begin perform public.bb_stock_edit_batch_location('{"batchId":"BE","locationCode":"Q","reason":"Fixture denied","requestId":"LOC-DENIED"}');raise exception 'MISSED';
+ exception when others then if sqlerrm not like '%Location access denied%' then raise;end if;end;
+ -- Once both locations are authorized, the original unused-batch
+ -- restriction still applies, but the current header can change.
+ execute 'create or replace function public.bb_has_location_access(text) returns boolean language sql stable as $f$ select $1 in (''P'',''Q'') $f$';
+ r:=public.bb_stock_edit_batch_location('{"batchId":"BE","locationCode":"Q","reason":"Fixture authorized","requestId":"LOC-1"}');
+ if r->>'success'<>'true' or (select location_code from public.stock_batches where batch_id='BE')<>'Q'
+ or exists(select 1 from public.stock_activity where batch_id='BE' and (from_location_code='Q' or to_location_code='Q' or location_code='Q'))
+ or (select sum(qty) from bb_inventory_v2.lot where scope_key='B:BE')<>4 then raise exception 'Location correction changed immutable movement or stock scope';end if;
 end $$;
 rollback;

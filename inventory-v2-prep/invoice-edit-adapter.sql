@@ -48,7 +48,7 @@ create function bb_inventory_v2.apply_invoice_stock_part(
  p_qty numeric,p_expiry date,p_original text,p_day date,p_no text,p_customer text,p_customer_name text
 ) returns void language plpgsql security invoker set search_path='' as $$
 declare a public.stock_activity%rowtype; e bb_inventory_v2.event%rowtype; t text; k text; m text;
- b public.stock_batches%rowtype; loc text; loc_name text; prod public.products%rowtype; sign integer;
+ b public.stock_batches%rowtype; loc text; loc_name text; prod public.products%rowtype; sign integer; technical numeric; canonical numeric;
 begin
  if auth.uid() is null or not public.bb_is_active_user() then raise exception 'Active user required';end if;
  select * into strict prod from public.products where product_code=p_code;
@@ -60,6 +60,13 @@ begin
   if p_scope<>'B:'||b.batch_id or p_bucket not in ('BATCH_PENDING','BATCH_ZERO_COST') then raise exception 'Invalid batch correction scope';end if;
   loc:=b.location_code;
  end if;
+ if p_invoice.batch_id is null then
+  technical:=public.bb_stock_warehouse_purchased_qty_internal(p_code)+public.bb_stock_warehouse_zero_cost_qty_internal(p_code);
+ else
+  select pending_qty_snapshot into strict technical from public.stock_batch_items where batch_id=p_invoice.batch_id and product_code=p_code;
+ end if;
+ select coalesce(sum(qty),0) into canonical from bb_inventory_v2.lot where product_code=p_code and pool_key='GOOD' and scope_key=p_scope;
+ if technical is distinct from canonical then raise exception 'Canonical and legacy stock quantities disagree for correction';end if;
  select location_name into strict loc_name from public.locations where location_code=loc;
  t:=public.bb_next_prefixed_id('public.stock_activity'::regclass,'transaction_id','TRX',6);
  k:=jsonb_build_array('row',t)::text;
