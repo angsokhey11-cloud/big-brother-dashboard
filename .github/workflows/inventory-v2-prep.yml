@@ -100,3 +100,5 @@ jobs:
         run: bash inventory-v2-prep/tests/remaining-stock-test.sh
       - name: Test actual unified Batch Editor correction, expiry plan and stable retry
         run: bash inventory-v2-prep/tests/batch-edit-test.sh
+      - name: Verify exact-source invoice edit protection patch (not full RPC execution)
+        run: bash inventory-v2-prep/tests/invoice-edit-source-test.sh

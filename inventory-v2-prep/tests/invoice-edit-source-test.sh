@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+test "${PGDATABASE:-}" = inventory_test
+# Verify exact pg_get_functiondef + patch anchors; fixture does not pretend to
+# reproduce the full invoice/registered-wallet schema.
+{
+ printf "set check_function_bodies=off; do \$\$ begin execute convert_from(decode('%s','base64'),'UTF8'); end \$\$;\n" "$(base64 -w0 inventory-v2-prep/tests/snapshot-bb_sales_history_update_invoice_core_access_v1.sql)"
+ cat inventory-v2-prep/patch-invoice-edit.sql
+ cat <<'SQL'
+do $$declare d text:=pg_get_functiondef('public.bb_sales_history_update_invoice_core_access_v1(jsonb)'::regprocedure);begin
+ if strpos(d,'Quantity/product corrections require the unified compensating invoice editor')=0
+ or strpos(d,'Original sale stock rows.')=0
+ or strpos(d,'and not (select enabled from bb_inventory_v2.control where singleton)')=0
+ then raise exception 'Invoice editor protections missing';end if;
+end$$;
+SQL
+} | psql -v ON_ERROR_STOP=1

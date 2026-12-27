@@ -109,7 +109,7 @@ begin
   or p_actor is null or p_new_value is null or p_new_value<0 or p_new_value<>round(p_new_value,6)
   or nullif(p_item,'') is null then raise exception 'Invalid purchase correction';end if;
  select * into strict e from bb_inventory_v2.event where event_id=p_event;
- if e.kind<>'PURCHASE_RECEIPT' or not exists(select 1 from bb_inventory_v2.receipt_share where receipt_event_id=e.event_id) then
+ if e.kind<>'PURCHASE_RECEIPT' or p_day<e.business_date or not exists(select 1 from bb_inventory_v2.receipt_share where receipt_event_id=e.event_id) then
   raise exception 'Purchase receipt provenance is unavailable';end if;
  perform pg_advisory_xact_lock(hashtextextended('bb-inv2-sku:'||e.product_code,0));
  select revised_value_usd into prev from bb_inventory_v2.purchase_cost_adjustment where receipt_event_id=p_event order by adjustment_id desc limit 1;

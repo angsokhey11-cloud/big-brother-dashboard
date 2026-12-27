@@ -91,3 +91,35 @@ Apply `batch-edit-adapter.sql` then `patch-batch-edit.sql` in the isolated rehea
 `stage-client-candidate.py <input-repo-directory> <new-output-directory>` verifies the first live-source and every intermediate Git blob SHA, applies all five client patch layers into a new independent output directory, and verifies every final blob. Inputs must contain the five repository directories named by the manifest; the output is a 31-file overlay, not a full deployed application or native build. The current main trees in all five repositories matched the exact input leases. The combined overlay was reconstructed against those exact source files and all 31 changed JavaScript/HTML files and 26 embedded scripts passed JavaScript syntax checking. The isolated accounting workflow including exact patched Batch Editor RPC tests passed. `client-candidate-overlay-manifest.json` records the exact verified final files. No production schema, stock history or application channels were changed.
 
 Remaining release gates: real invoice/purchase editing and routing-history compensating adapters, full-schema rehearsal including all bot/prefill/alternate writers and actual device smoke tests, the approved accounting opening snapshot (including verified physical counts and expiry, values, damage and prior reversal basis), and a recovery rehearsal. The user elected to supply the physical reconciliation later; the new engine must remain disabled and native production feeds unchanged until the gates are satisfied.
+
+## Purchase correction / invoice correction preparation
+
+The approved policy is a dated noncash Purchase Cost Variance for the consumed
+share of a received purchase cost correction. `purchase-correction.sql` tracks
+purchase receipt quantity-equivalent attribution proportionally through the
+moving-average inventory pool, carries shares into damage pools, and restores
+original shares with exact original-cost sale reversals. Internal scope/expiry
+transfers preserve shares. Acquisition sources without a known purchase receipt
+do not invent a receipt share. Changes in supplier price, allocated discounts,
+and currency-equivalent effective cost are appended as signed adjustments.
+Each adjustment conserves the exact prior-to-revised receipt delta between
+remaining inventory and variance; original receipt, quantity, expiry and COGS
+events are unchanged. The two original admin purchase editor RPCs are patched
+by exact source digest. Unreceived lines retain the existing editing rules.
+An old receipt with no verified V2 attribution or a negative resulting pool
+value fails closed, pending a documented opening/cost adjustment. A received
+purchase date change also requires a separate audited period correction.
+Install provenance before any V2 event or opening activation; the candidate
+test executes both real purchase editor functions and checks both signed
+corrections, original cost reversals, mixed currency, retry and permissions.
+The income statement includes signed variance outside sale COGS. The desktop
+and mobile report overlays show the same section and retain historical layout.
+
+`patch-invoice-edit.sql` removes historical stock snapshot rewriting in the
+non-quantity edit route, retains permissions and existing payment/wallet
+wrappers, and protects historic invoice accounting and posted routing dates.
+It **does not yet complete** the quantity/product correction writer. Its source
+patch is tested for exact catalog match only; real invoice editor execution,
+compensating technical stock row/cancellation integration, and full-schema
+financial/stock acceptance remain mandatory. Do not activate production
+or publish apps from this preparation branch.

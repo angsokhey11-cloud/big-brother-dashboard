@@ -48,7 +48,10 @@ begin
  -- Opening receipt with missing lineage is not silently repriced.
  insert into public.stock_purchase_receipt_baseline values('PI1',1);
  begin
-  perform public.bb_purchase_edit_costs('P1','{"items":[{"purchaseItemId":"PI1","unitPrice":4}],"discount":0}');
+  perform public.bb_purchase_edit_save('P1',jsonb_build_object('currencyVersion','1','editLines',false,
+   'editStamp',(select updated_at::text from public.purchases where purchase_id='P1'),'purchaseRate',4000,
+   'items',jsonb_build_array(jsonb_build_object('purchaseItemId','PI1','productCode','PC','qty',10,
+    'promotionQty',0,'unitPrice',16000,'currency','KHR'))));
   raise exception 'Missing provenance was accepted';
  exception when others then if sqlerrm not like 'Opening receipt attribution%' then raise;end if;end;
  if (select unit_price from public.purchase_items where purchase_item_id='PI1')<>2.5 then raise exception 'Failed correction partially changed invoice';end if;
