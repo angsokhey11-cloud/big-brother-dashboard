@@ -1,0 +1,188 @@
+[
+  {
+    "repository": "big-brother-cogs",
+    "path": "daily.html",
+    "sourceBlob": "2cefe9f02cd56815a9c2b9c654ec996b90e99543",
+    "candidateBlob": "d7358e73a4d0a685be35e9695b4e261d880db0a4"
+  },
+  {
+    "repository": "big-brother-cogs",
+    "path": "mobile-daily.html",
+    "sourceBlob": "0173658bc44cf5ce1af815ac2e26333ea18871cd",
+    "candidateBlob": "1f075e14f291be68b31fd5723b88f3cffc54fd87"
+  },
+  {
+    "repository": "big-brother-cogs",
+    "path": "mobile-monthly.html",
+    "sourceBlob": "78678ebd0da7fd76953bc353526ef2bf50bd3124",
+    "candidateBlob": "9ca05817bbdf721c8dca657c30760c7522b8bb5d"
+  },
+  {
+    "repository": "big-brother-cogs",
+    "path": "monthly.html",
+    "sourceBlob": "b8c9273b5d97d09497a52712a267755fd1f89c61",
+    "candidateBlob": "37d5b48716e940dcaf770fc298bcb613307396ca"
+  },
+  {
+    "repository": "big-brother-cogs",
+    "path": "unified-cogs-ui.js",
+    "sourceBlob": null,
+    "candidateBlob": "df73012fec266855f67ae976fed8ebd5c5f9ab42"
+  },
+  {
+    "repository": "big-brother-dashboard",
+    "path": "index.html",
+    "sourceBlob": "97fd967ed20046d6543e7fe2b56ee15fe39df07c",
+    "candidateBlob": "c18314b99fae07e64cd9e869ee18171bf98c6368"
+  },
+  {
+    "repository": "big-brother-dashboard",
+    "path": "mobile-main-menu-stockcontrol-v5.js",
+    "sourceBlob": "7b419b1b55d8eb14b9bc4c31752c07b9458de4b6",
+    "candidateBlob": "13e4c6b2c2b307a074338ee79c1a31d10e83fca5"
+  },
+  {
+    "repository": "big-brother-dashboard",
+    "path": "mobile-main-menu-v3.js",
+    "sourceBlob": "cb66ae9586047c2fa5253a9ac72efbfc5ee471da",
+    "candidateBlob": "ebd9aa08de2ed1a48db3a583db439edf588c72d8"
+  },
+  {
+    "repository": "big-brother-dashboard",
+    "path": "mobile.js",
+    "sourceBlob": "ffb5160e857166feb78d51ebfa87e68384ad438e",
+    "candidateBlob": "1bfa7d0fe600c443d94b69fec477fe820a6fcf80"
+  },
+  {
+    "repository": "big-brother-report",
+    "path": "income-statement-mobile.html",
+    "sourceBlob": "85c2d72971b0641c43864b671de4d8c64c9c4707",
+    "candidateBlob": "37a193401983fe34f4c5153744b68987351de78c"
+  },
+  {
+    "repository": "big-brother-report",
+    "path": "income-statement.html",
+    "sourceBlob": "6a21ba4fac3c40c2de90657d66bbd268fd282914",
+    "candidateBlob": "6048630bb0cf38fd7b0af9a3a6bad56619d7fd22"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "adjustment-mobile.html",
+    "sourceBlob": "8868c933e14fd389cd6046f8c8551225c3bbefbb",
+    "candidateBlob": "1422ec3ee012ad87a897d018468af79bdcc7ad73"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "adjustment.html",
+    "sourceBlob": "2162f94ef53c004be19ef8958952c2da98bf10e0",
+    "candidateBlob": "6086d0afbf731b505175c6723c00009836aff439"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "back-sale-desktop-edit-v1.js",
+    "sourceBlob": "151c13853a0730adbc874671fee0f6435a793627",
+    "candidateBlob": "2828fd24debcc0daae0217f3079f2d9922c97923"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "back-sale-source-selector-v1.js",
+    "sourceBlob": "90724ac855a5da8b230f637e87997c3ca2c1ae18",
+    "candidateBlob": "9c5b63f8e26b2523cc14bd9c4a3f4121a94a4784"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "batch-existing-rollover-keyin-v1.js",
+    "sourceBlob": "8710ac1927151415deead5f1e9f81792efab76dc",
+    "candidateBlob": "ad3ea32916291bf719857c76ba39cbc21ed2f6c8"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "batch-v2-stock-guard.js",
+    "sourceBlob": "294b5b3080bdd006e8dab0280a6d204938abaf4f",
+    "candidateBlob": "fc92e1592e5475bbec09570d7d6f2e4bd08c8396"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "customer-borrow-keyin-v1.js",
+    "sourceBlob": "7fe8f17189c6805000f68b73cb4117b089309df8",
+    "candidateBlob": "3b8a46807367e714e7cc5e611c803bea9383b52a"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "damaged-clearance-keyin.js",
+    "sourceBlob": "05caad6d10b5277026b66e1655b2414828fa8762",
+    "candidateBlob": "7b44146f0e84f674366e35745b3dff971a6a1bc8"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "desktop-keyin-parity-v1.js",
+    "sourceBlob": "bab2b3b5f8bafa157b79c8ab9b86d6ea2793ba5e",
+    "candidateBlob": "f41a869b96eb67e8ca0d4558cd29ee43f65e89bb"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "expiry-lots.js",
+    "sourceBlob": "de35d1c5906527ab29cce9d4f685fb35d96dff68",
+    "candidateBlob": "419816cc4ada7ff78e9eca9e2526cace08340489"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "index.html",
+    "sourceBlob": "ba19768df047c4979d8b6849ecf542b07d40fd41",
+    "candidateBlob": "8e4691f32fe50fdbad6eac6db9abf3948166d8c2"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "mobile-back-sale-edit-v1.js",
+    "sourceBlob": "537d4b1d12c848e73b674cb03bf96bc6343aa31b",
+    "candidateBlob": "f4b6515a85d15140fba7de5c27eede499f7a4e6d"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "mobile.html",
+    "sourceBlob": "ca549263a9fd4b1615ae7b4f5a5fccf6e6752662",
+    "candidateBlob": "e0df8b5e8607d1d217c28084fcdd92e6a8d60a26"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "pending-borrowed-stock.html",
+    "sourceBlob": "14578eae0abd5b87bfdc15d1762e4d2d25c8f4e1",
+    "candidateBlob": "66343913833a7168a2854de09c98ac77fc2961c1"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "stock-flow-contract.js",
+    "sourceBlob": null,
+    "candidateBlob": "359d457fb8d0afb07551de033a48f770ac9ffec8"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "stock-flow.js",
+    "sourceBlob": "499549177461d9e9ffdddacf57b3cda8e2ad5257",
+    "candidateBlob": "132b5278262660d488fbb347a706edbcbf62fa95"
+  },
+  {
+    "repository": "big-brother-stock-managemenet",
+    "path": "stock-quantity-picker.js",
+    "sourceBlob": null,
+    "candidateBlob": "e2beda3f7ae3daa4581161137653f625d0d3c231"
+  },
+  {
+    "repository": "big-brother-stock-report",
+    "path": "batch-v2-page.js",
+    "sourceBlob": "f760462e03cb205214b6c916de2b0f0ae90f71a9",
+    "candidateBlob": "a33ad64638ac81b875e085b87e73e7d0a475977d"
+  },
+  {
+    "repository": "big-brother-stock-report",
+    "path": "index.html",
+    "sourceBlob": "b7727e2f6743481e5550444e76bd30f5616fb477",
+    "candidateBlob": "984e372b48b146acd15bd714b4281a4bf0251629"
+  },
+  {
+    "repository": "big-brother-stock-report",
+    "path": "mobile.html",
+    "sourceBlob": "6ef9c894eecfa1f3205cfb50d358cd6fad5fe5ef",
+    "candidateBlob": "f4fe3ee036b1a3c6536950253aa12b6ff292bb75"
+  }
+]
