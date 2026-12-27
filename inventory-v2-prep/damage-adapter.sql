@@ -176,8 +176,9 @@ begin
    insert into public.stock_damage_exchange_items(clearance_movement_id,clearance_transaction_id,clearance_date,product_code,product_name_snapshot,unit_snapshot,exchange_qty,received_qty,unit_cost,exchange_value,status,client_id,client_name_snapshot,exchange_document_no,reference_no,note,created_by)
    values(movement,trx,day,sku,p.product_name,coalesce(p.unit,''),q,0,round(claim_value/q,6),line_value,'PENDING',p_client,p_client_name,p_exchange_doc,ref,note,actor);
   elsif claim_kind='RECOVERY' then
+   if line_value=0 and claim_value>0 then raise exception 'Sub-cent recovery requires approved rounding disposition';end if;
    insert into public.stock_damage_recovery_items(clearance_movement_id,clearance_transaction_id,clearance_date,product_code,product_name_snapshot,unit_snapshot,recovery_qty,unit_cost,recovery_value,recovered_amount_usd,currency,status,client_id,client_name_snapshot,recovery_document_no,reference_no,note,created_by)
-   values(movement,trx,day,sku,p.product_name,coalesce(p.unit,''),q,round(claim_value/q,6),line_value,0,'USD','PENDING',p_client,p_client_name,p_recovery_doc,ref,note,actor);
+   values(movement,trx,day,sku,p.product_name,coalesce(p.unit,''),q,round(claim_value/q,6),line_value,0,'USD',case when line_value=0 then 'SETTLED' else 'PENDING' end,p_client,p_client_name,p_recovery_doc,ref,note,actor);
   end if;
   total:=total+claim_value;booked:=booked+line_value;total_qty:=total_qty+q;
   lines:=lines||jsonb_build_array(jsonb_build_object('transactionId',trx,'productCode',sku,'productName',p.product_name,'qty',q,'unit',p.unit,'unitCost',round(claim_value/q,6),'lineValue',line_value,'carryingValueUsd',claim_value,'fromBucket','DAMAGED','toBucket','CLEARED','expiryParts',parts));
