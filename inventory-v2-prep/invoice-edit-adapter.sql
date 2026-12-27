@@ -35,8 +35,8 @@ begin
   if n=0 or q<0 or q>a.qty then raise exception 'Unverified adjusted sale source';end if;
   if q=0 then continue;end if;
   if q<>a.qty then
-   a.line_value:=case when a.unit_cost is null then null else round(q*a.unit_cost,6) end;
-   if a.purchased_qty is not null then a.purchased_qty:=round(a.purchased_qty*q/a.qty,6);end if;
+   a.line_value:=case when a.unit_cost is null then null else round(q*a.unit_cost,2) end;
+   if a.purchased_qty is not null then a.purchased_qty:=round(a.purchased_qty*q/a.qty,4);end if;
   end if;
   a.qty:=q;
   return next a;
@@ -51,6 +51,7 @@ declare a public.stock_activity%rowtype; e bb_inventory_v2.event%rowtype; t text
  b public.stock_batches%rowtype; loc text; loc_name text; prod public.products%rowtype; sign integer; technical numeric; canonical numeric;
 begin
  if auth.uid() is null or not public.bb_is_active_user() then raise exception 'Active user required';end if;
+ if p_qty is null or p_qty<=0 or p_qty<>round(p_qty,4) or p_qty>=1e14 then raise exception 'Invoice correction quantity exceeds legacy posting precision';end if;
  select * into strict prod from public.products where product_code=p_code;
  if p_invoice.batch_id is null then
   if p_scope<>'W:'||public.bb_stock_default_warehouse_internal() or p_bucket not in ('WAREHOUSE_GOOD','WAREHOUSE_ZERO_COST') then raise exception 'Invalid direct correction scope';end if;
@@ -90,7 +91,7 @@ begin
   case when sign=-1 then 'INVOICE_EDIT_RETURN' when p_invoice.batch_id is null then 'DIRECT_SALE' else 'BATCH_SALE' end,
   case when sign=1 then p_bucket else 'EXTERNAL' end,case when sign=-1 then p_bucket else 'EXTERNAL' end,
   'CUSTOMER',p_customer,p_customer_name,p_customer,p_customer_name,
-  round(e.value_usd/p_qty,6),e.value_usd,loc_name,p_expiry,
+  round(e.value_usd/p_qty,4),round(e.value_usd,2),loc_name,p_expiry,
   case when sign=-1 then 'INVOICE-EDIT-RETURN' when p_invoice.batch_id is null then 'INVOICE' else 'BATCH-INVOICE' end||':'||p_line||':'||t);
  insert into bb_inventory_v2.invoice_edit_post values(t,p_invoice.invoice_id,p_line,p_original,auth.uid(),p_day,e.event_id);
  if p_invoice.batch_id is not null then
@@ -146,6 +147,8 @@ begin
  if not cfg.enabled or auth.uid() is null or not public.bb_is_active_user() or p_invoice.invoice_date<cfg.cutover
   or p_invoice.invoice_date<=cfg.locked_through or day<=cfg.locked_through or day<cfg.cutover or day<p_invoice.invoice_date then
   raise exception 'Invoice correction requires an open accounting period';end if;
+ if exists(select 1 from jsonb_array_elements(p_items) x where (x->>'qty')::numeric<>(round((x->>'qty')::numeric,4))
+  or (x->>'qty')::numeric>=1e14) then raise exception 'Invoice correction quantity exceeds legacy posting precision';end if;
  if exists(select 1 from public.sales_returns where invoice_id=p_invoice.invoice_id) then raise exception 'Quantity correction after physical return requires controlled review';end if;
  perform pg_advisory_xact_lock(hashtext('BB_STOCK_WRITE'));
  select stock_movement_id into mv from public.sales_stock_sync where invoice_id=p_invoice.invoice_id for update;

@@ -434,3 +434,6 @@ create table if not exists public.telegram_invoice_jobs();
  add column if not exists "created_at" timestamp with time zone,
  add column if not exists "updated_at" timestamp with time zone;
 create function public.bb_sales_history_revision() returns text language sql as $$select 'fixture-rev'::text$$;
+
+-- Match actual legacy precision for movements; canonical events remain six decimals.
+alter table public.stock_activity alter column qty type numeric(18,4),alter column unit_cost type numeric(18,4),alter column line_value type numeric(18,2);

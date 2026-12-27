@@ -73,6 +73,11 @@ begin
   raise exception 'Insufficient inventory accepted';
  exception when others then if sqlerrm not like 'Insufficient%' then raise;end if;end;
  if (select qty from public.invoice_lines where line_id='IE-L1')<>5 then raise exception 'Failed invoice edit changed financial line';end if;
+ begin
+  perform public.bb_sales_history_update_invoice_core_access_v1(jsonb_set(p,'{items,0,qty}','5.00001'));
+  raise exception 'Excess precision accepted';
+ exception when others then if sqlerrm<>'Invoice correction quantity exceeds legacy posting precision' then raise;end if;end;
+
  -- Replace original line by a new exact line. Restored cost is original
  -- event cost; the newly issued stock uses the newly calculated average.
  p:=jsonb_set(p,'{items}','[{"lineId":"IE-L1","productCode":"IE-C-SKU","qty":2,"unitPrice":11}]');
