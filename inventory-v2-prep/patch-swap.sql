@@ -5,6 +5,10 @@ declare d text:=pg_get_functiondef('public.bb_stock_save_adjustment(jsonb)'::reg
 begin
  if md5(d)<>'0433e7f0a6e44cb4f77342aef6fb5c86' then raise exception 'Legacy adjustment definition changed';end if;
  old_d:=d;
+ d:=replace(d,'  if v_request_id is null then',$new$  if (select enabled from bb_inventory_v2.control where singleton) and v_request_id is null then raise exception 'Unified adjustment requires request ID';end if;
+  if v_request_id is null then$new$);
+ if d=old_d then raise exception 'Adjustment request ID anchor missing';end if;
+ old_d:=d;
  d:=replace(d,$old$  if found then
     return v_existing.response_payload||
       jsonb_build_object('duplicate',true,'requestId',v_request_id);

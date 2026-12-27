@@ -12,6 +12,10 @@ update bb_inventory_v2.control set enabled=true;
 do $$
 declare p jsonb:='{"movementType":"CUSTOMER_BORROW","requestId":"BOR-REQ1","batchId":"B1","customerId":"CUSTOMER","activityDate":"2026-12-01","items":[{"productCode":"A","qty":4,"expiryParts":[{"qty":2,"expiryDate":"2027-02-01"},{"qty":2,"expiryDate":"2027-03-01"}]}]}';j jsonb;bid text;req jsonb;
 begin
+ begin
+  perform public.bb_stock_save_customer_borrow(p-'requestId');
+  raise exception 'MISSED';
+ exception when others then if sqlerrm not like '%requires request ID%' then raise;end if;end;
  j:=public.bb_flow_save(p);bid:=j->>'borrowId';
  if (j->>'inventoryCarryingValueUsd')::numeric<>8 or (select value_usd/qty from bb_inventory_v2.pool where product_code='A' and pool_key='GOOD')<>2 then raise exception 'Borrow changed weighted average %',j;end if;
  if (select sum(remaining_qty) from bb_inventory_v2.open_obligations where kind='BORROW')<>4 or (select sum(remaining_value_usd) from bb_inventory_v2.open_obligations where kind='BORROW')<>8 then raise exception 'Missing borrow obligation';end if;

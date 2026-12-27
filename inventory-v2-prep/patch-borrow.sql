@@ -10,6 +10,10 @@ begin
   v_v2 boolean:=(select enabled from bb_inventory_v2.control where singleton); v_basis numeric;v_cost_result jsonb;$new$);
  if d=old_d then raise exception 'Borrow declaration anchor missing';end if;
  old_d:=d;
+ d:=replace(d,'  if v_request_id is null then',$new$  if v_v2 and v_request_id is null then raise exception 'Unified borrowing requires request ID';end if;
+  if v_request_id is null then$new$);
+ if d=old_d then raise exception 'Borrow request ID anchor missing';end if;
+ old_d:=d;
  d:=replace(d,'  if found then',$new$  if found then
     if v_v2 and (v_existing.created_by is distinct from auth.uid() or v_existing.response_payload->>'requestFingerprint' is distinct from md5(p_payload::text)
      or v_existing.response_payload->>'movementType' is distinct from 'CUSTOMER_BORROW') then raise exception 'Borrow request ID reused';end if;
@@ -50,6 +54,10 @@ begin
  d:=replace(d,'  v_seen text[]:=array[]::text[];',$new$  v_seen text[]:=array[]::text[];
   v_v2 boolean:=(select enabled from bb_inventory_v2.control where singleton);v_cost_result jsonb;$new$);
  if d=old_d then raise exception 'Borrow return declaration anchor missing';end if;
+ old_d:=d;
+ d:=replace(d,'  if v_request_id is null then',$new$  if v_v2 and v_request_id is null then raise exception 'Unified borrowing requires request ID';end if;
+  if v_request_id is null then$new$);
+ if d=old_d then raise exception 'Borrow request ID anchor missing';end if;
  old_d:=d;
  d:=replace(d,'  if found then',$new$  if found then
     if v_v2 and (v_existing.created_by is distinct from auth.uid() or v_existing.response_payload->>'requestFingerprint' is distinct from md5(p_payload::text)

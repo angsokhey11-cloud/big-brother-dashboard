@@ -17,6 +17,10 @@ update bb_inventory_v2.control set enabled=true;
 do $$
 declare j jsonb; p jsonb:='{"requestId":"SWAP-1","activityDate":"2026-12-01","locationCode":"P","inventoryControllerStaffId":"STAFF-FIXTURE","reasonCode":"SKU_SWAP","items":[{"productCode":"A","direction":"OUT","qty":3,"expiryParts":[{"expiryDate":"2027-01-01","qty":2},{"expiryDate":"2027-02-01","qty":1}]},{"productCode":"B","direction":"IN","qty":1,"expiryParts":[{"expiryDate":"2027-03-01","qty":1}]},{"productCode":"C","direction":"IN","qty":2,"expiryParts":[{"expiryDate":"2027-04-01","qty":2}]}]}';
 begin
+ begin
+  perform public.bb_stock_save_adjustment(p-'requestId');
+  raise exception 'MISSED';
+ exception when others then if sqlerrm not like '%requires request ID%' then raise;end if;end;
  j:=public.bb_stock_save_adjustment(p);
  if j->>'inventoryCostVersion'<>'2' or (j->>'carryingValueUsd')::numeric<>7.5 then raise exception 'Swap RPC value %',j;end if;
  if (select sum(value_usd) from bb_inventory_v2.pool)<>10 then raise exception 'Lost value';end if;

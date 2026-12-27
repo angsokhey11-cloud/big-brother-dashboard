@@ -31,6 +31,10 @@ begin
   raise exception 'MISSED';
  exception when others then if sqlerrm not like '%same Product Group%' then raise;end if;end;
  req:=base||jsonb_build_object('items',jsonb_build_array(jsonb_build_object('exchangeItemId',id,'qty',1,'replacementProductCode','B','expiryDate','2027-03-01')));
+ begin
+  perform public.bb_stock_receive_damage_exchange(req-'requestId');
+  raise exception 'MISSED';
+ exception when others then if sqlerrm not like '%requires request ID%' then raise;end if;end;
  j:=public.bb_flow_save(req);
  if (j->>'carryingValueUsd')::numeric<>3.333333 or (j->>'totalValue')::numeric<>3.33 then raise exception 'Partial exchange value mismatch %',j;end if;
  if (public.bb_flow_save(req)->>'duplicate')::boolean is not true then raise exception 'Flow retry not idempotent';end if;

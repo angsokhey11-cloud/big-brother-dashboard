@@ -5,6 +5,10 @@ declare d text:=pg_get_functiondef('public.bb_stock_receive_damage_exchange(json
 begin
  if md5(d)<>'6548f260f14a5f28f0fdee0ea11d4d7a' then raise exception 'Legacy exchange definition changed';end if;
  old_d:=d;
+ d:=replace(d,'  if v_request_id is null then',$new$  if (select enabled from bb_inventory_v2.control where singleton) and v_request_id is null then raise exception 'Unified exchange requires request ID';end if;
+  if v_request_id is null then$new$);
+ if d=old_d then raise exception 'Exchange request ID anchor missing';end if;
+ old_d:=d;
  d:=replace(d,'  if found then',$new$  if found then
     if (select enabled from bb_inventory_v2.control where singleton) and
       (v_existing.created_by is distinct from auth.uid() or v_existing.response_payload->>'requestFingerprint' is distinct from md5(p_payload::text)
