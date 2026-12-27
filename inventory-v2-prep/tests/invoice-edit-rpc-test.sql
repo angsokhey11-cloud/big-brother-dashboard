@@ -10,6 +10,7 @@ insert into public.products(product_code,product_name,unit,active,track_stock,it
 insert into public.invoices(invoice_id,invoice_no,invoice_date,customer_id,customer_name_snapshot,currency,grand_total,batch_id,location_code,payment_method,subtotal,amount_paid,outstanding,reversal_amount)
 values('IE1','INV-IE1',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-C','Fixture Customer','USD',40,null,'P','Credit',40,0,40,0),
  ('IE2','INV-IE2',(now() at time zone 'Asia/Phnom_Penh')::date,'IE-C','Fixture Customer','USD',20,'IE-BATCH','P','Credit',20,0,20,0);
+update public.invoices set exchange_rate=1,discount=0 where invoice_id in ('IE1','IE2');
 insert into public.stock_batches(batch_id,batch_date,location_code,status,issued_qty,sold_qty) values('IE-BATCH',current_date,'P','Open',5,2);
 insert into public.stock_batch_items(batch_id,product_code,issued_qty,sold_qty_snapshot,pending_qty_snapshot,purchased_issued_qty,purchased_sold_qty_snapshot,purchased_pending_qty_snapshot,zero_cost_pending_qty_snapshot,zero_cost_sold_qty_snapshot)
  values('IE-BATCH','IE-B',5,2,3,5,2,3,0,0);

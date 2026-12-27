@@ -34,7 +34,10 @@ begin
    join bb_inventory_v2.event e using(event_id) where br.transaction_id=a.transaction_id and e.kind='SALE';
   if n=0 or q<0 or q>a.qty then raise exception 'Unverified adjusted sale source';end if;
   if q=0 then continue;end if;
-  if q<>a.qty then a.line_value:=case when a.unit_cost is null then null else round(q*a.unit_cost,6) end;end if;
+  if q<>a.qty then
+   a.line_value:=case when a.unit_cost is null then null else round(q*a.unit_cost,6) end;
+   if a.purchased_qty is not null then a.purchased_qty:=round(a.purchased_qty*q/a.qty,6);end if;
+  end if;
   a.qty:=q;
   return next a;
  end loop;
@@ -158,7 +161,7 @@ begin
  for code in select distinct x.c from (
   select product_code c from public.stock_activity where movement_id=mv
   union select value->>'productCode' from jsonb_array_elements(p_items)
-  union select m.product_code from public.product_group_mapping m join jsonb_array_elements(p_items) n on m.group_code=n->>'productGroupCode'
+  union select m.product_code from public.product_group_mapping m join jsonb_array_elements(p_items) j(value) on m.group_code=j.value->>'productGroupCode'
  ) x where x.c is not null order by x.c loop
   perform pg_advisory_xact_lock(hashtextextended('bb-inv2-sku:'||code,0));
  end loop;
@@ -215,6 +218,7 @@ begin
     if remaining<>0 then raise exception 'Insufficient eligible group stock for invoice correction';end if;
    else
     select coalesce(track_stock,true) into strict track from public.products where product_code=code;
+    if not track and exists(select 1 from public.stock_activity a where a.movement_id=mv and split_part(a.client_request_id,':',2)=n->>'lineId') then raise exception 'Product stock tracking changed since invoice';end if;
     if track then
      perform bb_inventory_v2.invoice_delta_plan(p_invoice.invoice_id,n->>'lineId',code,scope,oldqty,newqty,day);
      perform bb_inventory_v2.issue_invoice_delta(p_invoice,mv,n->>'lineId',code,scope,delta,day,p_no,p_customer,p_name);

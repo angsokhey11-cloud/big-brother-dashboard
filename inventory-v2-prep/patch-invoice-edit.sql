@@ -10,12 +10,33 @@ begin
   v_v2_edit boolean:=false; v_v2_alloc jsonb:='{}';$new$);
  if d=p then raise exception 'Invoice edit declarations missing';end if;
  p:=d;
+ d:=replace(d,$old$    v_line_id:=trim(coalesce(v_item->>'lineId',''));
+
+    if v_line_id='' then$old$,$new$    v_line_id:=trim(coalesce(v_item->>'lineId',''));
+    if (select enabled from bb_inventory_v2.control where singleton)
+       and v_line_id<>'' and nullif(v_item->>'productCode','') is not null
+       and exists(select 1 from public.invoice_lines il where il.invoice_id=v_invoice.invoice_id
+       and il.line_id=v_line_id and il.entry_type='EXACT' and il.product_code is distinct from v_item->>'productCode') then
+      if v_line_id=any(v_seen) then raise exception 'Invoice line % is duplicated in the edit payload',v_line_id;end if;
+      v_seen:=array_append(v_seen,v_line_id);
+      v_line_id:='';
+    end if;
+
+    if v_line_id='' then$new$);
+ if d=p then raise exception 'Invoice product replacement anchor missing';end if;
+ p:=d;
  d:=replace(d,$old$  if v_stock_rebuild then
     perform pg_advisory_xact_lock(hashtext('BB_STOCK_WRITE'));$old$,$new$  if (select enabled from bb_inventory_v2.control where singleton) then
     if v_invoice_date is distinct from v_invoice.invoice_date or v_location_code is distinct from v_invoice.location_code then
       raise exception 'Posted invoice date/location require an audited accounting or routing correction';
     end if;
-    if (v_stock_rebuild or v_identity_or_financial_change or exists(
+    if (v_stock_rebuild or v_identity_or_financial_change
+       or v_currency is distinct from v_invoice.currency
+       or v_exchange_rate is distinct from v_invoice.exchange_rate
+       or v_discount is distinct from v_invoice.discount
+       or v_subtotal is distinct from v_invoice.subtotal
+       or v_staff_id is distinct from v_invoice.salesperson_staff_id
+       or exists(
        select 1 from jsonb_array_elements(v_norm_items) n
        join public.invoice_lines il on il.line_id=n->>'lineId' and il.invoice_id=v_invoice.invoice_id
        where il.unit_price is distinct from (n->>'unitPrice')::numeric
