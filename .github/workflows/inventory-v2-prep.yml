@@ -53,8 +53,11 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/bridge.sql
           psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/extra.sql
           psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/reporting.sql
+          psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/advanced.sql
       - name: Test legacy movement bridge and report routing in rollback
         run: psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/bridge-test.sql
+      - name: Test stock swaps, damage claims, writeoff links and borrow obligations
+        run: psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/advanced-test.sql
       - name: Verify no fixture movement or enabled gate remains
         run: |
           test "$(psql -Atc 'select count(*) from public.stock_activity')" = 0

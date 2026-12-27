@@ -37,7 +37,7 @@ create table bb_inventory_v2.lot (
 -- Infinity is an internal key for unknown expiry, never a fabricated date.
 create table bb_inventory_v2.event (
  event_id text primary key check(btrim(event_id)<>''),
- kind text not null check(kind in ('PURCHASE_RECEIPT','FREE_RECEIPT','SALE','SALE_REVERSAL','TRANSFER','EXPIRY_ADJUST','DAMAGE','DAMAGE_WRITE_OFF','DAMAGE_RECOVER','STAFF_ALLOWANCE','SUPPLIER_RETURN')),
+ kind text not null check(kind in ('PURCHASE_RECEIPT','FREE_RECEIPT','SALE','SALE_REVERSAL','TRANSFER','EXPIRY_ADJUST','DAMAGE','DAMAGE_WRITE_OFF','DAMAGE_RECOVER','STAFF_ALLOWANCE','SUPPLIER_RETURN','SWAP_OUT','SWAP_IN','DAMAGE_CLAIM_OUT','CLAIM_RECEIPT','BORROW_RECEIPT','BORROW_RETURN')),
  product_code text not null,
  business_date date not null,
  posted_at timestamptz not null default clock_timestamp(),
@@ -124,14 +124,15 @@ begin
  if p_day<cfg.cutover or (cfg.locked_through is not null and p_day<=cfg.locked_through) then raise exception 'Inventory period locked';end if;
  perform pg_advisory_xact_lock(hashtextextended('bb-inv2-sku:'||p_code,0));
  case p_kind
- when 'PURCHASE_RECEIPT','FREE_RECEIPT' then
+ when 'PURCHASE_RECEIPT','FREE_RECEIPT','SWAP_IN','CLAIM_RECEIPT','BORROW_RECEIPT' then
    if p_from is not null or p_to is null or p_value is null or (p_kind='FREE_RECEIPT' and p_value<>0) then raise exception 'Explicit acquisition cost required';end if;
    target_key:='GOOD'; val:=p_value;
- when 'SALE','STAFF_ALLOWANCE' then
+ when 'SALE','STAFF_ALLOWANCE','SWAP_OUT','BORROW_RETURN' then
    if p_from is null or p_to is not null then raise exception 'Invalid inventory outflow';end if;
    source_key:='GOOD';
- when 'SUPPLIER_RETURN' then
+ when 'SUPPLIER_RETURN','DAMAGE_CLAIM_OUT' then
    if p_from is null or p_to is not null then raise exception 'Invalid supplier return';end if;
+   if p_kind='DAMAGE_CLAIM_OUT' and (p_damage_pool is null or left(p_damage_pool,2)<>'D:') then raise exception 'Documented damage pool required';end if;
    source_key:=coalesce(p_damage_pool,'GOOD');
  when 'TRANSFER','EXPIRY_ADJUST' then
    if p_from is null or p_to is null or (p_kind='TRANSFER' and (p_from=p_to or fdate<>tdate))
@@ -161,9 +162,9 @@ begin
    val:=case when returned_q+p_qty=basis_q then basis_v-returned_v else round(basis_v*(returned_q+p_qty)/basis_q,6)-returned_v end;
  else raise exception 'Unsupported inventory event %',p_kind;
  end case;
- if p_kind not in ('PURCHASE_RECEIPT','FREE_RECEIPT') and p_value is not null then raise exception 'Manual cost is forbidden for this event';end if;
+ if p_kind not in ('PURCHASE_RECEIPT','FREE_RECEIPT','SWAP_IN','CLAIM_RECEIPT','BORROW_RECEIPT') and p_value is not null then raise exception 'Manual cost is forbidden for this event';end if;
  if p_kind<>'SALE_REVERSAL' and p_original_sale is not null then raise exception 'Unexpected original sale';end if;
- if p_damage_pool is not null and p_kind not in ('TRANSFER','EXPIRY_ADJUST','DAMAGE_WRITE_OFF','DAMAGE_RECOVER','SUPPLIER_RETURN') then raise exception 'Unexpected damage pool';end if;
+ if p_damage_pool is not null and p_kind not in ('TRANSFER','EXPIRY_ADJUST','DAMAGE_WRITE_OFF','DAMAGE_RECOVER','SUPPLIER_RETURN','DAMAGE_CLAIM_OUT') then raise exception 'Unexpected damage pool';end if;
  if source_key is not null then
    select * into pool from bb_inventory_v2.pool where product_code=p_code and pool_key=source_key for update;
    if not found or pool.qty<p_qty then raise exception 'Insufficient inventory pool';end if;

@@ -51,3 +51,9 @@ language sql stable as $$
  select 'P','SKU',5::numeric,0::numeric,5::numeric,13::numeric
  where p_start_date<='2026-12-20' and p_end_date_exclusive>'2026-12-20'
 $$;
+-- Excerpt of actual legacy writeoff register used by verify_writeoff.
+create table public.stock_damage_inventory_writeoffs (
+ writeoff_id text primary key,clearance_transaction_id text not null,
+ writeoff_date date not null,product_code text not null,
+ writeoff_qty numeric,writeoff_value numeric,currency text,status text,expense_id text
+);
