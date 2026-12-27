@@ -95,4 +95,22 @@ begin
  if d=old_d then raise exception 'Missing bb_stock_receive_reported_batch_damage anchor 7';end if;
  execute d;
 end $patch$;
+do $patch$
+declare d text:=pg_get_functiondef('public.bb_batch_damage_pending(text)'::regprocedure);old_d text;
+begin
+ if md5(d)<>'0746fb49a00a76922a36a8cc439a13db' then raise exception 'Legacy definition changed: bb_batch_damage_pending';end if;
+ old_d:=d;d:=replace(d,$old$ return jsonb_build_object('success',true,'batchId',p_batch_id,
+  'salesmanName',coalesce(v_batch.salesman_name_snapshot,v_batch.salesman_staff_id),
+  'locationName',coalesce(v_batch.location_name_snapshot,v_batch.location_code),'items',v_lines);$old$,$new$ if (select enabled from bb_inventory_v2.control where singleton) then
+  return jsonb_build_object('success',true,'batchId',p_batch_id,
+   'salesmanName',coalesce(v_batch.salesman_name_snapshot,v_batch.salesman_staff_id),
+   'locationName',coalesce(v_batch.location_name_snapshot,v_batch.location_code))||
+   bb_inventory_v2.damage_pending_payload(p_batch_id,v_lines,public.bb_is_admin() or (v_user=v_batch.salesman_staff_id and public.bb_has_module_access('route.sales-support-your-stock','view')));
+ end if;
+ return jsonb_build_object('success',true,'batchId',p_batch_id,
+  'salesmanName',coalesce(v_batch.salesman_name_snapshot,v_batch.salesman_staff_id),
+  'locationName',coalesce(v_batch.location_name_snapshot,v_batch.location_code),'items',v_lines);$new$);
+ if d=old_d then raise exception 'Missing batch damage pending anchor';end if;
+ execute d;
+end $patch$;
 commit;

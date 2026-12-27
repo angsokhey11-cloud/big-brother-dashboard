@@ -104,5 +104,27 @@ begin
  end loop;
  return v_value;
 end $$;
+-- Read-only date plans for existing authorized batch-damage pending RPC.
+create function bb_inventory_v2.damage_pending_payload(p_batch text,p_lines jsonb,p_report_access boolean)
+returns jsonb language sql stable security invoker set search_path='' as $$
+ with held as (
+   select r.product_code,z.expiry_key,sum(z.qty) qty
+   from public.bb_batch_damage_reports r
+   join bb_inventory_v2.bridge_group g on g.movement_id=r.movement_id and g.product_code=r.product_code and g.kind='BATCH_DAMAGE_REPORT'
+   join bb_inventory_v2.bridge_event be using(bridge_key)
+   join bb_inventory_v2.event e on e.event_id=be.event_id and e.kind='DAMAGE'
+   join bb_inventory_v2.lot z on z.product_code=e.product_code and z.pool_key=e.target_pool and z.scope_key='D:HELD:'||p_batch
+   where r.batch_id=p_batch and r.reported_qty>r.received_qty and z.qty>0 group by 1,2
+ ), per_product as (
+   select product_code,jsonb_agg(jsonb_build_object('expiryDate',coalesce(nullif(expiry_key,'infinity'::date)::text,'unknown'),'qty',qty) order by expiry_key) lots
+   from held group by product_code
+ ), good_parts as (
+   select product_code,jsonb_agg(jsonb_build_object('expiryDate',coalesce(nullif(expiry_key,'infinity'::date)::text,'unknown'),'qty',qty) order by expiry_key) lots
+   from bb_inventory_v2.lot where p_report_access and pool_key='GOOD' and scope_key='B:'||p_batch and qty>0 group by product_code
+ )
+ select jsonb_build_object('items',coalesce((select jsonb_agg(x.value||jsonb_build_object('expiryLots',coalesce(p.lots,'[]'::jsonb)) order by x.ordinality)
+  from jsonb_array_elements(p_lines) with ordinality x(value,ordinality) left join per_product p on p.product_code=x.value->>'productCode'),'[]'::jsonb),
+  'goodExpiryLots',coalesce((select jsonb_object_agg(product_code,lots) from good_parts),'{}'::jsonb),'inventoryCostVersion',2)
+$$;
 revoke execute on all functions in schema bb_inventory_v2 from public,anon,authenticated;
 commit;

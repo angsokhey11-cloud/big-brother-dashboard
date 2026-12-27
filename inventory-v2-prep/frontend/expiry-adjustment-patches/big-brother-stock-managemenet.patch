@@ -1,0 +1,124 @@
+diff --git a/adjustment.html b/adjustment.html
+index 6086d0a..55a998f 100644
+--- a/adjustment.html
++++ b/adjustment.html
+@@ -33,6 +33,16 @@ button{cursor:pointer}
+ .recent{border:1px solid var(--line);border-radius:10px;overflow:hidden}.recent-row{display:grid;grid-template-columns:105px 1fr 80px;gap:8px;align-items:center;padding:9px 10px;border-bottom:1px solid var(--line2)}.recent-row:last-child{border-bottom:0}.recent-row strong{display:block;color:var(--navy);font-size:10px}.recent-row span{display:block;margin-top:2px;color:#7a8c9f;font-size:8px}.recent-row .net{text-align:right;font-size:11px;font-weight:950}.net.pos{color:var(--green)}.net.neg{color:var(--red)}.side-note{padding:10px;border:1px solid #d8e4ef;border-radius:10px;background:#f8fbfe;color:#60758b;font-size:10px;line-height:1.5}.side-note strong{color:var(--navy)}
+ .success{display:none;margin-top:12px;padding:12px;border:1px solid #ccebdc;border-radius:11px;background:var(--greenSoft)}.success.show{display:block}.success strong{color:#176d4b}.success span{display:block;margin-top:4px;color:#527564;font-size:10px}
+ @media(max-width:1180px){.grid{grid-template-columns:repeat(2,1fr)}.product-preview{grid-template-columns:repeat(2,1fr)}.product-preview .product{grid-column:1/-1}.add-row{grid-template-columns:1fr 1fr 1fr}.add-row .search-picker{grid-column:1/-1}.add-row .btn{grid-column:3}.table-head,.line-row{grid-template-columns:minmax(210px,1.5fr) 82px 95px 82px 82px 95px 100px 62px}}
++
++#expiryAdjustDialog{width:min(480px,calc(100vw - 24px));max-height:90vh;overflow:auto;border:1px solid #cbd8e7;border-radius:14px;padding:20px;background:#fff;color:#173a5b}
++#expiryAdjustDialog::backdrop{background:#19354b88}#expiryAdjustDialog h2{font-size:19px;margin:0 0 12px}
++#expiryAdjustDialog label{display:grid;gap:4px;margin:10px 0;font-size:13px;font-weight:700}
++#expiryAdjustDialog input,#expiryAdjustDialog select,#expiryAdjustDialog textarea{min-height:40px;width:100%;box-sizing:border-box;border:1px solid #cbd8e7;border-radius:8px;padding:8px;font-size:14px}
++#expiryAdjustDialog .expiry-actions{display:flex;gap:8px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap}
++#expiryAdjustDialog .expiry-actions button{min-height:40px}
++#expiryAdjustDialog #expiryAdjustStatus{font-size:13px;white-space:pre-wrap;color:#34526d}
++#expiryAdjustBtn[hidden]{display:none!important}
++@media(max-width:520px){#expiryAdjustDialog{padding:14px}.top-actions{flex-wrap:wrap}#expiryAdjustBtn{font-size:11px;white-space:normal}}
+ </style>
+ <script src="supabase-stock-adapter.js?v=20260915-adjustment-1"></script>
+ </head>
+@@ -45,12 +55,24 @@ button{cursor:pointer}
+     </div>
+     <div class="top-actions">
+       <div class="last-update">Snapshot<strong id="snapshotTime">Loading...</strong></div>
++      <button class="btn" id="expiryAdjustBtn" type="button" hidden>Expiry Adjustment</button>
+       <button class="btn" id="refreshBtn" type="button">↻ Refresh Stock</button>
+     </div>
+   </div>
+ 
+   <div class="notice"><span>🛡️</span><div><strong>Swap only — no stock creation or deletion.</strong> Every transaction requires Purchased Stock OUT and Purchased Stock IN with the same total quantity. Zero-Cost stock is protected and cannot be created or consumed here.</div></div>
+   <div id="status" class="status">Loading Stock Swap workspace...</div>
++  <dialog id="expiryAdjustDialog" aria-labelledby="expiryAdjustTitle">
++    <h2 id="expiryAdjustTitle">Expiry Adjustment</h2>
++    <div id="expiryAdjustLocation"></div>
++    <label>Product<select id="expiryAdjustProduct"></select></label>
++    <label>Recorded expiry<select id="expiryAdjustFrom"></select></label>
++    <label>Quantity to correct<input id="expiryAdjustQty" type="number" inputmode="decimal" step="0.0001" min="0"></label>
++    <label>Actual printed expiry<input id="expiryAdjustTo" type="date"></label>
++    <label>Correction reason<textarea id="expiryAdjustReason" maxlength="500" rows="2" required></textarea></label>
++    <p id="expiryAdjustStatus" role="status"></p>
++    <div class="expiry-actions"><button class="btn" id="expiryAdjustCancel" type="button">Cancel</button><button class="btn primary" id="expiryAdjustSave" type="button">Save Expiry Correction</button></div>
++  </dialog>
+ 
+   <div class="layout">
+     <main>
+@@ -185,12 +207,12 @@ function requestId(){return 'STKADJ-'+Date.now()+'-'+Math.random().toString(36).
+ function reasonName(code){return ({SKU_SWAP:'SKU / Product Correction',PHYSICAL_COUNT:'Physical Count Reclassification',DATA_CORRECTION:'Data Entry Correction',OTHER:'Other'})[code]||''}
+ 
+ async function loadSnapshot(locationCode){
+-  const ticket=++snapshotSeq;setStatus('Loading current Warehouse physical stock...');snapshot=null;$('saveBtn').disabled=true;
++  const ticket=++snapshotSeq;setStatus('Loading current Warehouse physical stock...');snapshot=null;$('saveBtn').disabled=true;$('expiryAdjustBtn').hidden=true;
+   try{
+     if(!window.BBStockAdapter)throw new Error('Stock Supabase adapter did not load.');
+     const data=await window.BBStockAdapter.rpc('bb_stock_adjustment_snapshot',{p_location_code:clean(locationCode)||null});
+     if(ticket!==snapshotSeq)return;
+-    snapshot=data;
++    snapshot=data;$('expiryAdjustBtn').hidden=!(v2()&&data.canAdjustExpiry===true);
+     if(v2()){document.querySelector('.subtitle').textContent='Reclassify unified warehouse stock between SKUs. Quantity and carrying value stay balanced.';document.querySelector('.notice div').textContent='Swap only: total OUT must equal total IN. Select actual expiry quantities; the ledger transfers carrying value atomically.';$('stockBasis').textContent='Unified warehouse inventory';$('selectedPurchased').previousElementSibling.textContent='Available';$('selectedZero').parentElement.hidden=true;$('afterQty').previousElementSibling.textContent='Warehouse';$('adjustQty').step='0.0001'}
+     fillSelectors();
+     renderRecent();
+@@ -201,6 +223,49 @@ async function loadSnapshot(locationCode){
+   }catch(error){if(ticket!==snapshotSeq)return;snapshot=null;$('saveBtn').disabled=true;console.error(error);setStatus(error.message||String(error),'error')}
+ }
+ 
++let expiryRequest=null,expirySaving=false,expirySnapshot=null;
++const expiryDialog=$('expiryAdjustDialog'),expiryStatus=m=>$('expiryAdjustStatus').textContent=m;
++const expiryProduct=()=>expirySnapshot?.products.find(p=>p.productCode===$('expiryAdjustProduct').value);
++const expiryDate=val=>val==='unknown'?'Expiry unknown':val.split('-').reverse().map((v,i)=>i===1?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+v-1]:v).join('-');
++function expiryDates(){
++ const product=expiryProduct(), el=$('expiryAdjustFrom');el.replaceChildren(new Option('Select recorded expiry',''));
++ for(const l of product?.expiryLots||[])if(+l.qty>0)el.add(new Option(expiryDate(l.expiryDate)+' · '+qty(l.qty)+' available',l.expiryDate));
++ $('expiryAdjustQty').value='';$('expiryAdjustTo').value='';expiryStatus('');
++}
++$('expiryAdjustBtn').onclick=()=>{
++ if(!v2()||snapshot.canAdjustExpiry!==true)return;
++ expirySnapshot=snapshot;
++ $('expiryAdjustLocation').textContent=snapshot.locationName||snapshot.locationCode;
++ const list=$('expiryAdjustProduct');list.replaceChildren(new Option('Select product',''));
++ for(const p of snapshot.products||[])if(p.expiryLots?.some(l=>+l.qty>0))list.add(new Option(p.productName||p.productCode,p.productCode));
++ if(selected)list.value=selected.productCode;
++ expiryDates();$('expiryAdjustReason').value='';expiryDialog.showModal();
++};
++$('expiryAdjustProduct').onchange=expiryDates;
++$('expiryAdjustFrom').onchange=()=>{
++ const lot=expiryProduct()?.expiryLots?.find(l=>l.expiryDate===$('expiryAdjustFrom').value);
++ $('expiryAdjustQty').value=lot?.qty||'';$('expiryAdjustQty').max=lot?.qty||0;
++};
++$('expiryAdjustCancel').onclick=()=>{if(!expirySaving)expiryDialog.close()};
++expiryDialog.addEventListener('cancel',e=>{if(expirySaving)e.preventDefault()});
++$('expiryAdjustSave').onclick=async()=>{
++ if(expirySaving)return;
++ const product=expiryProduct(),from=$('expiryAdjustFrom').value,to=$('expiryAdjustTo').value,q=Number($('expiryAdjustQty').value),why=$('expiryAdjustReason').value.trim();
++ const lot=product?.expiryLots?.find(l=>l.expiryDate===from);
++ if(!snapshot||snapshot!==expirySnapshot||!v2()||!product||!lot||!to||from===to||!why||!(q>0)||q>Number(lot.qty)||Math.abs(q*1e4-Math.round(q*1e4))>1e-6){expiryStatus('Select a valid current expiry, actual printed date, quantity and reason.');return}
++ if(!window.confirm('Correct '+q+' '+(product.unit||'units')+' from '+expiryDate(from)+' to '+expiryDate(to)+'? Confirm the actual printed expiry. Stock quantity and value will not change.'))return;
++ const draft={adjustmentType:'EXPIRY',scope:'W:'+expirySnapshot.locationCode,productCode:product.productCode,fromExpiry:from,toExpiry:to,qty:q,reason:why};
++ const identity=JSON.stringify(draft);
++ if(expiryRequest?.identity!==identity)expiryRequest={identity,requestId:globalThis.crypto?.randomUUID?.()||requestId()};
++ expirySaving=true;$('expiryAdjustSave').disabled=true;$('expiryAdjustCancel').disabled=true;
++ try{
++  const r=await window.BBStockAdapter.rpc('bb_stock_save_adjustment',{p_payload:{...draft,requestId:expiryRequest.requestId}});
++  if(!r.success)throw Error(r.message||'Correction not confirmed.');
++  expiryRequest=null;expiryDialog.close();await loadSnapshot(expirySnapshot.locationCode);setStatus('Expiry date corrected · Audit #'+r.auditId+' · quantity and carrying value unchanged.','ok');
++ }catch(e){expiryStatus(e.message||String(e))}
++ finally{expirySaving=false;$('expiryAdjustSave').disabled=false;$('expiryAdjustCancel').disabled=false}
++};
++
+ function fillSelectors(){
+   const loc=$('location'),keepLoc=loc.value||snapshot.locationCode||'';
+   loc.innerHTML='<option value="">Select Warehouse</option>'+((snapshot.locations||[]).map(x=>'<option value="'+esc(x.locationCode)+'">'+esc(x.locationName||x.locationCode)+' — '+esc(x.locationCode)+'</option>').join(''));
+diff --git a/adjustment-mobile.html b/adjustment-mobile.html
+index 1422ec3..20c4588 100644
+--- a/adjustment-mobile.html
++++ b/adjustment-mobile.html
+@@ -117,7 +117,7 @@ const save=document.getElementById('saveBtn');if(save)save.textContent='Save Sto
+ `;
+ 
+ try{
+- const response=await fetch('adjustment.html?v=inventory-v2-swap-candidate',{cache:'no-store'});
++ const response=await fetch('adjustment.html?v=inventory-v2-expiry-candidate',{cache:'no-store'});
+  if(!response.ok)throw new Error('Could not load Stock Swap source.');
+  let html=await response.text();
+  const headClose=html.toLowerCase().indexOf('</head>');

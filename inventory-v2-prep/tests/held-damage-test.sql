@@ -21,6 +21,9 @@ begin
  p:=jsonb_build_object('requestId','DR1','batchId','DAMAGE-B','items',jsonb_build_array(jsonb_build_object('productCode','A','qty',3,'expiryParts',jsonb_build_array(jsonb_build_object('qty',2,'expiryDate',current_date-2),jsonb_build_object('qty',1,'expiryDate',current_date+10)))));
  r:=public.bb_salesman_report_batch_damage(p); m:=r->>'movementId';
  set constraints all immediate;set constraints all deferred;
+ if (public.bb_batch_damage_pending('DAMAGE-B')->>'inventoryCostVersion')<>'2' or
+  jsonb_array_length(public.bb_batch_damage_pending('DAMAGE-B')->'items'->0->'expiryLots')<>2 or
+  (public.bb_batch_damage_pending('DAMAGE-B')->'goodExpiryLots'->'A'->0->>'qty')::numeric<>3 then raise exception 'Reported damage read plan mismatch';end if;
  if r->>'success'<>'true' or (select sum(qty) from bb_inventory_v2.lot where scope_key='D:HELD:DAMAGE-B')<>3
   or (select sum(value_usd) from bb_inventory_v2.pool where pool_key like 'D:%')<>9
   or (select pending_qty_snapshot from public.stock_batch_items where batch_id='DAMAGE-B')<>3
@@ -34,7 +37,7 @@ begin
  perform public.bb_salesman_report_batch_damage(q);
  set constraints all immediate;set constraints all deferred;
  receipt:=jsonb_build_object('requestId','RC1','batchId','DAMAGE-B','warehouseLocationCode','P','items',jsonb_build_array(jsonb_build_object('productCode','A','qty',2,'expiryParts',jsonb_build_array(jsonb_build_object('qty',2,'expiryDate',current_date+10)))));
- r:=public.bb_stock_receive_reported_batch_damage(receipt);rm:=r->>'movementId';
+ r:=public.bb_flow_save(receipt||'{"movementType":"STOCK_DAMAGE","damageSource":"BATCH","damageEntry":"reported"}'::jsonb);receipt:=receipt||'{"movementType":"STOCK_DAMAGE","damageSource":"BATCH","damageEntry":"reported"}'::jsonb;rm:=r->>'movementId';
  set constraints all immediate;set constraints all deferred;
  if r->>'success'<>'true' or (select sum(qty) from bb_inventory_v2.lot where scope_key='D:P')<>2
   or (select sum(qty) from bb_inventory_v2.lot where scope_key='D:HELD:DAMAGE-B')<>2

@@ -95,6 +95,13 @@ declare d text:=pg_get_functiondef('public.bb_flow_save(jsonb)'::regprocedure); 
 begin
  if md5(d)<>'931227453f3b4b2f86fb645cc21b3a16' then raise exception 'Legacy definition changed: public.bb_flow_save(jsonb)'; end if;
  old_d:=d;
+ d:=replace(d,$old$ perform pg_advisory_xact_lock(hashtext('bb_flow_post_v1'));$old$,$new$ perform pg_advisory_xact_lock(hashtext('bb_flow_post_v1'));
+ if (select enabled from bb_inventory_v2.control where singleton) and t='STOCK_DAMAGE' and p_payload->>'damageSource'='BATCH'
+  and coalesce(p_payload->>'damageEntry','')<>'manual' then
+   return public.bb_stock_receive_reported_batch_damage(p_payload);
+ end if;$new$);
+ if d=old_d then raise exception 'Reported damage receipt route anchor missing';end if;
+ old_d:=d;
  d:=replace(d,$old$ if v_src is not null then ctx:=public.bb_flow_context(v_src);end if;$old$,$new$ if v_src is not null then ctx:=public.bb_flow_context(v_src);end if;
  if (select enabled from bb_inventory_v2.control where singleton) and v_src is not null and
   (t in ('BATCH_STOCK','BATCH_TRANSFER','BACK_SALE','STAFF_ALLOWANCE') or (t='STOCK_DAMAGE' and p_payload->>'damageSource'='WAREHOUSE')) then

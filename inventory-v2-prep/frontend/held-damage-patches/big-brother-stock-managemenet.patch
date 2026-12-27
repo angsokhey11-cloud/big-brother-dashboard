@@ -1,0 +1,35 @@
+diff --git a/stock-flow.js b/stock-flow.js
+index 132b527..4a2aeec 100644
+--- a/stock-flow.js
++++ b/stock-flow.js
+@@ -299,6 +299,7 @@ const actorReady=rpc('bb_flow_context',{p_source:''}).then(a=>{
+ const source=()=>{
+  const loc=pick(locations,'locationSelect')?.locationCode||'PP-01';
+  if(unified()&&movementType==='CUSTOMER_BORROW_CLEAR')return 'B:'+(window.BBStockCustomerBorrow?.selectedClearBatch()?.batchId||'');
++ if(unified()&&isBatch()&&window.flowReported)return 'D:HELD:'+(selectedBatch()?.batchId||'');
+  if(isBatch()||movementType==='BACK_SALE')return 'B:'+(selectedBatch()?.batchId||'');
+  if(movementType==='BATCH_STOCK'&&window.BBBatchStockSource?.isOpenBatch())return 'B:'+window.BBBatchStockSource.sourceBatchId();
+  if(movementType==='DAMAGE_CLEAR')return 'D:'+loc;
+@@ -308,6 +309,13 @@ const source=()=>{
+ const contexts=new Map(), state=new WeakMap();
+ function dates(src){
+  if(!src)return Promise.resolve({});
++ if(unified()&&src.startsWith('D:HELD:')){
++  if(!contexts.has(src))contexts.set(src,rpc('bb_batch_damage_pending',{p_batch_id:src.slice(7)}).then(r=>{
++   if(Number(r.inventoryCostVersion)!==2)throw Error('Canonical reported damage dates unavailable');
++   return Object.fromEntries((r.items||[]).map(x=>[x.productCode,(x.expiryLots||[]).map(l=>l.expiryDate)]));
++  }).catch(e=>{contexts.delete(src);throw e}));
++  return contexts.get(src);
++ }
+  if(!contexts.has(src))contexts.set(src,rpc('bb_flow_context',{p_source:src}).then(x=>x.dates).catch(e=>{contexts.delete(src);throw e}));
+  return contexts.get(src);
+ }
+@@ -491,7 +499,7 @@ function table(id){
+  const src=source(),old=tr.querySelector('.sf-exp');
+  if(old&&old._item===item&&old._src===src&&old._v2===unified())return;
+  old?.remove();const cell=node('td',null,'sf-exp');cell._item=item;cell._src=src;cell._v2=unified();tr.append(cell);
+- expiryControl(item,src,!src||isBatch(),cell);
++ expiryControl(item,src,!src||(isBatch()&&!(unified()&&window.flowReported)),cell);
+  });
+ }
+ function polish(){

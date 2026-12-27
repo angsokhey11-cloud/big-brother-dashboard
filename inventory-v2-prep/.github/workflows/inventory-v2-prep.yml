@@ -117,3 +117,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f inventory-v2-prep/tests/invoice-cancel-test.sql
       - name: Test reported batch damage, exact-cost custody and warehouse receipt
         run: bash inventory-v2-prep/tests/held-damage-test.sh
+      - name: Test admin expiry-only adjustment and audit, warehouse and batch
+        run: bash inventory-v2-prep/tests/expiry-adjustment-test.sh
+      - name: Test actual reported damage UI overlay and source identity
+        run: bash inventory-v2-prep/tests/held-damage-ui-test.sh
+      - name: Guard obsolete damage clearance writers when V2 is active
+        run: bash inventory-v2-prep/tests/obsolete-routes-test.sh

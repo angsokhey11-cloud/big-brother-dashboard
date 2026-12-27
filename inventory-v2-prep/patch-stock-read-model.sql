@@ -29,7 +29,8 @@ begin
   end if;$new$);
  d:=replace(d,$old$where upper(coalesce(a.movement_type,''))='STOCK_ADJUSTMENT'$old$,$new$where upper(coalesce(a.movement_type,''))='STOCK_ADJUSTMENT'
      and (not (select enabled from bb_inventory_v2.control where singleton) or public.bb_has_location_access(a.location_code))$new$);
- d:=replace(d,$old$    'success',true,$old$,$new$    'success',true,'inventoryCostVersion',case when (select enabled from bb_inventory_v2.control where singleton) then 2 else 1 end,$new$);
+ d:=replace(d,$old$    'success',true,$old$,$new$    'success',true,'inventoryCostVersion',case when (select enabled from bb_inventory_v2.control where singleton) then 2 else 1 end,
+    'canAdjustExpiry',(select enabled from bb_inventory_v2.control where singleton) and public.bb_is_admin() and public.bb_stock_keyin_route_access('create'),$new$);
  if d=old_d or position('v_products:=bb_inventory_v2.adjustment_products' in d)=0 then raise exception 'Stock Adjustment snapshot anchor missing';end if;
  execute d;
 end $patch$;

@@ -14,7 +14,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent / "frontend"
 LAYERS = (
     "stock-loan-patches", "stock-flow-patches", "quantity-picker-patches",
-    "remaining-stock-patches", "batch-editor-patches", "purchase-variance-patches",
+    "remaining-stock-patches", "batch-editor-patches", "purchase-variance-patches", "held-damage-patches", "expiry-adjustment-patches",
 )
 
 def sha(path):

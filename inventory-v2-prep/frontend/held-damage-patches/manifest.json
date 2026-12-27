@@ -1,0 +1,14 @@
+[
+  {
+    "repository": "angsokhey11-cloud/big-brother-sales-support",
+    "path": "report-damage.html",
+    "beforeBlob": "b6975deeb84c4c162242b55e66988acfe467582a",
+    "afterBlob": "961d6a522e52bfcba39ca925fd6d3e549dd97a5d"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "stock-flow.js",
+    "beforeBlob": "132b5278262660d488fbb347a706edbcbf62fa95",
+    "afterBlob": "4a2aeecc442bbcc55b86a7316b024fcfcdf70a50"
+  }
+]

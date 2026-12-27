@@ -66,16 +66,22 @@
     "candidateBlob": "7af88efcb55ec5d2c3797bb97419b9e5186e324f"
   },
   {
+    "repository": "big-brother-sales-support",
+    "path": "report-damage.html",
+    "sourceBlob": "b6975deeb84c4c162242b55e66988acfe467582a",
+    "candidateBlob": "961d6a522e52bfcba39ca925fd6d3e549dd97a5d"
+  },
+  {
     "repository": "big-brother-stock-managemenet",
     "path": "adjustment-mobile.html",
     "sourceBlob": "8868c933e14fd389cd6046f8c8551225c3bbefbb",
-    "candidateBlob": "1422ec3ee012ad87a897d018468af79bdcc7ad73"
+    "candidateBlob": "20c4588b94c244e032460f6de6b722b67fe65e35"
   },
   {
     "repository": "big-brother-stock-managemenet",
     "path": "adjustment.html",
     "sourceBlob": "2162f94ef53c004be19ef8958952c2da98bf10e0",
-    "candidateBlob": "6086d0afbf731b505175c6723c00009836aff439"
+    "candidateBlob": "55a998f7424efab98287cf909f83dc3d9f980226"
   },
   {
     "repository": "big-brother-stock-managemenet",
@@ -159,7 +165,7 @@
     "repository": "big-brother-stock-managemenet",
     "path": "stock-flow.js",
     "sourceBlob": "499549177461d9e9ffdddacf57b3cda8e2ad5257",
-    "candidateBlob": "132b5278262660d488fbb347a706edbcbf62fa95"
+    "candidateBlob": "4a2aeecc442bbcc55b86a7316b024fcfcdf70a50"
   },
   {
     "repository": "big-brother-stock-managemenet",
