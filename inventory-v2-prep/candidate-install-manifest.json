@@ -150,5 +150,9 @@
   {
     "path": "revenue-only-return.sql",
     "sha256": "fc17a5ab9508e029e2ac688844592cfff12efacd068f4ce216ecfc8c77643b4a"
+  },
+  {
+    "path": "opening-obligations.sql",
+    "sha256": "5b993304e45506ce26a642e8d6b6f4b36d497f8a7b6b1bf81c94c184c0176b9b"
   }
 ]

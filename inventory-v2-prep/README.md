@@ -326,3 +326,57 @@ inventory and app feeds remain unchanged. The isolated branch remains
 available for continuation and may incur branch usage charges. Its automatic
 historical migration replay remains MIGRATIONS_FAILED despite the healthy
 manually reconstructed schema; do not merge that Supabase branch.
+
+## Approved opening obligations and stock-register verification
+
+The 39th ordered candidate script, `opening-obligations.sql`, adds the
+private, one-shot `seed_approved_opening` loader. It requires a month-start
+cutoff, an explicit approval/evidence reference, matching existing warehouse,
+damage and open-batch quantities, an exact dated/Unknown lot census, and the
+original historical carrying bases. It rejects legacy stock movements on or
+after the proposed cutoff, missing open obligations, invalid original-sale
+links, damage receipt quantities that do not match the legacy allocations,
+unattributed held damage, and repeat initialization. A failed preparation
+rolls back the entire seed. The caller must freeze existing writers and use
+the final reconciled records; company warehouse totals are checked, and
+location-specific census/values must be independently approved.
+
+The loader does not activate the engine, fabricate historical movement events,
+or change the legacy registers. Opening Stock Loans, pending exchanges,
+supplier recoveries and unposted writeoffs retain their original reference,
+booked value and explicitly approved remaining basis. Historical partial
+settlements are carried in separate baseline fields, not duplicated in the
+new-period settlement or COGS ledger. Damaged warehouse stock is attributable
+to actual receipt rows and held batch damage to its existing report and
+specific canonical pool. Opening input is stored as an immutable private
+approval record; client roles have neither schema usage nor loader execute
+privilege.
+
+Read-only production observation on 28-Dec-2026: one open Stock Loan item
+(one unit), no open supplier recovery or exchange, no held damage reports,
+no unposted deduct-as-cost clearance, and 44 historical damaged receipt
+rows with 102 units remaining under the existing clearance allocation
+register. These are diagnostics, not a physical census or final valuation.
+
+`tests/staging-opening-rehearsal.sql` uses genuine disabled V1 writers for
+purchase, batch, loan and partial return, damage, exchange and partial receipt,
+recovery and partial payment, and unposted writeoff. The synthetic V1 held
+report date is adjusted only inside the rollback fixture to model an older
+report. It rejects a quantity mismatch, missing obligations, duplicate seed
+and client access. It prepares an approved test opening with zero V2 events,
+then temporarily enables the engine inside that same rollback transaction
+and settles via the actual authorized RPCs. PASS: 4 new stock events,
+12 units / USD 35.00 ending inventory, zero sale COGS, historical recovery
+payment retained without a duplicate V2 payment, and one new authorized
+writeoff expense. All earlier full-schema rollback tests also passed after
+installing the opening settlement adapter.
+
+The earlier four V2 foreign-key index advisories are addressed by indexes on
+the actual settlement/receipt lookups. Private RLS without app policies is
+intentional; unused-index diagnostics in the empty test branch are not proof
+of redundant production indexes. No production deployment, cutover or update
+feed changes. Historical purchase cost corrections continue to fail closed
+where pre-cutover receipt provenance has not been documented; this requires
+an approved opening accounting adjustment rather than fabricated attribution.
+Final release needs the actual approved opening values, original sale basis,
+concurrency, browser/device/bot acceptance and recovery rehearsals.
