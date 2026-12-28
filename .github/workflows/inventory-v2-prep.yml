@@ -133,3 +133,21 @@ jobs:
         env:
           POSTGRES_SERVICE: ${{ job.services.postgres.id }}
         run: bash inventory-v2-prep/tests/recovery.sh
+  native-assets:
+    if: github.ref == 'refs/heads/inventory-v2-prep'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve pinned Android baseline without signing or publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30082.apk --dir "$RUNNER_TEMP"
+          echo "2d96cfaeceb7ebf408a782f5c50133ce94a99135068e530f08b7e954f71f0039  $RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30082.apk" | sha256sum -c -
+      - name: Check Windows and Android asset compatibility in disposable directories
+        run: python3 -u inventory-v2-prep/native/check.py

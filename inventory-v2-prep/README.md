@@ -451,3 +451,17 @@ synthetic database and compares tables, functions and triggers. It verifies
 private access, immutable history and a new invoice consuming the last unit
 after restore, with USD 10 total sale COGS and the original database unchanged.
 This does not verify a production backup or a complete Supabase restore.
+
+Run `node tests/sangha-invoice.mjs <separately-retrieved-assistant-index.ts>`
+on Node 24. The deployed Sangha v41 invoice and receivable display functions
+were tested offline using the synthetic post-reversal invoice returned by
+the full database rehearsal. The original invoice displayed as reversed
+with zero outstanding and was excluded from the open invoice count. The
+remaining KHR balance retained its currency. This test uses mock transport,
+profile and query adapters. No live Telegram activity is generated.
+
+The stock picker CI test runs the real desktop and mobile dialog creation,
+step button, availability, stale source, excess quantity and fractional
+confirmation code with synthetic lot data under Chrome. The test uses
+the quantity and remaining-stock patch layers and isolated callbacks.
+Full packaged device and network testing remain separate.
