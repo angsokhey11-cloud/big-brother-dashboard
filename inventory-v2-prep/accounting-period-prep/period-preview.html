@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Accounting Periods — Prototype</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#f1f5f9;color:#13304b}main{max-width:1050px;margin:auto;padding:clamp(14px,4vw,32px)}h1{font-size:clamp(24px,4vw,34px);margin:6px 0 8px}h2{font-size:19px;margin:0 0 14px}.path,.muted{font-size:13px;color:#536b80}.notice{margin:14px 0;background:#fff4dc;border:1px solid #ecd6a3;padding:12px;border-radius:9px;color:#765014;font-size:14px}.panel{background:white;border:1px solid #d8e3ec;border-radius:12px;overflow:hidden;margin:18px 0}.controls{padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.period{display:grid;grid-template-columns:2fr 1fr 1fr;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid #e6edf2}.date{font-size:12px;color:#64788a;margin-top:4px}.status{font-size:13px;font-weight:650;display:inline-block;padding:5px 9px;border-radius:6px;background:#e9f7ee;color:#196c43}.closed{background:#e8eef4;color:#3c556d}button{font:inherit;font-size:14px;padding:10px 13px;border:1px solid #c8d7e3;border-radius:7px;background:white;color:#19496e;cursor:pointer;font-weight:650;min-height:42px}button.primary{color:white;border-color:#1f5280;background:#1f5280}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible{outline:3px solid #69a9e4;outline-offset:3px}.action{text-align:right}.history{padding:16px}.history p{margin:8px 0;line-height:1.5}.history li{padding:9px 0;border-bottom:1px solid #e6edf2}.history ul{padding-left:20px}dialog{width:min(440px,calc(100% - 24px));border:1px solid #c8d7e3;border-radius:12px;padding:22px;color:#13304b}dialog::backdrop{background:#10283c77}label{display:block;margin:14px 0 5px;font-size:14px;font-weight:600}textarea{width:100%;font:inherit;min-height:85px;border:1px solid #bccbd8;border-radius:7px;padding:9px}.buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}#message{min-height:1.5em;color:#196c43;font-size:14px}@media(max-width:540px){.period{grid-template-columns:1fr auto;gap:8px}.action{grid-column:1/-1;text-align:left}.action button{width:100%}.controls{padding:12px}.period{padding:12px}}
+</style></head>
+<body><main>
+<div class="path">Admin Work / Staff &amp; Management</div><h1>Accounting Periods</h1>
+<div class="notice"><strong>Preparation preview only.</strong> Sample records — actions do not access or change BIG BROTHER. Production closing and reconciliation are not yet connected.</div>
+<section class="panel"><div class="controls"><strong>Monthly periods</strong><span class="muted">Example date: 07-Jan-2027</span></div><div id="periods"></div></section>
+<section class="panel history"><h2>Period History</h2><div id="history"></div></section>
+<p id="message" role="status" aria-live="polite"></p>
+<dialog id="confirm"><form method="dialog"><h2 id="dialogTitle"></h2><p id="dialogText"></p><label for="reason">Reason</label><textarea id="reason" maxlength="500" required></textarea><div class="buttons"><button value="cancel" formnovalidate>Cancel</button><button id="apply" class="primary" value="confirm">Confirm</button></div></form></dialog>
+</main><script>
+'use strict';
+const months=[{name:'November 2026',dates:'01-Nov-2026 – 30-Nov-2026'},{name:'December 2026',dates:'01-Dec-2026 – 31-Dec-2026'},{name:'January 2027',dates:'01-Jan-2027 – 31-Jan-2027'}];
+let closed=0, pending=null, history=[];
+const by=id=>document.getElementById(id);
+const element=(tag,text,cls)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;};
+function render(){
+ const rows=by('periods');rows.replaceChildren();
+ months.forEach((m,i)=>{
+ const row=element('div',undefined,'period'),name=element('div');
+ name.append(element('strong',m.name),element('div',m.dates,'date'));
+ const status=element('div');status.append(element('span',i<=closed?'Closed':'Open','status'+(i<=closed?' closed':'')));
+ const action=element('div',undefined,'action'),button=element('button',i<=closed?'Reopen':'Close Period',i<=closed?'':'primary');
+ button.disabled=i>closed&&(i!==closed+1||i===months.length-1);
+ button.title=button.disabled?'Close completed and reconciled periods sequentially':'Demo action';
+ button.addEventListener('click',()=>openDialog(i));action.append(button);row.append(name,status,action);rows.append(row);
+ });
+ const h=by('history');h.replaceChildren();
+ if(!history.length)h.append(element('p','No demo activity yet.','muted'));else{const list=element('ul');history.forEach(x=>list.append(element('li',x)));h.append(list);}
+}
+function openDialog(i){
+ const reopen=i<=closed;pending={i,reopen};
+ by('dialogTitle').textContent=(reopen?'Reopen ':'Close ')+months[i].name;
+ by('dialogText').textContent=reopen?'This demo reopens the selected month and every later closed month.':'This demonstrates a close after successful reconciliation; the real system must verify eligibility on the server.';
+ by('reason').value='';by('confirm').returnValue='';by('confirm').showModal();
+}
+by('confirm').addEventListener('close',()=>{
+ if(by('confirm').returnValue!=='confirm'||!pending)return;
+ const reason=by('reason').value.trim();if(!reason){by('message').textContent='A reason is required.';return;}
+ const {i,reopen}=pending;closed=reopen?i-1:i;
+ history.unshift((reopen?'Reopened ':'Closed ')+months[i].name+' — '+reason);
+ by('message').textContent='Demo updated. No production data changed.';pending=null;render();
+});
+render();
+</script></body></html>
