@@ -1,0 +1,93 @@
+name: Publish verified V83 Android development update
+on:
+  push:
+    branches: [android-v83-dev-update]
+    paths: [".github/workflows/publish-v83-development-update.yml"]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: bb-bundled-dev-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/android-v83-dev-update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve the exact signed and build-verified V83 candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          gh run view 52239287746 --json conclusion,headSha > run.json
+          gh api "repos/$GH_REPO/actions/artifacts/18027202875" > artifact.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open("run.json"))
+          assert r["conclusion"]=="success" and r["headSha"]=="6272795ae28fa627b045f5bbf26cb863fe4c8498"
+          a=json.load(open("artifact.json"))
+          assert a["id"]==18027202875 and a["name"]=="BIG-BROTHER-v3.0.83-security-assessment" and not a["expired"]
+          assert a["workflow_run"]["id"]==52239287746 and a["workflow_run"]["head_sha"]=="6272795ae28fa627b045f5bbf26cb863fe4c8498"
+          assert a["digest"]=="sha256:ba3a7cfc48bf5f70fd50fa81cb2d5c4403e68b24f997d37876b6dfcb60735a63"
+          PY
+          gh run download 52239287746 --name BIG-BROTHER-v3.0.83-security-assessment --dir release-files
+          cd release-files
+          sha256sum -c BIG-BROTHER-v3.0.83-review.apk.sha256
+          echo "efb1c7dad8c27ee5f7f0c9b5650fdab39b6b7e883adce5a23ae2f0b113473277  BIG-BROTHER-v3.0.83-review.apk" | sha256sum -c -
+          mv BIG-BROTHER-v3.0.83-review.apk BIG-BROTHER-Online-Bundled-DEV-30083.apk
+      - name: Smoke test packaged screens with synthetic data before publication
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.55.0
+          python android-bundled-source-prep/tools/mobile_smoke_v77.py
+          mkdir -p expenses
+          unzip -p release-files/BIG-BROTHER-Online-Bundled-DEV-30083.apk assets/big-brother-expenses/legacy-google-v1.7.html > expenses/legacy-google-v1.7.html
+          npm install --no-save playwright@1.55.0
+          node android-bundled-source-prep/tools/expense-voucher-smoke.cjs
+      - name: Publish only to the existing Android development update channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd release-files
+          tag=bundled-online-dev
+          file=BIG-BROTHER-Online-Bundled-DEV-30083.apk
+          gh release view "$tag" --json isDraft,isPrerelease,assets > release.json
+          gh release download "$tag" --pattern bb-mobile-update.json --dir .
+          python3 - <<'PY'
+          import json
+          r=json.load(open("release.json"))
+          assert r["isPrerelease"] and not r["isDraft"]
+          f=json.load(open("bb-mobile-update.json"))
+          assert f["versionCode"]==30082 and f["sha256"]=="2d96cfaeceb7ebf408a782f5c50133ce94a99135068e530f08b7e954f71f0039"
+          assert f["package"]=="com.bigbrother.online.bundleddev" and f["channel"]=="bundled-online-dev"
+          assert f["name"]=="BIG-BROTHER-Online-Bundled-DEV-30082.apk"
+          assert any(a["name"]==f["name"] for a in r["assets"])
+          assert not any(a["name"]=="BIG-BROTHER-Online-Bundled-DEV-30083.apk" for a in r["assets"])
+          PY
+          gh release upload "$tag" "$file"
+          mkdir -p check-apk
+          gh release download "$tag" --pattern "$file" --dir check-apk
+          cmp "$file" "check-apk/$file"
+          python3 - <<'PY'
+          import json,pathlib,hashlib
+          p=pathlib.Path("BIG-BROTHER-Online-Bundled-DEV-30083.apk")
+          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest=="efb1c7dad8c27ee5f7f0c9b5650fdab39b6b7e883adce5a23ae2f0b113473277"
+          f=json.load(open("bb-mobile-update.json"))
+          f.update(versionCode=30083,name=p.name,size=p.stat().st_size,sha256=digest,url="https://github.com/angsokhey11-cloud/big-brother-dashboard/releases/download/bundled-online-dev/"+p.name)
+          pathlib.Path("bb-mobile-update.json").write_text(json.dumps(f,separators=(",",":"))+"\n")
+          PY
+          gh release upload "$tag" bb-mobile-update.json --clobber
+          mkdir -p check-feed
+          gh release download "$tag" --pattern bb-mobile-update.json --dir check-feed
+          cmp bb-mobile-update.json check-feed/bb-mobile-update.json
+          cat check-feed/bb-mobile-update.json
+          echo "Published exact signed V83 candidate and verified Android update feed."
