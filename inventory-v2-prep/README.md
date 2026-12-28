@@ -16,10 +16,10 @@ Current daily COGS is based on sale movement snapshots, but monthly COGS is peri
 
 ## Migration phases and hard gates
 1. Re-run `reconcile.sql` in a consistent read-only snapshot. Correct batch transfer attribution for reports; do not rewrite historical transfer records. Disposition closed-batch residuals through approved accounting reconciliation.
-2. Verify a physical expiry census for discrepant active scope/SKU balances. Preserve original expiry ledger; do not infer a date for unexplained quantities. Introduce opening lot rows at verified expiry or explicit unknown. Confirm damage-held, damaged, exchange, borrow obligations and warehouse locations.
+2. Use the approved recorded-register opening workflow. Preserve original expiry evidence; do not infer dates for unexplained quantities. Introduce opening lot rows at verified expiry or explicit Unknown. Confirm held damage, damaged inventory, exchange, loan obligations and warehouse locations. Physical reconciliation can follow activation using the approved adjustment routes.
 3. Archive existing reporting outputs and cost bases (including official periodic monthly reports), and approve accounting policy and cutoff. Reconcile inventory valuation by SKU, including damage, to the accounting opening balance. Freeze purchase cost edits and other historical changes after period closure.
 4. Implement and test the integration changes below in isolated database/repo builds. Reconcile parallel old and new path results; do not expect policies to produce identical future COGS.
-5. Verify last-used clients, offline queue protocol and permissions before activation. Under maintenance, take a fresh consistent snapshot and store a checksum/approval reference. Seed GOOD pool and physical lots, exact damage-pool quantities/values and approved legacy reversal basis. Validate totals per product/scope and financial balances. Activation must be a separately reviewed atomic deployment with a server-side compatibility gate; no activation function is included here.
+5. Verify last-used clients, offline queue protocol and permissions before activation. Under maintenance, take a fresh consistent snapshot and store a checksum/approval reference. Seed GOOD pool and physical lots, exact damage-pool quantities/values and approved legacy reversal basis. Validate totals per product/scope and financial balances. Use the separately reviewed guarded cutover generator and the release/maintenance procedure in RELEASE-CUTOVER.md.
 6. Cut over at an approved accounting period boundary. Verify both native feeds and real devices, and preserve an immutable pre-cutover snapshot and journal. Rollback before first new posting can disable the version; after new postings, never discard new financial history or blindly switch to obsolete bucket balances; reconcile and compensate with an approved recovery procedure.
 
 ## Staged integration (not installed on production)
@@ -574,3 +574,5 @@ V2 and historical responses. No signing keys, release channels or
 production writers are used in these tests. The branch remains a
 candidate until the approved maintenance window, backup/restore check,
 fresh verified opening snapshot, activation decision and native release.
+
+See [RELEASE-CUTOVER.md](RELEASE-CUTOVER.md) for the approved 01-Jan-2027 date, guarded activation command and verified rehearsal evidence.
