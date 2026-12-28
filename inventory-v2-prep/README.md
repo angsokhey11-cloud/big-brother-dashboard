@@ -465,3 +465,57 @@ step button, availability, stale source, excess quantity and fractional
 confirmation code with synthetic lot data under Chrome. The test uses
 the quantity and remaining-stock patch layers and isolated callbacks.
 Full packaged device and network testing remain separate.
+
+## Package and pre-install readiness (28-Dec-2026)
+
+The isolated native workflow uses the verified V82 Android release and the
+pinned Windows 0.3.91 desktop source. It reconstructs the 44 shared assets,
+merges only their reviewed changes into the actual native variants, preserves
+local URLs and checks script syntax and version pins. The Android review
+creates an unsigned, aligned APK with exactly the same manifest, permissions,
+DEX and noncandidate payload. The Windows job compiles the self-contained
+application on a Windows runner and checks all 32 module folders plus the
+44 exact updated web files. No package is signed with a release key, uploaded,
+installed or executed. Chrome checks isolated controls extracted from the actual
+native asset bundles with network access blocked.
+
+For Cloud/PWA, run `stage-pwa-candidate.py` with the same pinned repositories
+and the original Dashboard mobile.html and sw.js. This produces 46 files
+including the two PWA-only shell changes. The new cache name and three menu
+script pins agree with the HTML, precache and injected router. The service
+worker VM test exercises rejection of a missing critical script, activation
+only after successful install, clearing only older shell caches, cached shell
+launch, and leaving API requests and writes alone. It uses no network.
+
+`catalog-checks.py` emits a single read-only summary for the audited 30 stock
+writers and eight additional RPCs. On 28-Dec-2026 the production summary
+returned 30 and 8 matches, two empty difference arrays, and candidate absent.
+The same query now guards the start of the hash-pinned 40-file SQL assembly
+inside the outer install transaction. The reconstructed rehearsal project
+correctly rejected a repeat install while enabled remained false and all
+event, pool and lot tables were empty. It is insufficient to check these
+hashes once and then allow intervening deployments: maintenance and a fresh
+catalog verification are necessary at actual cutover.
+
+The historical branch replay failure is confirmed from the original Supabase
+Postgres log (27-Dec-2026 12:49:31 UTC): relation public.clients does not
+exist. Production has 505 recorded migrations; its legacy base schema is
+absent from that replay, and the reconstructed test branch has its own
+34 migration records. Do not reset, rebase or merge the reconstructed branch.
+Instead use the reviewed current-schema baseline and ordered candidate
+assembly for a future fresh empty rehearsal; repair historical replay in a
+separate baseline-management project rather than changing the production
+migration ledger. The exact first apply on a pristine current production
+schema still needs an approved backup/restore rehearsal.
+
+`tests/staging-wallet-cash.sql` is a ninth full-schema rollback rehearsal.
+A registered KHR 60,000 receipt was assigned to a customer group, with USD 10
+and KHR 20,000 sales cleared by an ordinary location-assigned editor using
+the real group-wallet FIFO RPC and a 4,000 KHR/USD rate. Wallet management
+remained admin-only. A repeat attempt against the depleted receipt failed.
+An ordinary editor also saved a paid USD cash invoice, could not issue at an
+unassigned location, and could not save an oversold paid invoice. The
+result was three payments, eight remaining units, USD 16 inventory and
+USD 8 COGS. Payment-only clearing produced no stock events. After rollback,
+the rehearsal has zero users, payments, invoices, wallets or V2 events;
+the control remains disabled.

@@ -128,7 +128,15 @@ jobs:
       - name: Verify exact-pinned quantity-only Invoice Generator and Reversal clients
         run: bash inventory-v2-prep/tests/invoice-quantity-client-test.sh
       - name: Verify complete disabled candidate SQL assembly
-        run: python3 inventory-v2-prep/build-candidate-sql.py /tmp/inventory-v2-candidate-review.sql
+        run: |
+          python3 inventory-v2-prep/build-candidate-sql.py /tmp/inventory-v2-candidate-review.sql
+          python3 inventory-v2-prep/catalog-checks.py --guard > /tmp/inventory-v2-preinstall-guard.sql
+          if psql -v ON_ERROR_STOP=1 -f /tmp/inventory-v2-preinstall-guard.sql >/tmp/guard-result.txt 2>&1; then
+            echo "Existing or drifted schema was accepted" >&2
+            exit 1
+          fi
+          grep -q 'Inventory V2 pre-install catalog mismatch' /tmp/guard-result.txt
+          echo "PASS pre-install guard rejects a mismatched schema before changes"
       - name: Restore synthetic invoice database and verify resumed posting
         env:
           POSTGRES_SERVICE: ${{ job.services.postgres.id }}

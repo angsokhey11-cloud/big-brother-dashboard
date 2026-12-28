@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import runpy
 
 ROOT = Path(__file__).resolve().parent
 if len(sys.argv) != 2:
@@ -19,7 +20,7 @@ expected = {p.name for p in ROOT.glob("*.sql")} - {"catalog-preflight.sql", "rec
 assert {x["path"] for x in manifest} == expected
 parts = ["-- REVIEW ONLY: disabled Inventory V2 candidate. Do not execute on production.",
          "begin;",
-         "do $$begin if to_regnamespace('bb_inventory_v2') is not null then raise exception 'Existing V2 schema: stop and inspect';end if;end $$;"]
+         runpy.run_path(str(ROOT / "catalog-checks.py"))["guard"]()]
 for entry in manifest:
     p = ROOT / entry["path"]
     raw = p.read_bytes()

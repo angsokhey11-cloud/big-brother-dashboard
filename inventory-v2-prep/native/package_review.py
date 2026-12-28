@@ -57,3 +57,25 @@ def windows_review(desktop,base,manifest):
         rel=Path(entry['repository'])/entry['path']
         assert (dest/'web'/rel).read_bytes()==(base/rel).read_bytes(),str(rel)
     print('PASS Windows self-contained native application; 32 modules and 44 exact candidate assets')
+    # The installer is isolated under its own pack ID and review channel. It
+    # is never uploaded and must not be used to upgrade an installed app.
+    tool_dir=desktop/'review-installer-tool'
+    run('dotnet','tool','install','vpk','--tool-path',tool_dir,'--version','1.2.161',cwd=desktop)
+    output=desktop/'installer-review'
+    run(tool_dir/'vpk.exe','pack','--packId','BigBrother.InventoryV2.Review',
+        '--packVersion','0.3.91','--packDir',dest,'--mainExe','BIG-BROTHER-Desktop.exe',
+        '--runtime','win-x64','--channel','review','--packAuthors','BIG BROTHER',
+        '--packTitle','BIG BROTHER Inventory V2 Review','--framework','webview2',
+        '--icon',desktop/'build/icon/big-brother.ico','--outputDir',output,'--noPortable',cwd=desktop)
+    setup=list(output.glob('*Setup.exe'))
+    assert len(setup)==1 and setup[0].read_bytes()[:2]==b'MZ'
+    full=list(output.glob('*-full.nupkg'))
+    assert len(full)==1
+    with zipfile.ZipFile(full[0]) as packaged:
+        names=packaged.namelist()
+        for entry in manifest:
+            rel=entry['repository']+'/'+entry['path']
+            matches=[n for n in names if n.endswith('/web/'+rel)]
+            assert len(matches)==1,rel
+            assert packaged.read(matches[0])==(base/rel).read_bytes(),rel
+    print('PASS isolated Windows review Setup.exe and full installer package; no release signing or upload')
