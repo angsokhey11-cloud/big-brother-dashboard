@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from validate import validate
-import argparse,copy,hashlib,json,os,subprocess,tempfile,zipfile,sys
+import argparse,hashlib,json,os,subprocess,tempfile,zipfile,sys
 from package_review import android_review, windows_review
 root=Path(__file__).resolve().parents[1]
 pins=json.loads((root/'native/source-revisions.json').read_text())
@@ -20,8 +20,11 @@ def fetch(repo):
  git('remote','add','origin','https://github.com/angsokhey11-cloud/'+repo+'.git')
  git('fetch','-q','--depth=1','origin',pins[repo])
  files=[x['path'] for x in manifest if x['repository']==repo and x['sourceBlob']]
- if repo=='big-brother-desktop': files=['tools','config','src','tests']
- git('checkout','-q','FETCH_HEAD','--',*files)
+ if repo=='big-brother-dashboard': files+=['mobile.html','sw.js']
+ if repo=='big-brother-desktop':
+  git('checkout','-q','--detach','FETCH_HEAD')
+ else:
+  git('checkout','-q','FETCH_HEAD','--',*files)
  print('Verified checkout',repo,pins[repo][:10])
 def adapt(platform,base):
  failures=[]
@@ -95,6 +98,10 @@ with tempfile.TemporaryDirectory() as tmp:
   if os.name!='nt':
    run(sys.executable,root/'tests/stock-browser.py',base/'big-brother-stock-managemenet')
    run(sys.executable,root/'tests/browser-smoke.py',base)
+  if platform=='Windows' and os.name!='nt':
+   pwa=work/'pwa-overlay'
+   run(sys.executable,root/'stage-pwa-candidate.py',src,pwa)
+   run('node',root/'tests/pwa-cache.mjs',pwa/'big-brother-dashboard')
   if args.package:
    if platform=='Android': android_review(apk,base,manifest,work)
    else: windows_review(desktop,base,manifest)
