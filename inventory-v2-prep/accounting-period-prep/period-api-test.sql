@@ -41,6 +41,10 @@ begin
   raise exception 'MISSED closed date';
  exception when others then if sqlerrm not like 'Accounting period closed%' then raise;end if;end;
  perform bb_accounting_period.assert_open(next_month);
+ begin
+  perform public.bb_accounting_period_transition_v1('CLOSE',next_month,0,'stale-revision','reason');
+  raise exception 'MISSED stale period revision';
+ exception when others then if sqlerrm not like 'Period changed; refresh%' then raise;end if;end;
  r:=public.bb_accounting_period_transition_v1('CLOSE',next_month,1,'closed-next','reason');
  if (r->>'revision')::bigint<>2 then raise exception 'Second close revision mismatch';end if;
  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000042',true);
