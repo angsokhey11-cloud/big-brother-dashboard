@@ -1,0 +1,26 @@
+[
+  {
+    "repository": "angsokhey11-cloud/big-brother-report",
+    "path": "income-statement-mobile.html",
+    "beforeBlob": "b57b048fa6ff172355605d9755cc480aaf63867e",
+    "afterBlob": "93073f3c7be6b425483d26885efabd8139eb6d6a"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-report",
+    "path": "income-statement.html",
+    "beforeBlob": "7af88efcb55ec5d2c3797bb97419b9e5186e324f",
+    "afterBlob": "96686a4d9e6062c62c8574bae2673d4c8d138511"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "adjustment-mobile.html",
+    "beforeBlob": "20c4588b94c244e032460f6de6b722b67fe65e35",
+    "afterBlob": "95debe2bc3bbeb1079d5b70f628155854fdfbf01"
+  },
+  {
+    "repository": "angsokhey11-cloud/big-brother-stock-managemenet",
+    "path": "adjustment.html",
+    "beforeBlob": "55a998f7424efab98287cf909f83dc3d9f980226",
+    "afterBlob": "712264dc34ff90e1d9325b61918935c37a01a5f4"
+  }
+]

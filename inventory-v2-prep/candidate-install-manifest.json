@@ -158,5 +158,9 @@
   {
     "path": "legacy-opening-check.sql",
     "sha256": "8ce368116b287178da6e3ea6127f6c9021e10ead1bbf268eaa6dbe7ef29e57ba"
+  },
+  {
+    "path": "count-adjustment.sql",
+    "sha256": "faad081188ebeee09401f88dcb2c14d22c891f27e33a22cb255055a519de25cf"
   }
 ]

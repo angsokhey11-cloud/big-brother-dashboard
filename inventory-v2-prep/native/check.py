@@ -98,6 +98,8 @@ with tempfile.TemporaryDirectory() as tmp:
   if os.name!='nt':
    run(sys.executable,root/'tests/stock-browser.py',base/'big-brother-stock-managemenet')
    run(sys.executable,root/'tests/browser-smoke.py',base)
+   run(sys.executable,root/'tests/count-browser.py',base/'big-brother-stock-managemenet')
+   run('node',root/'tests/count-income-ui.mjs',base)
   if platform=='Windows' and os.name!='nt':
    pwa=work/'pwa-overlay'
    run(sys.executable,root/'stage-pwa-candidate.py',src,pwa)

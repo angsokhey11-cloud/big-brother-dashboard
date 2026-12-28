@@ -99,13 +99,13 @@
     "repository": "big-brother-report",
     "path": "income-statement-mobile.html",
     "sourceBlob": "85c2d72971b0641c43864b671de4d8c64c9c4707",
-    "candidateBlob": "b57b048fa6ff172355605d9755cc480aaf63867e"
+    "candidateBlob": "93073f3c7be6b425483d26885efabd8139eb6d6a"
   },
   {
     "repository": "big-brother-report",
     "path": "income-statement.html",
     "sourceBlob": "6a21ba4fac3c40c2de90657d66bbd268fd282914",
-    "candidateBlob": "7af88efcb55ec5d2c3797bb97419b9e5186e324f"
+    "candidateBlob": "96686a4d9e6062c62c8574bae2673d4c8d138511"
   },
   {
     "repository": "big-brother-sales-support",
@@ -123,13 +123,13 @@
     "repository": "big-brother-stock-managemenet",
     "path": "adjustment-mobile.html",
     "sourceBlob": "8868c933e14fd389cd6046f8c8551225c3bbefbb",
-    "candidateBlob": "20c4588b94c244e032460f6de6b722b67fe65e35"
+    "candidateBlob": "95debe2bc3bbeb1079d5b70f628155854fdfbf01"
   },
   {
     "repository": "big-brother-stock-managemenet",
     "path": "adjustment.html",
     "sourceBlob": "2162f94ef53c004be19ef8958952c2da98bf10e0",
-    "candidateBlob": "55a998f7424efab98287cf909f83dc3d9f980226"
+    "candidateBlob": "712264dc34ff90e1d9325b61918935c37a01a5f4"
   },
   {
     "repository": "big-brother-stock-managemenet",

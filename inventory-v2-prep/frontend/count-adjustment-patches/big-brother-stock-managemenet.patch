@@ -1,0 +1,145 @@
+diff --git a/adjustment-mobile.html b/adjustment-mobile.html
+index 20c4588..95debe2 100644
+--- a/adjustment-mobile.html
++++ b/adjustment-mobile.html
+@@ -117,7 +117,7 @@ const save=document.getElementById('saveBtn');if(save)save.textContent='Save Sto
+ `;
+ 
+ try{
+- const response=await fetch('adjustment.html?v=inventory-v2-expiry-candidate',{cache:'no-store'});
++ const response=await fetch('adjustment.html?v=inventory-v2-count-candidate',{cache:'no-store'});
+  if(!response.ok)throw new Error('Could not load Stock Swap source.');
+  let html=await response.text();
+  const headClose=html.toLowerCase().indexOf('</head>');
+diff --git a/adjustment.html b/adjustment.html
+index 55a998f..712264d 100644
+--- a/adjustment.html
++++ b/adjustment.html
+@@ -41,7 +41,16 @@ button{cursor:pointer}
+ #expiryAdjustDialog .expiry-actions{display:flex;gap:8px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap}
+ #expiryAdjustDialog .expiry-actions button{min-height:40px}
+ #expiryAdjustDialog #expiryAdjustStatus{font-size:13px;white-space:pre-wrap;color:#34526d}
+-#expiryAdjustBtn[hidden]{display:none!important}
++#expiryAdjustBtn[hidden],#countAdjustBtn[hidden],#countAdjustDialog [hidden]{display:none!important}
++#countAdjustDialog{width:min(480px,calc(100vw - 24px));max-height:90vh;overflow:auto;border:1px solid #cbd8e7;border-radius:14px;padding:20px;background:#fff;color:#173a5b}
++#countAdjustDialog::backdrop{background:#19354b88}#countAdjustDialog h2{font-size:19px;margin:0 0 12px}
++#countAdjustDialog label{display:grid;gap:4px;margin:10px 0;font-size:13px;font-weight:700}
++#countAdjustDialog input,#countAdjustDialog select,#countAdjustDialog textarea{min-height:40px;width:100%;box-sizing:border-box;border:1px solid #cbd8e7;border-radius:8px;padding:8px;font-size:14px}
++#countAdjustDialog .expiry-actions{display:flex;gap:8px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap}
++#countAdjustDialog .expiry-actions button{min-height:40px}
++#countAdjustSummary{background:#edf5fb;padding:12px;border-radius:8px;line-height:1.6;font-size:13px;white-space:pre-wrap}
++#countAdjustStatus{font-size:13px;color:#34526d}
++@media(max-width:520px){#countAdjustDialog{padding:14px}#countAdjustBtn{font-size:11px;white-space:normal}}
+ @media(max-width:520px){#expiryAdjustDialog{padding:14px}.top-actions{flex-wrap:wrap}#expiryAdjustBtn{font-size:11px;white-space:normal}}
+ </style>
+ <script src="supabase-stock-adapter.js?v=20260915-adjustment-1"></script>
+@@ -56,6 +65,7 @@ button{cursor:pointer}
+     <div class="top-actions">
+       <div class="last-update">Snapshot<strong id="snapshotTime">Loading...</strong></div>
+       <button class="btn" id="expiryAdjustBtn" type="button" hidden>Expiry Adjustment</button>
++      <button class="btn" id="countAdjustBtn" type="button" hidden>Count Adjustment</button>
+       <button class="btn" id="refreshBtn" type="button">↻ Refresh Stock</button>
+     </div>
+   </div>
+@@ -74,6 +84,23 @@ button{cursor:pointer}
+     <div class="expiry-actions"><button class="btn" id="expiryAdjustCancel" type="button">Cancel</button><button class="btn primary" id="expiryAdjustSave" type="button">Save Expiry Correction</button></div>
+   </dialog>
+ 
++  <dialog id="countAdjustDialog" aria-labelledby="countAdjustTitle">
++    <h2 id="countAdjustTitle">Inventory Count Adjustment</h2>
++    <div id="countAdjustLocation"></div>
++    <label>Product<select id="countAdjustProduct"></select></label>
++    <label>Expiry<select id="countAdjustExpiry"></select></label>
++    <label id="countAdjustNewLabel" hidden>Actual printed expiry<input id="countAdjustNew" type="date"></label>
++    <label>Actual counted quantity<input id="countAdjustQty" type="number" inputmode="decimal" step="0.0001" min="0"></label>
++    <div id="countAdjustCostFields" hidden>
++      <label>Approved USD unit cost<input id="countAdjustCost" type="number" inputmode="decimal" step="0.000001" min="0"></label>
++      <label>Cost evidence<input id="countAdjustEvidence" maxlength="500" placeholder="Purchase or approval reference"></label>
++    </div>
++    <div id="countAdjustSummary" aria-live="polite">Select a product and expiry.</div>
++    <label>Correction reason<textarea id="countAdjustReason" maxlength="500" rows="2"></textarea></label>
++    <p id="countAdjustStatus" role="status"></p>
++    <div class="expiry-actions"><button class="btn" id="countAdjustCancel" type="button">Cancel</button><button class="btn primary" id="countAdjustSave" type="button">Save Count Adjustment</button></div>
++  </dialog>
++
+   <div class="layout">
+     <main>
+       <div class="card">
+@@ -207,12 +234,12 @@ function requestId(){return 'STKADJ-'+Date.now()+'-'+Math.random().toString(36).
+ function reasonName(code){return ({SKU_SWAP:'SKU / Product Correction',PHYSICAL_COUNT:'Physical Count Reclassification',DATA_CORRECTION:'Data Entry Correction',OTHER:'Other'})[code]||''}
+ 
+ async function loadSnapshot(locationCode){
+-  const ticket=++snapshotSeq;setStatus('Loading current Warehouse physical stock...');snapshot=null;$('saveBtn').disabled=true;$('expiryAdjustBtn').hidden=true;
++  const ticket=++snapshotSeq;setStatus('Loading current Warehouse physical stock...');snapshot=null;$('saveBtn').disabled=true;$('expiryAdjustBtn').hidden=true;$('countAdjustBtn').hidden=true;
+   try{
+     if(!window.BBStockAdapter)throw new Error('Stock Supabase adapter did not load.');
+     const data=await window.BBStockAdapter.rpc('bb_stock_adjustment_snapshot',{p_location_code:clean(locationCode)||null});
+     if(ticket!==snapshotSeq)return;
+-    snapshot=data;$('expiryAdjustBtn').hidden=!(v2()&&data.canAdjustExpiry===true);
++    snapshot=data;$('expiryAdjustBtn').hidden=!(v2()&&data.canAdjustExpiry===true);$('countAdjustBtn').hidden=$('expiryAdjustBtn').hidden;
+     if(v2()){document.querySelector('.subtitle').textContent='Reclassify unified warehouse stock between SKUs. Quantity and carrying value stay balanced.';document.querySelector('.notice div').textContent='Swap only: total OUT must equal total IN. Select actual expiry quantities; the ledger transfers carrying value atomically.';$('stockBasis').textContent='Unified warehouse inventory';$('selectedPurchased').previousElementSibling.textContent='Available';$('selectedZero').parentElement.hidden=true;$('afterQty').previousElementSibling.textContent='Warehouse';$('adjustQty').step='0.0001'}
+     fillSelectors();
+     renderRecent();
+@@ -266,6 +293,62 @@ $('expiryAdjustSave').onclick=async()=>{
+  finally{expirySaving=false;$('expiryAdjustSave').disabled=false;$('expiryAdjustCancel').disabled=false}
+ };
+ 
++let countRequest=null,countSaving=false,countSnapshot=null;
++const countDialog=$('countAdjustDialog'),countStatus=m=>$('countAdjustStatus').textContent=m;
++const countProduct=()=>countSnapshot?.products.find(p=>p.productCode===$('countAdjustProduct').value);
++const countDate=()=>$('countAdjustExpiry').value==='new' ? $('countAdjustNew').value : $('countAdjustExpiry').value;
++const countExpected=()=>Number(countProduct()?.expiryLots?.find(l=>l.expiryDate===countDate())?.qty||0);
++function countPreview(){
++ const p=countProduct(),date=countDate(),recorded=countExpected(),raw=$('countAdjustQty').value,c=Number(raw),delta=c-recorded;
++ const needsCost=!!p&&delta>0&&p.averageCost==null;
++ $('countAdjustCostFields').hidden=!needsCost;
++ $('countAdjustNewLabel').hidden=$('countAdjustExpiry').value!=='new';
++ if(!p||!date){$('countAdjustSummary').textContent='Select a product and expiry.';return}
++ const rate=needsCost?Number($('countAdjustCost').value):Number(p.averageCost||0);
++ $('countAdjustSummary').textContent='Recorded quantity: '+qty(recorded)+' '+(p.unit||'')+(raw!==''&&Number.isFinite(c)?'\nDifference: '+(delta>0?'+':'')+qty(delta)+'\nEstimated inventory value change: $'+(delta*rate).toFixed(2):'');
++}
++function countDates(){
++ const el=$('countAdjustExpiry');el.replaceChildren(new Option('Select recorded expiry',''));
++ for(const l of countProduct()?.expiryLots||[])if(+l.qty>0)el.add(new Option(expiryDate(l.expiryDate)+' · '+qty(l.qty),l.expiryDate));
++ el.add(new Option('New printed expiry','new'));$('countAdjustNew').value='';$('countAdjustQty').value='';countPreview();countStatus('');
++}
++$('countAdjustBtn').onclick=()=>{
++ if(!v2()||snapshot.canAdjustExpiry!==true)return;
++ countSnapshot=snapshot;
++ $('countAdjustLocation').textContent=snapshot.locationName||snapshot.locationCode;
++ const list=$('countAdjustProduct');list.replaceChildren(new Option('Select product',''));
++ for(const p of snapshot.products||[])list.add(new Option(p.productName||p.productCode,p.productCode));
++ if(selected)list.value=selected.productCode;
++ $('countAdjustReason').value='';$('countAdjustCost').value='';$('countAdjustEvidence').value='';countDates();countDialog.showModal();
++};
++$('countAdjustProduct').onchange=countDates;
++$('countAdjustExpiry').onchange=()=>{$('countAdjustQty').value=countDate()?String(countExpected()):'';countPreview()};
++$('countAdjustNew').onchange=()=>{$('countAdjustQty').value=countDate()?String(countExpected()):'';countPreview()};
++$('countAdjustQty').oninput=countPreview;$('countAdjustCost').oninput=countPreview;
++$('countAdjustCancel').onclick=()=>{if(!countSaving)countDialog.close()};
++countDialog.addEventListener('cancel',e=>{if(countSaving)e.preventDefault()});
++$('countAdjustSave').onclick=async()=>{
++ if(countSaving)return;
++ const p=countProduct(),date=countDate(),expected=countExpected(),raw=$('countAdjustQty').value,c=Number(raw),reason=$('countAdjustReason').value.trim();
++ if(!snapshot||snapshot!==countSnapshot||!p||!date||raw===''||!Number.isFinite(c)||c<0||c===expected||Math.abs(c*1e4-Math.round(c*1e4))>1e-6||!reason||(c>expected&&date==='unknown')){countStatus('Choose the actual expiry, counted quantity and reason. Excess stock requires a printed date.');return}
++ const draft={adjustmentType:'COUNT',scope:'W:'+snapshot.locationCode,productCode:p.productCode,expiryDate:date,expectedQty:expected,countedQty:c,reason};
++ if(c>expected&&p.averageCost==null){
++  const cost=$('countAdjustCost').value,evidence=$('countAdjustEvidence').value.trim();
++  if(cost===''||!Number.isFinite(Number(cost))||Number(cost)<0||!evidence){countStatus('Enter the approved cost and its evidence reference.');return}
++  draft.approvedUnitCost=Number(cost);draft.costEvidence=evidence;
++ }
++ if(!window.confirm('Confirm physical count '+c+' for '+(p.productName||p.productCode)+'? Difference '+(c-expected)+'. The accounting adjustment is noncash.'))return;
++ const identity=JSON.stringify(draft);
++ if(countRequest?.identity!==identity)countRequest={identity,requestId:globalThis.crypto?.randomUUID?.()||requestId()};
++ countSaving=true;$('countAdjustSave').disabled=true;$('countAdjustCancel').disabled=true;countStatus('Saving count and accounting adjustment...');
++ try{
++  const r=await window.BBStockAdapter.rpc('bb_stock_save_adjustment',{p_payload:{...draft,requestId:countRequest.requestId}});
++  if(!r.success)throw Error(r.message||'Count not confirmed.');
++  countRequest=null;countDialog.close();await loadSnapshot(countSnapshot.locationCode);setStatus('Count saved · Audit #'+r.auditId+' · Inventory value '+(Number(r.valueDeltaUSD)>=0?'+':'')+'$'+Number(r.valueDeltaUSD).toFixed(2),'ok');
++ }catch(e){countStatus(e.message||String(e))}
++ finally{countSaving=false;$('countAdjustSave').disabled=false;$('countAdjustCancel').disabled=false}
++};
++
+ function fillSelectors(){
+   const loc=$('location'),keepLoc=loc.value||snapshot.locationCode||'';
+   loc.innerHTML='<option value="">Select Warehouse</option>'+((snapshot.locations||[]).map(x=>'<option value="'+esc(x.locationCode)+'">'+esc(x.locationName||x.locationCode)+' — '+esc(x.locationCode)+'</option>').join(''));

@@ -519,3 +519,58 @@ result was three payments, eight remaining units, USD 16 inventory and
 USD 8 COGS. Payment-only clearing produced no stock events. After rollback,
 the rehearsal has zero users, payments, invoices, wallets or V2 events;
 the control remains disabled.
+
+## Recorded opening and post-cutover count correction (28-Dec-2026)
+
+Physical reconciliation is a separate operator task, not a development
+prerequisite. `diagnostics/recorded-opening-preview.sql` produces a read-only
+draft from the actual warehouse register and open sales-batch counters,
+without a stock posting or valuation change. Preserve the existing reported
+good-stock value per SKU, use original sale and outstanding obligation
+basis, and retain identifiable expiry evidence. Where legacy date ledgers
+are incomplete or overallocated, retain the provable minimum per date and
+mark only the remaining quantity Unknown. Do not invent printed dates.
+Closed historical differences are exposed, not silently corrected. Use
+the complete JSON and evidence from a freshly frozen snapshot for actual
+cutover approval. The snapshot, its approval reference, and its quantities
+must be revalidated inside the cutover transaction; neither this diagnostic
+nor its tests turn the engine on.
+
+The read-only production register observed 28-Dec-2026 (08:13 UTC+7):
+15,390 good units / USD 35,551.53; 102 damaged units / USD 406.64;
+no held damage; 203 lots (good: 9,861 dated and 5,529 Unknown),
+9,244 remaining historical sale bases, one open loan and no structural
+blocking check. Two legacy aggregate differences (GF-190: 2,044 versus
+2,046 operational units; KIRB-2L: 556 versus 557) reflect closed-batch
+negative residues; the draft preserves value and actual open counters.
+These figures are not a physical count or a frozen activation snapshot.
+`tests/build-recorded-opening-rehearsal.py` generates a rollback-only
+test using actual legacy writers and the same document-producing query;
+the isolated schema seeded four pools and six lots, disabled, with no
+new history. A full production snapshot has not been seeded.
+
+The 41st hash-pinned script, `count-adjustment.sql`, implements the approved
+Inventory Adjustment gain/loss policy. A V2 admin can open Count Adjustment
+from either desktop or mobile stock adjustment, choose default warehouse
+SKU/expiry and enter actual counted quantity plus reason. Gain and loss use
+the exact current moving average; excess with no cost pool requires an
+explicit approved USD unit cost and evidence. Missing stock may be
+removed from Unknown; excess must have a real printed date. Quantity,
+expiry, value, legacy stock register and immutable audit are one atomic
+operation. Idempotent request and stale expected-quantity guards prevent
+duplicate corrections. New count gain/loss appears separately in Income
+Statement and is included once in operating profit, net income and
+retained earnings, not sale COGS, cash, or expense transactions. Existing
+expiry-only adjustment remains value-neutral. This count route is scoped
+to the default warehouse, not open batches; it does not allow staff to
+bypass admin or location permissions.
+
+The isolated `tests/staging-count-adjustment.sql` rollback test exercises
+gain USD 6, loss USD 8 and initially empty SKU approved gain USD 6.50,
+with final 13 units, USD 28.50 and net adjustment gain USD 4.50; retry,
+stale balance, unauthorized access and report checks passed. The actual
+desktop/mobile report rendering is separately checked against synthetic
+V2 and historical responses. No signing keys, release channels or
+production writers are used in these tests. The branch remains a
+candidate until the approved maintenance window, backup/restore check,
+fresh verified opening snapshot, activation decision and native release.
