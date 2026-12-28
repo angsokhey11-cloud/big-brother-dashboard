@@ -1,0 +1,24 @@
+# 28-Dec-2026 candidate follow-up: real isolated SQL tests
+
+## Scope and evidence
+Production remains on disabled V2 (read-only observations; no migration or production release). Test project fkyzjojeedzomccsvhnz was verified empty with no cron table, no auth users, no invoices or stock events. Each rehearsal assembled candidate DDL and synthetic fixtures in **one transaction ending ROLLBACK**. Post-run verification: no auth users, no invoices, no products, zero V2 events, V2 disabled, no bb_accounting_period schema. This is not a restored production database.
+
+- Reference Python suite: six tests passed.
+- replay-projection.sql / replay-test.sql: genuine bb_inventory_v2.post() generated a Jan purchase, transfer into December batch, sale, partial return and expiry correction. Baseline recreated every recorded event's exact value and COGS and matched current value. Revised opening from 100 bottles/USD370 to 90/USD333; after a new receipt 100/USD430 and sale of 20, recorded sale cost USD80 revised to USD80.315789; partial return of 5 revised from USD20 to USD20.078947. All final scope/expiry quantities and total 175 units/USD702.763158 checked. No original row was changed. Duplicate correction, insufficient lot and dependent unsupported event rejected.
+- period-api-candidate.sql / period-api-test.sql: real active-admin and editor role fixtures, exact private grants, disabled/uninitialized rejection, missing/stale proof rejection, sequential close, conflicting period revision, retry, derived lock, admin-only reopening and audit counts. Reopening invalidates close proof; subsequent periods reopen. Synthetic proof is owner-created only in rollback.
+- period-core-guards.sql / core-guards-test.sql: 22 actual public financial tables (19 dated + 3 details) validated and attached in rollback. Real old invoice header date change, line edit/delete rejected, failed write rolls back revision change; derived balance update allowed. This is not an end-to-end test of actual payment RPCs, bank allocations or invoice reversal workflows. Other economic tables and V2 private writers remain to be mapped/tested; derived-field exceptions must be validated against actual authorized routines.
+- Staged actual Admin Work dashboard route, permission adapter and mobile route (admin-only, online-only, no offline snapshot) with exact Git blob guards on 8 existing current PWA source files. Output includes a working API client and responsive page under dashboard same-origin. Generated 10 assets; Node syntax checks passed on new/modified JS and inline scripts. No browser/device acceptance or native build performed. Catalog registration is inactive until release.
+- Relevant source: original V2 core, bridge, reporting, purchase-correction, advanced, opening-obligations. Full shadow-to-live publication, cost/provenance updates, cross-engine writer and complex replay are still blockers; the restricted SQL projection intentionally rejects swaps, claims, damage, loans, stock count and purchase variance. Its result is a preview, not a new valuation generation applied to inventory.
+
+## Legacy cost discrepancy (read-only production 28-Dec)
+Compared public.bb_stock_product_rows_zero_cost_v1_internal() to public.bb_cogs_monthly_cost_basis_internal('2026-12-01','2027-01-01'). This is an in-month live carrying value, not the final December closing:
+- Kirisu Barista: 360 units, USD1332.00, both bases USD3.70.
+- Kirisu Milk 3% fat 830ml: 967 units, USD1895.32, current carrying average USD1.96, legacy monthly average USD2.045883.
+- Champei Milk Melon Flavor 220ml: 4 units, USD1.80, actual carrying average USD0.449109; old monthly average USD80.995, status OK. This pathological old rate cannot be accepted without review.
+- Kirisu Vanilla Yogurt 135g: 96 units, USD53.76, current USD0.56, legacy monthly USD0.724633.
+- O'More 2L: 102 units, USD369.99, current USD3.627398, legacy monthly USD3.794307.
+
+The prior approved opening fingerprint uses actual live carrying inventory, not old periodic COGS valuation. A late invoice at an unverified legacy monthly rate could overshoot the SKU's entire opening carrying value. The accounting treatment of the difference between historical carrying-cost correction and legacy monthly report correction requires explicit resolution/reconciliation. Do not simply substitute the monthly rate or rewrite legacy report history. This is a release blocker even for apparently simple SKUs where the two bases diverge.
+
+## Deployment safety
+Do not set bb_accounting_period.control.ready=true or register route active in production based on these rehearsals. Do not enable V2 under the earlier hard-cutoff release gate as if late pre-cutover documents were supported. Preserve actual signed update channels and require verified reconciler integration, remaining coverage, deterministic event sequence and full rehearsal before approval.
