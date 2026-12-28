@@ -76,3 +76,28 @@ merge/reset the reconstructed rehearsal Supabase branch.
   production restore. Physical reconciliation is not an activation
   prerequisite beyond a verified recorded-register opening; corrections
   use the approved expiry and count-adjustment functions later.
+
+## Production backup dashboard verification (28-Dec-2026)
+
+After the administrator signed in, Supabase showed seven completed daily
+physical backups, most recent **27-Dec-2026 23:20:02 UTC (28-Dec-2026
+06:20:02 Cambodia time)**. The restore-to-new-project page confirmed
+COMPLETED. The point-in-time recovery page showed the optional add-on is
+not enabled. Storage objects are not covered by database backups.
+
+**Do not use the physical restore-to-new-project function for this
+rehearsal.** Production has 11 active cron jobs (including external HTTP
+and a ten-second scheduled job), pg_net and Vault. Supabase's
+[clone-project documentation](https://supabase.com/docs/guides/platform/clone-project)
+explicitly says a binary clone copies the encryption root key and enabled
+external-operation extensions and starts their jobs immediately; jobs
+cannot be excluded/paused before this clone. It would risk duplicate
+production actions. The $9.68/month additional compute quote was viewed,
+but the restore modal was cancelled without creating a project.
+Use a private logical backup and a network-isolated restore test instead,
+per [Supabase CLI backup/restore guidance](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
+Do not export secrets into GitHub, copy Vault root keys, start cron or
+webhooks on a rehearsal target, or restore over production. Verification
+of the actual logical backup and restore remains outstanding; the prior
+synthetic restore is not a substitute. Take a freshly verified recovery
+snapshot during the approved cutover maintenance window.
