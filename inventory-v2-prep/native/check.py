@@ -2,7 +2,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from validate import validate
-import hashlib,json,os,subprocess,tempfile,zipfile,sys
+import argparse,copy,hashlib,json,os,subprocess,tempfile,zipfile,sys
+from package_review import android_review, windows_review
 root=Path(__file__).resolve().parents[1]
 pins=json.loads((root/'native/source-revisions.json').read_text())
 manifest=json.loads((root/'client-candidate-overlay-manifest.json').read_text())
@@ -19,7 +20,7 @@ def fetch(repo):
  git('remote','add','origin','https://github.com/angsokhey11-cloud/'+repo+'.git')
  git('fetch','-q','--depth=1','origin',pins[repo])
  files=[x['path'] for x in manifest if x['repository']==repo and x['sourceBlob']]
- if repo=='big-brother-desktop': files=['tools','config']
+ if repo=='big-brother-desktop': files=['tools','config','src','tests']
  git('checkout','-q','FETCH_HEAD','--',*files)
  print('Verified checkout',repo,pins[repo][:10])
 def adapt(platform,base):
@@ -63,24 +64,37 @@ def adapt(platform,base):
  print(platform,'compatible',len(manifest)-len(failures),'of',len(manifest))
  if not failures: validate(base,manifest,overlay)
  return failures
+parser=argparse.ArgumentParser()
+parser.add_argument('--platform',choices=['Android','Windows','both'],default='both')
+parser.add_argument('--package',action='store_true',help='Build disposable package; never publish or launch it')
+args=parser.parse_args()
+platforms=['Android','Windows'] if args.platform=='both' else [args.platform]
 with tempfile.TemporaryDirectory() as tmp:
  work=Path(tmp)
  src=work/'src'
  overlay=work/'overlay'
- with ThreadPoolExecutor(4) as executor: list(executor.map(fetch,pins))
+ with ThreadPoolExecutor(4) as executor: list(executor.map(fetch,[p for p in pins if p!='big-brother-desktop' or 'Windows' in platforms]))
  run(sys.executable,root/'stage-client-candidate.py',src,overlay)
  assert (overlay/'candidate-overlay-manifest.json').read_bytes()==(root/'client-candidate-overlay-manifest.json').read_bytes()
- apk=Path(os.environ['RUNNER_TEMP'])/'BIG-BROTHER-Online-Bundled-DEV-30082.apk'
- assert hashlib.sha256(apk.read_bytes()).hexdigest()=='2d96cfaeceb7ebf408a782f5c50133ce94a99135068e530f08b7e954f71f0039'
- android=work/'android'
- with zipfile.ZipFile(apk) as z:
-  for item in manifest:
-   rel=item['repository']+'/'+item['path']
-   if 'assets/'+rel in z.namelist():
-    (android/rel).parent.mkdir(exist_ok=True,parents=True)
-    (android/rel).write_bytes(z.read('assets/'+rel))
- failures=adapt('Android',android)
- desktop=src/'big-brother-desktop'
- run(sys.executable,'tools/bundle_web.py',cwd=desktop)
- failures+=adapt('Windows',desktop/'build/web')
- if failures: raise SystemExit('Review incompatible assets before packaging')
+ for platform in platforms:
+  if platform=='Android':
+   apk=Path(os.environ['RUNNER_TEMP'])/'BIG-BROTHER-Online-Bundled-DEV-30082.apk'
+   assert hashlib.sha256(apk.read_bytes()).hexdigest()=='2d96cfaeceb7ebf408a782f5c50133ce94a99135068e530f08b7e954f71f0039'
+   base=work/'android'
+   with zipfile.ZipFile(apk) as z:
+    for item in manifest:
+     rel=item['repository']+'/'+item['path']
+     if 'assets/'+rel in z.namelist():
+      (base/rel).parent.mkdir(exist_ok=True,parents=True)
+      (base/rel).write_bytes(z.read('assets/'+rel))
+  else:
+   desktop=src/'big-brother-desktop'
+   run(sys.executable,'tools/bundle_web.py',cwd=desktop)
+   base=desktop/'build/web'
+  if adapt(platform,base): raise SystemExit('Review incompatible assets before packaging')
+  if os.name!='nt':
+   run(sys.executable,root/'tests/stock-browser.py',base/'big-brother-stock-managemenet')
+   run(sys.executable,root/'tests/browser-smoke.py',base)
+  if args.package:
+   if platform=='Android': android_review(apk,base,manifest,work)
+   else: windows_review(desktop,base,manifest)

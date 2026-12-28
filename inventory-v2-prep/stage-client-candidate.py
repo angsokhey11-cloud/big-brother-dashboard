@@ -71,7 +71,7 @@ def stage(src, out):
     (out / "candidate-overlay-manifest.json").write_text(json.dumps([
         {"repository": repo, "path": path, "sourceBlob": first[repo, path], "candidateBlob": expected}
         for (repo, path), expected in sorted(last.items())
-    ], indent=2) + "\n")
+    ], indent=2) + "\n", encoding="utf-8", newline="\n")
     print("PASS integrated overlay:", len(last), "files across", len({r for r, _ in last}), "repositories.")
 
 if __name__ == "__main__":
