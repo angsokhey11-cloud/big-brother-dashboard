@@ -1,6 +1,7 @@
 """Read-only package inspection. No release credentials, uploads, or installed app writes."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from validate import validate
 import hashlib,json,os,subprocess,tempfile,zipfile,sys
 root=Path(__file__).resolve().parents[1]
 pins=json.loads((root/'native/source-revisions.json').read_text())
@@ -40,6 +41,18 @@ def adapt(platform,base):
   if current.read_bytes()==original.read_bytes():
    current.write_bytes(update.read_bytes())
    continue
+  if key=='big-brother-dashboard/mobile.js':
+   # Both offline shells rewrite the URL on the same line as this menu label.
+   old=b"label:'Pending Borrowed Stock'"
+   new=b"label:'Outstanding Stock Loans'"
+   data=current.read_bytes()
+   expected={'Android':'4b00c318f6927ead57dd6fd0a707e1f252cf7d0c',
+             'Windows':'ef5ba84933e5214b2d229c9a6b2debd7baecf044'}
+   assert blob(data)==expected[platform]
+   assert original.read_bytes().replace(old,new)==update.read_bytes()
+   assert data.count(old)==1 and any(b"'stock-pending-borrow'" in line and old in line for line in data.splitlines())
+   current.write_bytes(data.replace(old,new))
+   continue
   result=subprocess.run(['git','merge-file','-p',current,original,update],capture_output=True)
   if result.returncode:
    failures.append((key,'merge conflict',blob(current.read_bytes())))
@@ -48,6 +61,7 @@ def adapt(platform,base):
   current.write_bytes(result.stdout)
  for row in failures: print(platform,'REVIEW',*row)
  print(platform,'compatible',len(manifest)-len(failures),'of',len(manifest))
+ if not failures: validate(base,manifest,overlay)
  return failures
 with tempfile.TemporaryDirectory() as tmp:
  work=Path(tmp)
