@@ -17,7 +17,8 @@ merge/reset the reconstructed rehearsal Supabase branch.
   source paths; the four new paths were absent. Recheck before rollout.
 - Review and install the exact 41-file hash-guarded bundle in one migration
   while disabled. Confirm zero V2 events/pools and unchanged V1 behavior.
-  Do not use branch merge to replay incomplete legacy migrations.
+  Do not use branch merge to replay incomplete legacy migrations. **Done 28-Dec**;
+  do not rerun the installation. See [deployment evidence](DEPLOYMENT-20261228.md).
 - Prepare actual native release versions on their existing channels (not the
   unsigned review APK or the separate review-ID installer). Check the current
   release heads, build and verify real signed Android upgrade and normal
@@ -71,9 +72,10 @@ merge/reset the reconstructed rehearsal Supabase branch.
   guarded sequence (with a test-only clock guard) seeded and activated
   inside rollback. The real date guard rejected Jan-01 activation on
   Dec-28. Rehearsal remained disabled and empty afterward.
-- Production remains unchanged pending backup verification and the
-  intended staged release. A synthetic database restore is not a verified
-  production restore. Physical reconciliation is not an activation
+- At this earlier rehearsal checkpoint production was unchanged. See the
+  [28-Dec staged deployment evidence](DEPLOYMENT-20261228.md) for the
+  subsequent approved disabled installation and client releases. A synthetic
+  database restore is not a verified production restore. Physical reconciliation is not an activation
   prerequisite beyond a verified recorded-register opening; corrections
   use the approved expiry and count-adjustment functions later.
 
