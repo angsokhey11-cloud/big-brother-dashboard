@@ -1262,9 +1262,9 @@ body{
 
 
 
-    /* Pending Borrowed Stock — inject after all existing menu/route transformations. */
+    /* Outstanding Stock Loans — inject after all existing menu/route transformations. */
     const pendingBorrowNav =
-      '<button type="button" id="navStockPendingBorrow" onclick="loadWorkspace(\'stock-pending-borrow\')">📋 Pending Borrowed Stock</button>';
+      '<button type="button" id="navStockPendingBorrow" onclick="loadWorkspace(\'stock-pending-borrow\')">📋 Outstanding Stock Loans</button>';
 
     if(!html.includes('id="navStockPendingBorrow"')){
       const target = '<button type="button" id="navStockTransactions"';
