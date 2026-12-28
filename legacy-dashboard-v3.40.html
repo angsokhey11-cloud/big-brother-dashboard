@@ -462,9 +462,9 @@
               -> Add Customer
               -> Customer Map
               -> All Customer Details
-         -> Clients Editor
-              -> Add Client
-              -> All Clients Details
+         -> Suppliers Editor
+              -> Add Supplier
+              -> All Suppliers Details
          -> Products
               -> Add Product
               -> Product Details and Price
@@ -812,13 +812,13 @@
               aria-controls="clientsEditorSubmenu"
               onclick="toggleClientsEditorMenu()"
             >
-              <span class="nested-nav-main"><span>🏢</span><span>Clients Editor</span></span>
+              <span class="nested-nav-main"><span>🏢</span><span>Suppliers Editor</span></span>
               <span class="nav-arrow">▼</span>
             </button>
 
             <div id="clientsEditorSubmenu" class="nav-submenu nav-submenu-level2">
-              <button type="button" id="navClientAdd" onclick="loadWorkspace('clients-add')">＋ Add Client</button>
-              <button type="button" id="navClientDetails" onclick="loadWorkspace('clients-details')">🏢 All Clients Details</button>
+              <button type="button" id="navClientAdd" onclick="loadWorkspace('clients-add')">＋ Add Supplier</button>
+              <button type="button" id="navClientDetails" onclick="loadWorkspace('clients-details')">🏢 All Suppliers Details</button>
             </div>
           </div>
 
@@ -1018,7 +1018,7 @@
       <article class="module">
         <div class="module-icon">🛒</div>
         <h3>Create Purchase</h3>
-        <p>Create supplier purchases using Client Products and current purchase prices.</p>
+        <p>Create supplier purchases using Supplier Products and current purchase prices.</p>
         <a href="#" onclick="loadWorkspace('purchase-create'); return false;">Open Create Purchase</a>
       </article>
 
@@ -1032,7 +1032,7 @@
       <article class="module">
         <div class="module-icon">💰</div>
         <h3>Payable Invoice</h3>
-        <p>Review outstanding supplier invoices and prepare Client Payable summaries.</p>
+        <p>Review outstanding supplier invoices and prepare Supplier Payable summaries.</p>
         <a href="#" onclick="loadWorkspace('purchase-payable'); return false;">Open Payable Invoice</a>
       </article>
 
@@ -1195,7 +1195,7 @@
       <article class="module" id="master">
         <div class="module-icon">🗂️</div>
         <h3>Master Data</h3>
-        <p>Manage Sales Customers, Purchase Clients/Suppliers, locations and product pricing.</p>
+        <p>Manage Sales Customers, Suppliers, locations and product pricing.</p>
         <a href="#" onclick="loadWorkspace('customers-details'); return false;">Open Customers Editor</a>
       </article>   </section>
 
@@ -1359,7 +1359,7 @@
     "customers-add": "https://angsokhey11-cloud.github.io/big-brother-customers-editor/?embed=1&view=add&v=20260920-1",
     "customers-map": "https://angsokhey11-cloud.github.io/big-brother-customers-editor/?embed=1&view=map&v=20260920-1",
     "customers-details": "https://angsokhey11-cloud.github.io/big-brother-customers-editor/?embed=1&view=details&v=20260920-1",
-    // Purchase-side Clients/Suppliers Editor.
+    // Purchase-side Suppliers Editor.
     "clients-editor": "https://angsokhey11-cloud.github.io/big-brother-clients-editor/?embed=1&view=details&v=20261007-embed1",
     "clients-add": "https://angsokhey11-cloud.github.io/big-brother-clients-editor/?embed=1&view=add&v=20261007-embed1",
     "clients-details": "https://angsokhey11-cloud.github.io/big-brother-clients-editor/?embed=1&view=details&v=20261007-embed1",

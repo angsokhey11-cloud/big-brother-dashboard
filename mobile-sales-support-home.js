@@ -63,8 +63,8 @@ expense-history|Expenses|🧾|Expense History
 customers-add|Master Data|👤|Add Customer
 customers-map|Master Data|🗺️|Customer Map
 customers-details|Master Data|👥|Customer Details
-clients-add|Master Data|🏢|Add Client
-clients-details|Master Data|🏭|Client Details
+clients-add|Master Data|🏢|Add Supplier
+clients-details|Master Data|🏭|Supplier Details
 products-add|Master Data|🥛|Add Product
 products-details|Master Data|📦|Product Details
 master-expense-categories|Master Data|💸|Expense Categories
