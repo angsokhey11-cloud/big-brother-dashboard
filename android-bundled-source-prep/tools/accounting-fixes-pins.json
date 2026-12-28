@@ -1,0 +1,371 @@
+[
+  {
+    "module": "big-brother-report",
+    "path": "purchase-order-report-mobile.html",
+    "before": "59d39ba71ddb2d361e7f3a7c9932b95cc69fae3c",
+    "after": "2735dc8f7495664a05c4644c09413c7fa27b5938",
+    "beforeSHA": "abf79331d653ef1b519e1e574c01b885dbf63ff29a59c2a4b1a11e7974bb8f3e",
+    "afterSHA": "2ddc568343fc48e684073d4d907ac3b53490acd15f1aa6a2629456883215e42f",
+    "androidSHA": "27aef1fb0685945c7c277fbe2ac93f18d184fbeca31d2cfda58bd15b18296394"
+  },
+  {
+    "module": "big-brother-report",
+    "path": "purchase-order-report.html",
+    "before": "59d39ba71ddb2d361e7f3a7c9932b95cc69fae3c",
+    "after": "2735dc8f7495664a05c4644c09413c7fa27b5938",
+    "beforeSHA": "726648b21aae19e4d3d3b00d9a5c81c3b222da89b9804b44552184408b4d390c",
+    "afterSHA": "c4492cbe13d8076f683e983e7dc12a1f8a8ba8d662a12eb077ab89ce78819408",
+    "androidSHA": "2497138c064b249d2546dac58482cee603728b09ada6fa71321b6925d987b9cf"
+  },
+  {
+    "module": "big-brother-notification-center",
+    "path": "bank-transaction-bulk-review.html",
+    "before": "e301e7221617b172d6190cd6e7ba8af73e7a7405",
+    "after": "a92c6bee6e06e58170cac529a593ba81a83fa9ef",
+    "beforeSHA": "9ce349f7740acd35bcddf79beccbc018fbb977dccb58aaa5530baae40d4f1617",
+    "afterSHA": "eb90a432a9e5f24dbe5da540451ae22b89dc42d3a3fd97aa05a569331b0d6e32",
+    "androidSHA": "8508c7e78d0bcfbd82b83d47c9296af9349921c26ace784d55dd8e5396901058"
+  },
+  {
+    "module": "big-brother-stock-managemenet",
+    "path": "customer-borrow-keyin-v1.js",
+    "before": "bd34bca3cf62bc72e9c4192f619aac7c313a4022",
+    "after": "a23b8732ba15a5eafa2d848fe038f158d048e67b",
+    "beforeSHA": "ef555d49b145d4ae56344759b36a326b89321d1657f61b5571e593c841838999",
+    "afterSHA": "b0ad7dfeb7c7e4ac31a099073e4177dd367b2fef837dea96ce1b06a26e51fa08",
+    "androidSHA": "b0ad7dfeb7c7e4ac31a099073e4177dd367b2fef837dea96ce1b06a26e51fa08"
+  },
+  {
+    "module": "big-brother-stock-managemenet",
+    "path": "damaged-clearance-keyin.js",
+    "before": "bd34bca3cf62bc72e9c4192f619aac7c313a4022",
+    "after": "a23b8732ba15a5eafa2d848fe038f158d048e67b",
+    "beforeSHA": "bc1b208b0307c6e1f6b1b2e1a4aa7d8b943c61f4f7eb0c17c2a29caecb9c941c",
+    "afterSHA": "03005037448233a470a862820bf95518d5dfc6fcb39536db383e098977c1bc38",
+    "androidSHA": "03005037448233a470a862820bf95518d5dfc6fcb39536db383e098977c1bc38"
+  },
+  {
+    "module": "big-brother-stock-managemenet",
+    "path": "damaged-exchange-receive-keyin.js",
+    "before": "bd34bca3cf62bc72e9c4192f619aac7c313a4022",
+    "after": "a23b8732ba15a5eafa2d848fe038f158d048e67b",
+    "beforeSHA": "929f3741abb192a2280e95d8e679b2f037c4c6e7220c9b29e9b69913fee80c15",
+    "afterSHA": "a39600ff93539b850e6712cbdd857209ac345ec162c425c852e755771d88a05c",
+    "androidSHA": "a39600ff93539b850e6712cbdd857209ac345ec162c425c852e755771d88a05c"
+  },
+  {
+    "module": "big-brother-stock-managemenet",
+    "path": "desktop-keyin-parity-v1.js",
+    "before": "bd34bca3cf62bc72e9c4192f619aac7c313a4022",
+    "after": "a23b8732ba15a5eafa2d848fe038f158d048e67b",
+    "beforeSHA": "d4544302ce47755c4192474b5673407fac3c1df9515263a5be6482b0714579c0",
+    "afterSHA": "534c455e5b9a608b8c7c908696d68e8291538064e550700acba3e64e7204593f",
+    "androidSHA": "534c455e5b9a608b8c7c908696d68e8291538064e550700acba3e64e7204593f"
+  },
+  {
+    "module": "big-brother-stock-managemenet",
+    "path": "index.html",
+    "before": "bd34bca3cf62bc72e9c4192f619aac7c313a4022",
+    "after": "a23b8732ba15a5eafa2d848fe038f158d048e67b",
+    "beforeSHA": "2e79c73b4e13b030d145147c67458f2f4ba1dbb545b5a3302f7a8104d65a2f07",
+    "afterSHA": "88df0935f1471c6349317e4bf1da3185aaff763ccc4d79042ba3fcb18b408a8a",
+    "androidSHA": "3703184730f5978832c98fe73c873dde28ad928724210892adfbad6ec0c8e3d5"
+  },
+  {
+    "module": "big-brother-stock-managemenet",
+    "path": "legacy-google-v3.html",
+    "before": "bd34bca3cf62bc72e9c4192f619aac7c313a4022",
+    "after": "a23b8732ba15a5eafa2d848fe038f158d048e67b",
+    "beforeSHA": "dbfb792b468c162dbf54b6f94cc4708aac6e08e5f5f110d73a74c5a1a7895c6d",
+    "afterSHA": "7258df866f961511d37cc7e8171d1c801eb96ebc7f101439eb25e09e309f6af0",
+    "androidSHA": "7258df866f961511d37cc7e8171d1c801eb96ebc7f101439eb25e09e309f6af0"
+  },
+  {
+    "module": "big-brother-stock-managemenet",
+    "path": "mobile.html",
+    "before": "bd34bca3cf62bc72e9c4192f619aac7c313a4022",
+    "after": "a23b8732ba15a5eafa2d848fe038f158d048e67b",
+    "beforeSHA": "116e9b4bce144b11629b26a759523f67fa08e27c02840c14e8f9c9a8a1f511a2",
+    "afterSHA": "86060b9469407082b1451184a58a72f6627341ef6e6cac9245e2cf7006d5aa55",
+    "androidSHA": "86060b9469407082b1451184a58a72f6627341ef6e6cac9245e2cf7006d5aa55"
+  },
+  {
+    "module": "big-brother-stock-managemenet",
+    "path": "stock-flow.js",
+    "before": "bd34bca3cf62bc72e9c4192f619aac7c313a4022",
+    "after": "a23b8732ba15a5eafa2d848fe038f158d048e67b",
+    "beforeSHA": "fe32797a2bd3d3994e80d6a0697b3f9e340b60c3b7bb066b36cc83fb321c1674",
+    "afterSHA": "ec5f6610b742bd8675a9052bf48be5dce29e7f22b5b113ffec8b86256905462d",
+    "androidSHA": "ec5f6610b742bd8675a9052bf48be5dce29e7f22b5b113ffec8b86256905462d"
+  },
+  {
+    "module": "big-brother-admin-work",
+    "path": "bank-register.html",
+    "before": "fc6f623cdc206f750b8259394339ba4bb81d5631",
+    "after": "2879a8eda852347451e6c1ed5ae94fb8d85eeab2",
+    "beforeSHA": "f0f34e15b32e224dd51ad5e60a0dcf3193541ab9476bf524f879ea2f9f9fb5f1",
+    "afterSHA": "f81bec822595002c5f8b596fd923a7ac3b27a4b00945761df3527dff34ccca68",
+    "androidSHA": "09e5f0182e3bfc41c5a8348b669a0e1be9fe2ebdfc8a63e105b56420bd82c706"
+  },
+  {
+    "module": "big-brother-puchase-history",
+    "path": "index.html",
+    "before": "dbf6f1ade8bc76fe483528ad6d17e28913545aac",
+    "after": "e7c4804fd22a78a8cb582b433ef5da9bb25855d3",
+    "beforeSHA": "ff801bce870534283375e3f83245698b352192aeabb5249cba2c6994cd273f37",
+    "afterSHA": "17e4eba0275bd352d8243a43d550b55e75d3cf47b8acfaf72b373c5a7d5c5e88",
+    "androidSHA": "17e4eba0275bd352d8243a43d550b55e75d3cf47b8acfaf72b373c5a7d5c5e88"
+  },
+  {
+    "module": "big-brother-puchase-history",
+    "path": "purchase-edit-v1.js",
+    "before": "dbf6f1ade8bc76fe483528ad6d17e28913545aac",
+    "after": "e7c4804fd22a78a8cb582b433ef5da9bb25855d3",
+    "beforeSHA": "95f96aade68400d7ef6e33179460cbaf642f9f9a0a84589ba01eac66806fdc91",
+    "afterSHA": "35f345da81744f67472849b90d42e26ad10711e480b1055372f6f69076cc47d6",
+    "androidSHA": "35f345da81744f67472849b90d42e26ad10711e480b1055372f6f69076cc47d6"
+  },
+  {
+    "module": "big-brother-puchase-history",
+    "path": "supabase-dev.html",
+    "before": "dbf6f1ade8bc76fe483528ad6d17e28913545aac",
+    "after": "e7c4804fd22a78a8cb582b433ef5da9bb25855d3",
+    "beforeSHA": "1bc88557e4edc5c5ca9c90dce5e81d14e2652b7cfcee3ff05e56c5be9ff7f1b3",
+    "afterSHA": "90ff6fb2d85748c9224287b64c1eb52c42c66119e094c9f146d8950a509cebe1",
+    "androidSHA": "90ff6fb2d85748c9224287b64c1eb52c42c66119e094c9f146d8950a509cebe1"
+  },
+  {
+    "module": "big-brother-master-data",
+    "path": "company-setup.html",
+    "before": "1b804fa246e6be7d4a38f62e347d2101ef8e06c2",
+    "after": "e1e33718ff8ce273962de70807f0da1824ff9350",
+    "beforeSHA": "e03c6ab4be218f39c123254e0e1d953a9346d529ed685da7dc60a8690ab8fd5d",
+    "afterSHA": "c79408d8dc0bbd57208a862fda67eb4d590fe32cd57e171c307363649ba29117",
+    "androidSHA": "c79408d8dc0bbd57208a862fda67eb4d590fe32cd57e171c307363649ba29117"
+  },
+  {
+    "module": "big-brother-purchase-recorder",
+    "path": "index.html",
+    "before": "ee07013d28a02d46e3488cddad97a1a03de90686",
+    "after": "fad65f36fd7d1da12c7ddde2bdc3ae0841355a55",
+    "beforeSHA": "d73a18903f7a833584da5bafcb775e1a8a0c77ecc3f93b20d1034bfa448acc6d",
+    "afterSHA": "f08654e4a3d4bec9626bb61659bd14708dfe1b427be062299026d91ff5997350",
+    "androidSHA": "1ede374059293ce1ade1565f12f8429ad7b2c9fb70f18fb3a7fcd5888ef61902"
+  },
+  {
+    "module": "big-brother-purchase-recorder",
+    "path": "purchase-calculator-flow-v1.js",
+    "before": "ee07013d28a02d46e3488cddad97a1a03de90686",
+    "after": "fad65f36fd7d1da12c7ddde2bdc3ae0841355a55",
+    "beforeSHA": "53809295f1a7c0b9dae06ef1b396d374201d4b01102a2d7cce1a124c215a513f",
+    "afterSHA": "60b71061b4926eaa8f4c6cbce663f41073d33a386bbac4f5aff1ff4702f9abdd",
+    "androidSHA": "60b71061b4926eaa8f4c6cbce663f41073d33a386bbac4f5aff1ff4702f9abdd"
+  },
+  {
+    "module": "big-brother-purchase-recorder",
+    "path": "supabase-dev.html",
+    "before": "ee07013d28a02d46e3488cddad97a1a03de90686",
+    "after": "fad65f36fd7d1da12c7ddde2bdc3ae0841355a55",
+    "beforeSHA": "f30a621dc401ab9b62c5adef086277bb4349fa730305f11b99b4acd00cd9e4dc",
+    "afterSHA": "1198e59fe63cdb105c458ec71ef01df26fe45568d87116195363e4ea979c0df5",
+    "androidSHA": "1198e59fe63cdb105c458ec71ef01df26fe45568d87116195363e4ea979c0df5"
+  },
+  {
+    "module": "big-brother-damaged-stock",
+    "path": "cleared.html",
+    "before": "6f99f7140c7cc855874d22c8f3b521fb902b6e1b",
+    "after": "4fc47d16e29e0e1c5248a0e21da6f6facf3d86a4",
+    "beforeSHA": "856634311c01b7a4b299ea3789a0d80236f5331619f90aa7eb13bc9417af8287",
+    "afterSHA": "b5bc491e71ab6a798e858456789dfce26988b40943fd1caf60f0831eff6268a8",
+    "androidSHA": "b5bc491e71ab6a798e858456789dfce26988b40943fd1caf60f0831eff6268a8"
+  },
+  {
+    "module": "big-brother-damaged-stock",
+    "path": "supabase-damaged-stock.js",
+    "before": "6f99f7140c7cc855874d22c8f3b521fb902b6e1b",
+    "after": "4fc47d16e29e0e1c5248a0e21da6f6facf3d86a4",
+    "beforeSHA": "53fa4fca89282f699a59ddab5068ff579abcb1403539eb3d9d5915c31f2ffb38",
+    "afterSHA": "1cfff279d3560e1a9cf30e22f27de66abe40fd87aacb8af58fab0f31e73014f1",
+    "androidSHA": "690446f2fe119feb6601ed63a4614b180b770ffa4edb18e832237f1abe098120"
+  },
+  {
+    "module": "big-brother-dashboard",
+    "path": "admin-mobile.html",
+    "before": "17f7102065b8fd1030498b9bd9a5b5b3a25cf074",
+    "after": "3bbf27a945186d99a5bb8ae2bf9d84967df85589",
+    "beforeSHA": "6b6b630f6bc2429e5aa05bea4e288d9c35ca87d9d09454f9ee2543e4fe92aa96",
+    "afterSHA": "387aa9949b5897b8074dc7402ba84c01bb5c5c6b024572a13f2a1f067e63bdb5",
+    "androidSHA": "387aa9949b5897b8074dc7402ba84c01bb5c5c6b024572a13f2a1f067e63bdb5"
+  },
+  {
+    "module": "big-brother-dashboard",
+    "path": "legacy-dashboard-v3.40.html",
+    "before": "17f7102065b8fd1030498b9bd9a5b5b3a25cf074",
+    "after": "3bbf27a945186d99a5bb8ae2bf9d84967df85589",
+    "beforeSHA": "8cb6ce127e4f0208413516629ec9557243e8b2ef8b640280ee5d3d1c4ddae2c3",
+    "afterSHA": "382616fa1b56eb7f159b2a0def4c4c915d1e73994fdd414261fe91ffe9c1d7f5",
+    "androidSHA": "fd4fcd49d724aea1473524ec0c45259822c64490e00e30b19b4c66b5487b3c64"
+  },
+  {
+    "module": "big-brother-dashboard",
+    "path": "mobile-main-menu-stockcontrol-v5.js",
+    "before": "17f7102065b8fd1030498b9bd9a5b5b3a25cf074",
+    "after": "3bbf27a945186d99a5bb8ae2bf9d84967df85589",
+    "beforeSHA": "5fb3ade9682a7ff20f51e22fd52d25666a9e1ff0d142e1886318d88759b5ce7a",
+    "afterSHA": "ee2013bab2d25a74b09c607f1392791efa498a7604c0a205ce2ead46a4de2fbd",
+    "androidSHA": "20dcbb7bfabb1c0e1cf906dfa51860891dda9f158571e882151072104601572a"
+  },
+  {
+    "module": "big-brother-dashboard",
+    "path": "mobile-main-menu-v2.js",
+    "before": "17f7102065b8fd1030498b9bd9a5b5b3a25cf074",
+    "after": "3bbf27a945186d99a5bb8ae2bf9d84967df85589",
+    "beforeSHA": "89d7cc2c9b10d431e0525332e95712e791c82e8c5c4e9c021454e426107e5beb",
+    "afterSHA": "112223effb8d7f082e4a124176070b7fe728e916765a336bd47faf63e366453e",
+    "androidSHA": "81e61a3abd5aea71e0eafd40cdaf9ef578f3d1d72ec6a132f41dd1fcf3c9faf6"
+  },
+  {
+    "module": "big-brother-dashboard",
+    "path": "mobile-main-menu-v3.js",
+    "before": "17f7102065b8fd1030498b9bd9a5b5b3a25cf074",
+    "after": "3bbf27a945186d99a5bb8ae2bf9d84967df85589",
+    "beforeSHA": "4eb04e62cee6f6b3c3d03aa3a352ffc5f6248c373ed880b731fe7390c9ec34e7",
+    "afterSHA": "e496eba4de15d635f6f736a6f1fb52f393eb10fe74242117ff0752ffb3f83f13",
+    "androidSHA": "066dcd4118e6997271d1fa7ae354ba501c42da69d8eae001244c85d423d5eee4"
+  },
+  {
+    "module": "big-brother-dashboard",
+    "path": "mobile-sales-support-home.js",
+    "before": "17f7102065b8fd1030498b9bd9a5b5b3a25cf074",
+    "after": "3bbf27a945186d99a5bb8ae2bf9d84967df85589",
+    "beforeSHA": "00830fbc7fd0095e42faf06ea12214fe1b5ba819716d03fe422341a2d83f08f0",
+    "afterSHA": "3acbb4818a4a3694b5ba85c118386359f67723e2242d62117a0a6e463a702152",
+    "androidSHA": "20dfa44a5fbdde4f3cc3d12e526a64fb35eb5eef74c601db2a4345e0edf5a23f"
+  },
+  {
+    "module": "big-brother-dashboard",
+    "path": "mobile.js",
+    "before": "17f7102065b8fd1030498b9bd9a5b5b3a25cf074",
+    "after": "3bbf27a945186d99a5bb8ae2bf9d84967df85589",
+    "beforeSHA": "fca725744d4a9d37d7955ddb70fdee38dc49a2f2527372e263076135d1a03b2e",
+    "afterSHA": "4f12195b1af09d3da774a11d58bd0b6e2837bdd8cdee23f2ca6379385f96efee",
+    "androidSHA": "f539688968bc93314e860f5dce77b64c0c6948c89ed6fa0d97b2874f376ec8ba"
+  },
+  {
+    "module": "big-brother-purchase-payable-invoice",
+    "path": "index.html",
+    "before": "d26fa4c738572d74d2a3d6a00feb42ca9296840e",
+    "after": "079445d261bc7dbbf91e1a383fc581e741fdc611",
+    "beforeSHA": "b3e20555baae4cc46224517b2864b7f05a56a749addcd9bf100067bfec1a4f5f",
+    "afterSHA": "bb5d43f964c6ad57d8a20c2f125db5f5e1a74c82f6b88f3e501263827de20580",
+    "androidSHA": "bb5d43f964c6ad57d8a20c2f125db5f5e1a74c82f6b88f3e501263827de20580"
+  },
+  {
+    "module": "big-brother-purchase-payable-invoice",
+    "path": "supabase-dev.html",
+    "before": "d26fa4c738572d74d2a3d6a00feb42ca9296840e",
+    "after": "079445d261bc7dbbf91e1a383fc581e741fdc611",
+    "beforeSHA": "e5d20c068c7b3cdd193aaf519d22a34f8d87201147ec177d10a88d9e40464e14",
+    "afterSHA": "699b00a182e1b5e1c38675bcf65ffca306c099b179eaead634c9e414ab8e767f",
+    "androidSHA": "699b00a182e1b5e1c38675bcf65ffca306c099b179eaead634c9e414ab8e767f"
+  },
+  {
+    "module": "big-brother-purchase-payment-history",
+    "path": "index.html",
+    "before": "1d00b308e29655737921fa30dcdfb8ce4b5e7103",
+    "after": "288909192ec8bfdf36dc2abda7e4e827d159f021",
+    "beforeSHA": "66fee8e8596f2b45e56b3693a300f85df70452b3ffda9c7d1944bb2c1a4551ae",
+    "afterSHA": "23719c5026a229b07549f6839f8539f9f584214221a93252834922018c651041",
+    "androidSHA": "23719c5026a229b07549f6839f8539f9f584214221a93252834922018c651041"
+  },
+  {
+    "module": "big-brother-purchase-payment-history",
+    "path": "supabase-dev.html",
+    "before": "1d00b308e29655737921fa30dcdfb8ce4b5e7103",
+    "after": "288909192ec8bfdf36dc2abda7e4e827d159f021",
+    "beforeSHA": "26c82f64c39d424f4a2ed64be0d8ba0f1e0cfafda07ff9381dabb75e94c76342",
+    "afterSHA": "9149e31b3611e6219aa56973577e30447139f0ae696e6915fcf94ef2fbcd35d8",
+    "androidSHA": "9149e31b3611e6219aa56973577e30447139f0ae696e6915fcf94ef2fbcd35d8"
+  },
+  {
+    "module": "big-brother-stock-report",
+    "path": "damaged-stock-cleared.html",
+    "before": "c2952597706b77bdb1265a007d86161fbbefd194",
+    "after": "09338c622fd975f5ad774f893983e173ef4d0b41",
+    "beforeSHA": "85020ae896444692aa2b49ce762fef0eda5580b4ba85042bd24ddc73d9bbdcf4",
+    "afterSHA": "3f04f9e6c2b81dc2ef97f9df60af7c2254ea9c9ac5985da0a1f0ad821f376cb2",
+    "androidSHA": "3f04f9e6c2b81dc2ef97f9df60af7c2254ea9c9ac5985da0a1f0ad821f376cb2"
+  },
+  {
+    "module": "big-brother-clients-editor",
+    "path": "index.html",
+    "before": "2770e2a14f3e718a289a0739fcb87815d91c82a6",
+    "after": "7abc2363a70b6096e8015f0ff40c6fa0fdb4e168",
+    "beforeSHA": "7bfc1092e792c61ab72f2d737cbdd9e240eedafbc834a4dfa29fb34a5e8807e9",
+    "afterSHA": "115eba6e9f8bf99ee97710a16609f0aca10433803a4c64817a91ba040747b445",
+    "androidSHA": "115eba6e9f8bf99ee97710a16609f0aca10433803a4c64817a91ba040747b445"
+  },
+  {
+    "module": "big-brother-clients-editor",
+    "path": "supabase-dev.html",
+    "before": "2770e2a14f3e718a289a0739fcb87815d91c82a6",
+    "after": "7abc2363a70b6096e8015f0ff40c6fa0fdb4e168",
+    "beforeSHA": "7bfc1092e792c61ab72f2d737cbdd9e240eedafbc834a4dfa29fb34a5e8807e9",
+    "afterSHA": "115eba6e9f8bf99ee97710a16609f0aca10433803a4c64817a91ba040747b445",
+    "androidSHA": "115eba6e9f8bf99ee97710a16609f0aca10433803a4c64817a91ba040747b445"
+  },
+  {
+    "module": "big-brother-expenses",
+    "path": "index.html",
+    "before": "0ba2db72ea451600bbb3ff4b5123725d946958a7",
+    "after": "c30519c5d94813d719607b7af42a86555e32ae26",
+    "beforeSHA": "33bd55e8451e363041990b1da5dd02a4c5e83e69f874650dba2ae7cbf650dc74",
+    "afterSHA": "3da88cbb9f9faece935353d68deb5125779c8c9d74df921f360529f68d84bc7e",
+    "androidSHA": "be0deefa8c9564333e1a87a33dd14ca1909cfd54c9c1c0e1803c28f91c66ccef"
+  },
+  {
+    "module": "big-brother-expenses",
+    "path": "legacy-google-v1.7.html",
+    "before": "0ba2db72ea451600bbb3ff4b5123725d946958a7",
+    "after": "c30519c5d94813d719607b7af42a86555e32ae26",
+    "beforeSHA": "aad77d7f6078fdc143bcd0d436058a36f974336263200f04bc05cd91af08bc4a",
+    "afterSHA": "67b5ebd8a64fafeb8b29a89478d053891db1fd8c7bb9a653f175bed998dc9809",
+    "androidSHA": "3d4a815e48a857df5bf1f3c00a41396d9f7b0e7fe1b8a02b3b0f9ecfd66b338d"
+  },
+  {
+    "module": "big-brother-expenses",
+    "path": "mobile-expense.js",
+    "before": "0ba2db72ea451600bbb3ff4b5123725d946958a7",
+    "after": "c30519c5d94813d719607b7af42a86555e32ae26",
+    "beforeSHA": "19083c039f7e65525668eace74c685397c733dbb7c1df26cb3b537ee7f7a9131",
+    "afterSHA": "74a1630c1156fa625f42cf01d1b54c047409b62d268a207c07b0191b32576306",
+    "androidSHA": "74a1630c1156fa625f42cf01d1b54c047409b62d268a207c07b0191b32576306"
+  },
+  {
+    "module": "big-brother-expenses",
+    "path": "mobile.html",
+    "before": "0ba2db72ea451600bbb3ff4b5123725d946958a7",
+    "after": "c30519c5d94813d719607b7af42a86555e32ae26",
+    "beforeSHA": "f97608ed39bec545f0ab85158a319f722f12e6c3fba798393237bd2864187de2",
+    "afterSHA": "47402e71a1e8281bb43e45fde5f21ed4f6e2a8a44b3fda38647cd54299ac6c3c",
+    "androidSHA": "47402e71a1e8281bb43e45fde5f21ed4f6e2a8a44b3fda38647cd54299ac6c3c"
+  },
+  {
+    "module": "big-brother-products-editor",
+    "path": "legacy-google-v1.html",
+    "before": "d23614bd4cf47256d822295aa8f06092598e540d",
+    "after": "fa7650c049285181ad06cee01834857c8679b626",
+    "beforeSHA": "de3043f2866b0c25598db1ef53d872d214d5fffab3f2dd996b092222e920be7b",
+    "afterSHA": "474ae2f9a5c7bd04f3cbfd2fc9a8a82a9cce025f57105e954526d6cd4bd0eaf6",
+    "androidSHA": "474ae2f9a5c7bd04f3cbfd2fc9a8a82a9cce025f57105e954526d6cd4bd0eaf6"
+  },
+  {
+    "module": "big-brother-products-editor",
+    "path": "supabase-products-adapter.js",
+    "before": "d23614bd4cf47256d822295aa8f06092598e540d",
+    "after": "fa7650c049285181ad06cee01834857c8679b626",
+    "beforeSHA": "460daa08885611bd4143f644a32ee6a2f0316d88e12c4b5e1d26251821b1903b",
+    "afterSHA": "e34af667b063915139eae41d2a16adf4a91259f465f7b0dc7e1a2393bca55618",
+    "androidSHA": "e34af667b063915139eae41d2a16adf4a91259f465f7b0dc7e1a2393bca55618"
+  }
+]
