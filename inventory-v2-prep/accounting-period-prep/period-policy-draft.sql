@@ -10,6 +10,7 @@ create table bb_accounting_period.control (
  managed_from date not null check(isfinite(managed_from) and extract(day from managed_from)=1),
  closed_through date not null check(isfinite(closed_through)),
  revision bigint not null default 0 check(revision>=0),
+ ledger_revision bigint not null default 0 check(ledger_revision>=0),
  check(closed_through>=managed_from-1 and extract(day from closed_through+1)=1)
 );
 -- Initial managed month must be chosen by Admin at final integration, not seeded
@@ -49,10 +50,9 @@ begin
  end if;
 end $$;
 
--- Internal permission-checked transition scaffold. CLOSE is intentionally
--- rejected even if ready=true until the real server-side reconciliation
--- evidence and fresh writer/ledger revision are checked here. Do NOT replace
--- with a client flag or a user-supplied arbitrary evidence reference.
+-- Internal permission-checked reopening. The separate period-api-candidate
+-- close route requires private server reconciliation proof at the latest ledger
+-- revision. Never accept a client flag or arbitrary evidence reference.
 create function bb_accounting_period.reopen_draft(
  p_month date,p_expected_revision bigint,p_request_id text,p_reason text
 ) returns bigint language plpgsql security invoker set search_path='' as $$
@@ -79,7 +79,7 @@ begin
  if p_expected_revision is distinct from c.revision then raise exception 'Period changed; refresh';end if;
  if p_month<c.managed_from or p_month>c.closed_through then raise exception 'Select a closed managed period';end if;
  -- Reopen chosen and every later period via one contiguous boundary.
- update bb_accounting_period.control set closed_through=p_month-1,revision=c.revision+1 where singleton;
+ update bb_accounting_period.control set closed_through=p_month-1,revision=c.revision+1,ledger_revision=c.ledger_revision+1 where singleton;
  insert into bb_accounting_period.history(revision,request_id,actor_id,action,period_start,previous_locked_through,revised_locked_through,reason)
  values(c.revision+1,p_request_id,actor,'REOPEN',p_month,c.closed_through,p_month-1,btrim(p_reason));
  return c.revision+1;
