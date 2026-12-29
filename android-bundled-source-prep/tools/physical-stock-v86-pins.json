@@ -1,0 +1,75 @@
+[
+  {
+    "path": "assets/big-brother-dashboard/physical-stock-control.html",
+    "before": "9999d74d82a3fc08cd78bdddfd4b1cea768fce739faef55bdd6a0841a553a7ae",
+    "source": "3b7f8c0f7c111dcddf976e5fb080d59958073630e7997292a845eaeb87a184b2",
+    "after": "3b7f8c0f7c111dcddf976e5fb080d59958073630e7997292a845eaeb87a184b2"
+  },
+  {
+    "path": "assets/big-brother-dashboard/physical-stock-control-v2.js",
+    "before": "1d108d8115dcb8b09cef4f719f2697cd26dd1961fc8f411e6a1c6b4a7a8067f7",
+    "source": "353aaf542abfa306511bd60ad6c77963dc1bec72c135427d19959d7d76bc1273",
+    "after": "353aaf542abfa306511bd60ad6c77963dc1bec72c135427d19959d7d76bc1273"
+  },
+  {
+    "path": "assets/big-brother-dashboard/physical-stock-control-v2.css",
+    "before": "41e63cd0ceeaf5a63b6bab61ccab35a2c5e59283985226f8d76179fbe97e3db2",
+    "source": "3d50e47101dec9c480a06019d4faff6a4a14d47cb660c74fce26d15b26feff98",
+    "after": "3d50e47101dec9c480a06019d4faff6a4a14d47cb660c74fce26d15b26feff98"
+  },
+  {
+    "path": "assets/big-brother-dashboard/index.html",
+    "before": "5020f67dba77c19aeb097900f4121f41ccebcea8e1cc279dda003b1a9297d140",
+    "after": "61b3928a6901b3c577b436658071a3acb4d3c28e81dbcc3c3a56899a3ccc888f"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile-main-menu-stockcontrol-v5.js",
+    "before": "20dcbb7bfabb1c0e1cf906dfa51860891dda9f158571e882151072104601572a",
+    "after": "ddeb6023d851de9e712c3143b781d5647dea56fbb0022fb58a276677c5ae0581"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile-main-menu-v3.js",
+    "before": "066dcd4118e6997271d1fa7ae354ba501c42da69d8eae001244c85d423d5eee4",
+    "after": "c14d2f89428b2d7c888913192b4bbbfb37480fc58c4153b2f6c86f7c2209561c"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile-sales-support-home.js",
+    "before": "20dfa44a5fbdde4f3cc3d12e526a64fb35eb5eef74c601db2a4345e0edf5a23f",
+    "after": "27d4176af3c25ab0ccead1836e719314220085ffa271cf52d0ba6b124bb98efd"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile.js",
+    "before": "f539688968bc93314e860f5dce77b64c0c6948c89ed6fa0d97b2874f376ec8ba",
+    "after": "f01bde0c41c23e177a79ab9f3425ae08dae0c1f604e5a8bdb8ae3809235a08a4"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/index.html",
+    "before": "cdb7caed2493800c3ced1501c4b04c1ea8c17d4b957dad0984df1ad8b063e96f",
+    "after": "fdeb3617ab348cbb5bd8f520df341fe5378ab556ca01cbf7f180df7b54189dc1"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/mobile-main-menu-stockcontrol-v5.js",
+    "before": "fb2e18bf26f49645c6581deda0a24063f88831bdb001c5aad208af3532aa1441",
+    "after": "48a5fe50b41ec47231f5d90720e32f57ce0526e9d5bb80f1dde510cee014aeca"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/mobile-main-menu-v3.js",
+    "before": "8ada0d51b6fdeab1c684cf5e4e40f1406a4bece833d469692c78d006fd7014ec",
+    "after": "6c378ab7f828a3eb536aedb827dcc63e687a5c2e1b1ea778b9d5960dd2bd74f7"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/mobile-sales-support-home.js",
+    "before": "7cf6de009cda0893517671ab5a60e0fb7f234b0cc62b09bf4f1f309deb108946",
+    "after": "0a1baec66f503d2776d4c5762d1ab60cca87c7cfdeae88e213e7acfeac36b934"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/mobile.js",
+    "before": "0b1bdc3c65f9d6fac466dd22f624c429275ae5a3d8a838d724d747907ac1fa2b",
+    "after": "73235139f03c5e3387d93efb534c8c9a7d416323e0cd5012d11bfde1ffd3ae41"
+  },
+  {
+    "path": "assets/big-brother-stock-managemenet/pending-borrowed-stock.html",
+    "before": "d3b7bbbd22495f3b8e61f728e33ba3cc51929f50ef2c103d5184adaa18f5bb3e",
+    "after": "2b1b090e1b4ec125edbfbb0ac5c99660b7058de17fd0fa9f795ac44e2a813a39"
+  }
+]
