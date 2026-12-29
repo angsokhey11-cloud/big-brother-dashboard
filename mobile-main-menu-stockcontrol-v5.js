@@ -47,7 +47,7 @@ const META={
  'batch-report':['Stock','🗂️','Batch Report'],
  'closed-batch':['Stock','✅','Closed Batch'],
  'stock-transactions':['Stock','🔄','Stock Transactions'],
- 'stock-pending-borrow':['Stock','📋','Outstanding Stock Loans'],
+ 'stock-pending-borrow':['Stock','📋','Outstanding Stock Loan'],
  'stock-alerts':['Stock','🚨','Smart Stock Alerts'],
 
  'monthly-sales-report':['Reports','📈','Monthly Sales'],
@@ -91,7 +91,7 @@ const META={
 
 const MOBILE={
  'admin-staff-request':'https://angsokhey11-cloud.github.io/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261029-option-b-compact4',
- 'physical-stock-control':'https://angsokhey11-cloud.github.io/big-brother-dashboard/physical-stock-control.html?embed=1&v=2.13',
+ 'physical-stock-control':'https://angsokhey11-cloud.github.io/big-brother-dashboard/physical-stock-control.html?embed=1&v=2.14',
  'stock-control-allocation':'https://angsokhey11-cloud.github.io/big-brother-stock-allocation/mobile.html?embed=1&v=20261217-prefill-lock1',
  'stock-control-batch-transfer':'https://angsokhey11-cloud.github.io/big-brother-stock-allocation/batch-transfer-mobile.html?embed=1&v=20261217-prefill-lock1',
  'stock-control-back-sale':'https://angsokhey11-cloud.github.io/big-brother-stock-allocation/back-sale-mobile.html?embed=1&v=20261217-prefill-lock1',

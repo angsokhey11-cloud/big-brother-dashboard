@@ -101,7 +101,7 @@ body{
 
     const response =
       await fetch(
-        "legacy-dashboard-v3.40.html?v=20261223-flow-init1",
+        "legacy-dashboard-v3.40.html?v=20261229-psc214",
         {
           cache:"no-store"
         }
@@ -1262,9 +1262,9 @@ body{
 
 
 
-    /* Outstanding Stock Loans — inject after all existing menu/route transformations. */
+    /* Outstanding Stock Loan — inject after all existing menu/route transformations. */
     const pendingBorrowNav =
-      '<button type="button" id="navStockPendingBorrow" onclick="loadWorkspace(\'stock-pending-borrow\')">📋 Outstanding Stock Loans</button>';
+      '<button type="button" id="navStockPendingBorrow" onclick="loadWorkspace(\'stock-pending-borrow\')">📋 Outstanding Stock Loan</button>';
 
     if(!html.includes('id="navStockPendingBorrow"')){
       const target = '<button type="button" id="navStockTransactions"';

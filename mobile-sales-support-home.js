@@ -45,7 +45,7 @@ stock-report|Stock|📋|Stock Report
 batch-report|Stock|🗂️|Batch Report
 closed-batch|Stock|✅|Closed Batch
 stock-transactions|Stock|🔄|Stock Transactions
-stock-pending-borrow|Stock|📋|Pending Borrowed Stock
+stock-pending-borrow|Stock|📋|Outstanding Stock Loan
 stock-alerts|Stock|🚨|Smart Stock Alerts
 monthly-sales-report|Reports|📈|Monthly Sales
 income-statement-report|Reports|📊|Income Statement
