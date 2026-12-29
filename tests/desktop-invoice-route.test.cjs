@@ -18,7 +18,7 @@ const required=[
  ['legacy pilot query removed for staff (not a wallet access gate)',source.includes("else next.searchParams.delete('bbMultiBankPilot');")],
  ['iframe URL version checked',source.includes("new URL(frame.src).searchParams.get('v')")],
  ['iframe pilot status checked',source.includes("new URL(frame.src).searchParams.get('bbMultiBankPilot')")],
- ['fresh legacy source requested',source.includes('legacy-dashboard-v3.40.html?v=20261229-psc214')],
+ ['fresh legacy source requested',source.includes('legacy-dashboard-v3.40.html?v=20261229-psc215')],
 ];
 for(const [name,valid] of required){assert.ok(valid,name);console.log('PASS '+name)}
 const code=source.match(/<script>\s*([\s\S]*?)<\/script>/i)?.[1];
