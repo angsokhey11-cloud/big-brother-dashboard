@@ -1,0 +1,107 @@
+[
+  {
+    "path": "assets/big-brother-dashboard/index.html",
+    "before": "61b3928a6901b3c577b436658071a3acb4d3c28e81dbcc3c3a56899a3ccc888f",
+    "after": "b80aad448fce00c9da59a4dd997da7f6a24a8960d1d16e62f9446ef906fff062"
+  },
+  {
+    "path": "assets/big-brother-dashboard/legacy-dashboard-v3.40.html",
+    "before": "32f173d0ac68b2fe2d76e1459721aabecc24b3fb1d61cb53e74537538871f95a",
+    "after": "d5bf453fa504430eaa9c55ea990a3f8df1c4a1fb419883161e52d7bca49f8a93"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile-main-menu-stockcontrol-v5.js",
+    "before": "87664be19e74695602e599ddc6c9175b3528429b4cbe2d0d64a7a6e0c4c3a6ec",
+    "after": "7f98b1226ae0cabe9e31c52516866efd527f697721222d90852f0dd98b22550c"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile-main-menu-v3.js",
+    "before": "7fe91b9c2e4d361b78b1c6bf384f9540d90c2257af5c2ffe3a21f8e43295eabf",
+    "after": "616097ca4bb79f92cfd7fdd3b460f193d10e17204b8bbdadef27848d8f7ad40b"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile.html",
+    "before": "ccf9250a214b66a9d9c08ce25d6450162465e5547d866cd1f6b21dd89cc73367",
+    "after": "05863e69afc416c6464a9c5110de0e140dfd56c3b932742157bcc96c9974b370"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile.js",
+    "before": "a0011816267b78d43f502c0e989e36e7c830110f7b732180119190269075ea11",
+    "after": "6ccb9d3fad77afe705f03192a1be26dbe58b99d1f95ef18903dad8574ced7de5"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/index.html",
+    "before": "fdeb3617ab348cbb5bd8f520df341fe5378ab556ca01cbf7f180df7b54189dc1",
+    "after": "21cf59c719f57be7a16aabc7f2a7620a9a71e06d82058d1509a7b928ac132ee9"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/legacy-dashboard-v3.40.html",
+    "before": "a3f7cfa18a40d056d0f349eda9c397b4ddcd9b14a2ba84f99baa9eea3fe9cbba",
+    "after": "db899a216227c61fa2d26ed00daa4aa695c19061a484fd00a9d3ba4389841386"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/mobile-main-menu-stockcontrol-v5.js",
+    "before": "3d132447685814f4a424974ef6c941d923050228ae413667b9a8baf7ed3b598b",
+    "after": "2765c1ab534c76326e43d089b75ca90cf4ea1b9a82ffe3d777e6868e953e1612"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/mobile-main-menu-v3.js",
+    "before": "725da7a9bc8c577e911c508c3ca308643f5cafc8e99fc6720230d9c8e17b8fc9",
+    "after": "553fbfb06e6ca676eba8f7a8cc6101d44fbbf8566fe4ff009e0d71162fdde390"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/mobile.html",
+    "before": "0470f0d4679236b289358d6c8da01f58636204e9ad5b654074e82fbe67d30b71",
+    "after": "8dff7d3565a71dec561cb79cad6165e2bb17d5e54b692ddd632ca7115a4e6a39"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/mobile.js",
+    "before": "f1a40b54291a08c43ce957225df53551797a56f7b882e86e335d27fca7918a71",
+    "after": "d028e117928844f34ebb8e4563c39a50d2c176761d4cd2ee382addd9bcb07df1"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/pwa-install.js",
+    "before": "bd01a43631e724ae695c48d577b1f48b01f4ca5cc7083248b5d7ad6b9f340269",
+    "after": "375ea3dc9617bac933f5277aa592bf1505c2d18f5c5d3f62394c896e3e552f06"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/sw.js",
+    "before": "fce3303fafcae2e3752347a70a633906bc31fbc9532b4671e8e8c312dc0b2826",
+    "after": "fd21a94b9e8e17802c577f3bc7cb5956749023b5d92087ccfb87a90d4414df7c"
+  },
+  {
+    "path": "assets/big-brother-dashboard/pwa-install.js",
+    "before": "bd01a43631e724ae695c48d577b1f48b01f4ca5cc7083248b5d7ad6b9f340269",
+    "after": "30ee9dd90a82a47c345855b8fd7df1704b1409238618f416250de3c88a72c325"
+  },
+  {
+    "path": "assets/big-brother-dashboard/sw.js",
+    "before": "7b785578ddc2e4eb536ed8aadf8b8ad96dcbe6738938c868499cf521d2bf2e8c",
+    "after": "532c8b73090f09e2bea602b8c6f67c5cc04372fb5a56d89a2d9b61aa17339f40"
+  },
+  {
+    "path": "assets/big-brother-invoice-generator/desktop-source-v20260924-invoiceseq1.html",
+    "before": "6fa6b9e4d5b531edce390ca1e8c620c51058649664dbea60145eaccebd72cd84",
+    "after": "834dc8ae732a39d7555d391c105e5670190ae9fe40c2174ca0334bf84e678750"
+  },
+  {
+    "path": "assets/big-brother-invoice-generator/index.html",
+    "before": "0722fbec54ff7c44904aec72dd3c63f529c0b8f4849f7038b123d701f433f499",
+    "after": "13d9530386df32b091845e46461b8506b05bef1d53ee5a380c1672abf41ab042"
+  },
+  {
+    "path": "assets/big-brother-invoice-generator/invoice-quick-actions-admin-v1.js",
+    "before": "ad4ea45c5f56e5cedcef524aea997330210d7d85c29946881ba900ae4d13f242",
+    "after": "3f1ff0a9ebe525633d1cc6f023e37e4d0054f01fc0e9be06f305f60e090a4df2"
+  },
+  {
+    "path": "assets/big-brother-invoice-generator/mobile.html",
+    "before": "329e33faf077688d380b54656f864756f581ba6196766ba9f1340a6800e77cd1",
+    "after": "747093fa9409147451d9793bcdb454253db029c8abdda12413e0067e103b8354"
+  },
+  {
+    "path": "assets/big-brother-invoice-generator/supabase-adapter.js",
+    "before": "3537bb3af331aed630249529cc51285d0a5d84c36c1ee5dd154a1a59296cbf79",
+    "after": "f91e8c91706d9b1377debe57eaa86c1ad239240b919213c972b38f0cb4248798"
+  }
+]
