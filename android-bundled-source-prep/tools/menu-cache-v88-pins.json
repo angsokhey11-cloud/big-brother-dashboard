@@ -1,0 +1,72 @@
+[
+  {
+    "path": "assets/big-brother-dashboard/mobile.html",
+    "before": "47b2de4c7f2a3a5710f1f1e19b0af1e8fdf3cddea74dd2762e4c309cd8c5db42",
+    "after": "ccf9250a214b66a9d9c08ce25d6450162465e5547d866cd1f6b21dd89cc73367"
+  },
+  {
+    "path": "assets/big-brother-dashboard/sw.js",
+    "before": "eb08f92218a3aa06e2655f5fe8a6062ffd2cb3c174d7193544e94fadbc4843f8",
+    "after": "7b785578ddc2e4eb536ed8aadf8b8ad96dcbe6738938c868499cf521d2bf2e8c"
+  },
+  {
+    "path": "assets/big-brother-dashboard/pwa-install.js",
+    "before": "aebeb904ad716c2de723910c042dfc1df35099f60c9b3bb206446093f216466c",
+    "after": "bd01a43631e724ae695c48d577b1f48b01f4ca5cc7083248b5d7ad6b9f340269"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile.js",
+    "before": "53dd98056029960e2141240433d310955514dd3fefd513ff2249a1f4f4f959b9",
+    "after": "a0011816267b78d43f502c0e989e36e7c830110f7b732180119190269075ea11"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile-main-menu-stockcontrol-v5.js",
+    "before": "a47ef38da97a79906ef32b0c62bae522fbe5518abc2a28224bff6b3912f130e6",
+    "after": "87664be19e74695602e599ddc6c9175b3528429b4cbe2d0d64a7a6e0c4c3a6ec"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile-main-menu-v3.js",
+    "before": "c14d2f89428b2d7c888913192b4bbbfb37480fc58c4153b2f6c86f7c2209561c",
+    "after": "7fe91b9c2e4d361b78b1c6bf384f9540d90c2257af5c2ffe3a21f8e43295eabf"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile-sales-support-home.js",
+    "before": "bcb39d164348b8be310d799dddc7c8d48771eb0edda0addb07d0ee595e43ec2a",
+    "after": "b9252727c567d9f8afea94e017146c6f03d7128c7ea716c309337a5e9b7eded0"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/mobile.html",
+    "before": "2ced1735a95f9c98180cb99e910d325ce7d5c3d918cebf49cbeb12c571fc0210",
+    "after": "0470f0d4679236b289358d6c8da01f58636204e9ad5b654074e82fbe67d30b71"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/sw.js",
+    "before": "237deff7a012891b1de63b6e2201b42af9b8b84d12bda2670e7e7ce2ed02350c",
+    "after": "fce3303fafcae2e3752347a70a633906bc31fbc9532b4671e8e8c312dc0b2826"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/pwa-install.js",
+    "before": "aebeb904ad716c2de723910c042dfc1df35099f60c9b3bb206446093f216466c",
+    "after": "bd01a43631e724ae695c48d577b1f48b01f4ca5cc7083248b5d7ad6b9f340269"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/mobile.js",
+    "before": "73235139f03c5e3387d93efb534c8c9a7d416323e0cd5012d11bfde1ffd3ae41",
+    "after": "f1a40b54291a08c43ce957225df53551797a56f7b882e86e335d27fca7918a71"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/mobile-main-menu-stockcontrol-v5.js",
+    "before": "48a5fe50b41ec47231f5d90720e32f57ce0526e9d5bb80f1dde510cee014aeca",
+    "after": "3d132447685814f4a424974ef6c941d923050228ae413667b9a8baf7ed3b598b"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/mobile-main-menu-v3.js",
+    "before": "6c378ab7f828a3eb536aedb827dcc63e687a5c2e1b1ea778b9d5960dd2bd74f7",
+    "after": "725da7a9bc8c577e911c508c3ca308643f5cafc8e99fc6720230d9c8e17b8fc9"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-test/mobile-sales-support-home.js",
+    "before": "0a1baec66f503d2776d4c5762d1ab60cca87c7cfdeae88e213e7acfeac36b934",
+    "after": "f8124593ebda2a9707a85775858a96dbf58e99f40b7dd54ec81347e0b349d2f0"
+  }
+]
