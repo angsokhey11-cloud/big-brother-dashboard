@@ -13,6 +13,7 @@ for(const sub of ['','offline-test']){
  assert(sw.includes('mobile-main-menu-v3.js?v='+v));assert(pwa.includes('mobile-main-menu-v3.js?v='+v));
  for(const n of ['mobile.js','mobile-main-menu-stockcontrol-v5.js','mobile-main-menu-v3.js']){
   assert(read(n).includes('big-brother-invoice-generator/mobile.html?embed=1&v=20261229-customer-cache1'));
+  assert(read(n).includes('big-brother-stock-managemenet/mobile.html?embed=1&v=20261230-damage-expiry1'));
  }
  assert(read('index.html').includes('big-brother-invoice-generator/?embed=1&v=20261229-customer-cache1'));
  console.log('PASS',sub||'main','consistent menu, service worker, fallback and Invoice route versions');

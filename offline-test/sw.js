@@ -1,5 +1,5 @@
 /* BIG BROTHER Mobile + Desktop PWA service worker V2.0 — Web Push */
-const CACHE='bb-mobile-preview-shell-bbui-e908a4315912299b';
+const CACHE='bb-mobile-preview-shell-bbui-1b425cc43557ce59';
 const MOBILE_FILES=new Set([
   'mobile.html','mobile-function-icons-v1.js','mobile-home-theme-v5.css','mobile.css','mobile-sales-support.css','pwa-install.css','mobile.js','mobile-offline-workspace-v1.js','mobile-user-overview.js',
   'mobile-sales-support-home.js','pwa-install.js','mobile-main-menu-v3.js','mobile-main-menu-stockcontrol-v5.js','mobile-ui-policy-v1.js',
@@ -9,7 +9,7 @@ function fileName(url){const parts=url.pathname.split('/');return parts[parts.le
 function isMobileAsset(url){return MOBILE_FILES.has(fileName(url))}
 function injectRouter(html){
   let out=html;
-  if(!out.includes('data-bb-router-v4')&&!out.includes('data-bb-main-menu-v4')){const tag='<script data-bb-router-v4 src="mobile-main-menu-v3.js?v=bbui-e908a4315912299b"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+  if(!out.includes('data-bb-router-v4')&&!out.includes('data-bb-main-menu-v4')){const tag='<script data-bb-router-v4 src="mobile-main-menu-v3.js?v=bbui-1b425cc43557ce59"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
   if(!out.includes('data-bb-user-overview-v4')){const tag='<script data-bb-user-overview-v4 src="mobile-user-overview.js?v=20260920-liveoverview2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
   if(!out.includes('data-bb-mobile-policy-v1')){const tag='<script data-bb-mobile-policy-v1 src="mobile-ui-policy-v1.js?v=20260915-2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
   if(!out.includes('data-bb-navigation-v5')){const tag='<script data-bb-navigation-v5 src="mobile-navigation-v5.js?v=20260920-history6"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
@@ -36,13 +36,13 @@ const PRECACHE=[
   './pwa-install.css?v=20260920-ios1',
   './mobile-function-icons-v1.js?v=20261025-receivable-collection-v2',
   './mobile-offline-workspace-v1.js?v=20261028-offline-first1',
-  './mobile.js?v=bbui-e908a4315912299b',
-  './mobile-main-menu-stockcontrol-v5.js?v=bbui-e908a4315912299b',
+  './mobile.js?v=bbui-1b425cc43557ce59',
+  './mobile-main-menu-stockcontrol-v5.js?v=bbui-1b425cc43557ce59',
   './mobile-user-overview.js?v=20261028-offline-first1',
   './mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1',
   './mobile-ios-decimal-v1.js?v=20260920-iosdecimal3',
   './mobile-theme-v1.js?v=20261005-angkor-login16',
-  './mobile-sales-support-home.js?v=bbui-e908a4315912299b',
+  './mobile-sales-support-home.js?v=bbui-1b425cc43557ce59',
   './pwa-install.js?v=20261024-mobileperf1',
   './mobile-module-transition-v3.js?v=20261024-module-transition1',
   './bb-web-push-client-v1.js?v=20261025-webpush-v1',
@@ -73,9 +73,9 @@ self.addEventListener('install',event=>{
     // Other decorations remain optional; old worker stays active on failed install.
     const critical=new Set([
       './mobile-offline-workspace-v1.js?v=20261028-offline-first1',
-      './mobile.js?v=bbui-e908a4315912299b',
-      './mobile-main-menu-stockcontrol-v5.js?v=bbui-e908a4315912299b',
-      './mobile-sales-support-home.js?v=bbui-e908a4315912299b'
+      './mobile.js?v=bbui-1b425cc43557ce59',
+      './mobile-main-menu-stockcontrol-v5.js?v=bbui-1b425cc43557ce59',
+      './mobile-sales-support-home.js?v=bbui-1b425cc43557ce59'
     ]);
     await Promise.all([...critical].map(path=>
       cache.add(new Request(new URL(path,self.registration.scope),{cache:'reload'}))
