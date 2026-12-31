@@ -1,0 +1,123 @@
+name: Publish verified V91 Android development update
+on:
+  push:
+    branches: [android-v91-dev-update]
+    paths: [".github/workflows/publish-v91-development-update.yml"]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: bb-bundled-dev-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/android-v91-dev-update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve the exact signed and build-verified V91 candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          gh run view 52982866295 --json conclusion,headSha > run.json
+          gh api "repos/$GH_REPO/actions/artifacts/18337930031" > artifact.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open("run.json"))
+          assert r["conclusion"]=="success" and r["headSha"]=="3370180d99f7fbf52c2e9738264463bb9ee667ce"
+          a=json.load(open("artifact.json"))
+          assert a["id"]==18337930031 and a["name"]=="BIG-BROTHER-v3.0.91-security-assessment" and not a["expired"]
+          assert a["workflow_run"]["id"]==52982866295 and a["workflow_run"]["head_sha"]=="3370180d99f7fbf52c2e9738264463bb9ee667ce"
+          assert a["digest"]=="sha256:824a8a248f241f5605c9395876d290a6d306963e62ecf4d19c2c5c4f9a46d92a"
+          PY
+          gh run download 52982866295 --name BIG-BROTHER-v3.0.91-security-assessment --dir release-files
+          cd release-files
+          sha256sum -c BIG-BROTHER-v3.0.91-review.apk.sha256
+          echo "248febacc3cb835ed03c6016bc8cb81353f0c5385e8fd53611d5d80da60c490f  BIG-BROTHER-v3.0.91-review.apk" | sha256sum -c -
+          mv BIG-BROTHER-v3.0.91-review.apk BIG-BROTHER-Online-Bundled-DEV-30091.apk
+      - name: Verify shortage assets and preserve prior damage expiry and invoice engine
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTEST'
+          import zipfile
+          z=zipfile.ZipFile("release-files/BIG-BROTHER-Online-Bundled-DEV-30091.apk")
+          def read(p):return z.read("assets/big-brother-dashboard/"+p).decode()
+          assert 'physical-stock-control-v2.js?v=2.15' in read("physical-stock-control.html")
+          js=read("physical-stock-control-v2.js")
+          for token in ('save_entry','customerSuggestions','countEntryTable','recentMovements','displayDateInput','openCalendar','Number(s.closing)!==0'):
+              assert token in js
+          import re
+          for scope,prefix in (('', 'bb-mobile-shell-'),('offline-test/','bb-mobile-preview-shell-')):
+              html=read(scope+'mobile.html')
+              v=re.search(r'mobile-main-menu-stockcontrol-v5\.js\?v=(bbui-[a-f0-9]{16})',html).group(1)
+              assert "const CACHE='"+prefix+v+"';" in read(scope+'sw.js')
+              for f in ('mobile.js','mobile-main-menu-stockcontrol-v5.js'):
+                  assert 'Outstanding Stock Loan' in read(scope+f) and 'Pending Borrowed Stock' not in read(scope+f)
+                  assert f+'?v='+v in html and f+'?v='+v in read(scope+'sw.js')
+          import hashlib
+          def stock(p):return z.read("assets/big-brother-stock-managemenet/"+p)
+          assert hashlib.sha256(stock("stock-flow.js")).hexdigest()=="8067858f91a6bc3c5a99f527dd52ff0bf213e6a7619e365e51ba07ed2e0283dc"
+          assert all(b"stock-flow.js?v=20261230-damage-expiry1" in stock(n) for n in ("index.html","mobile.html"))
+          for scope in ("","offline-test/"):
+              assert "big-brother-stock-managemenet/mobile.html?embed=1&v=20261230-damage-expiry1" in read(scope+"mobile-main-menu-stockcontrol-v5.js")
+          def inv(p):return z.read("assets/big-brother-invoice-generator/"+p).decode()
+          adapter=inv("supabase-adapter.js")
+          assert all(x in adapter for x in ("bbCustomerListForLocation","bb_sales_search_other_location_customers_v2","bbInvalidateCustomerList","bbCustomerSearchText"))
+          assert "bbCustomerSearchTimer" not in adapter
+          v=re.search(r'supabase-adapter\.js\?v=(bbui-[a-f0-9]{16})',inv("mobile.html")).group(1)
+          assert all("supabase-adapter.js?v="+v in inv(f) and "desktop-source-v20260924-invoiceseq1.html?v="+v in inv(f) for f in ("index.html","mobile.html"))
+          assert 'big-brother-invoice-generator/mobile.html?embed=1&v='+v in read("mobile-main-menu-stockcontrol-v5.js")
+          import json,pathlib
+          pins=json.loads(pathlib.Path('android-bundled-source-prep/tools/shortage-v91-pins.json').read_text())
+          assert len(pins)==28 and all(hashlib.sha256(z.read(p['path'])).hexdigest()==p['after'] for p in pins)
+          assert b'allowShortage:shortage' in z.read('assets/big-brother-daily-cash-collection/legacy-google-v4.7.html')
+          assert b'bb_staff_relation_admin_decide_payment_v3' in z.read('assets/big-brother-admin-work/staff-request-cash-settlement-v1.js')
+          assert b'shortageSettlements' in z.read('assets/big-brother-staff-relation/staff-relation-mobile-payment-history-v4.js')
+          PYTEST
+      - name: Publish only to the existing Android development update channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd release-files
+          tag=bundled-online-dev
+          file=BIG-BROTHER-Online-Bundled-DEV-30091.apk
+          gh release view "$tag" --json isDraft,isPrerelease,assets > release.json
+          gh release download "$tag" --pattern bb-mobile-update.json --dir .
+          python3 - <<'PY'
+          import json
+          r=json.load(open("release.json"))
+          assert r["isPrerelease"] and not r["isDraft"]
+          f=json.load(open("bb-mobile-update.json"))
+          assert f["versionCode"]==30090 and f["sha256"]=="2bd12ec977c8b3825e5f2d90ebfc8940c8e0fb12f58e6ea0d08bfc3e27b0321c"
+          assert f["package"]=="com.bigbrother.online.bundleddev" and f["channel"]=="bundled-online-dev"
+          assert f["name"]=="BIG-BROTHER-Online-Bundled-DEV-30090.apk"
+          assert any(a["name"]==f["name"] for a in r["assets"])
+          assert not any(a["name"]=="BIG-BROTHER-Online-Bundled-DEV-30091.apk" for a in r["assets"])
+          PY
+          gh release upload "$tag" "$file"
+          mkdir -p check-apk
+          gh release download "$tag" --pattern "$file" --dir check-apk
+          cmp "$file" "check-apk/$file"
+          python3 - <<'PY'
+          import json,pathlib,hashlib
+          p=pathlib.Path("BIG-BROTHER-Online-Bundled-DEV-30091.apk")
+          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest=="248febacc3cb835ed03c6016bc8cb81353f0c5385e8fd53611d5d80da60c490f"
+          f=json.load(open("bb-mobile-update.json"))
+          f.update(versionCode=30091,name=p.name,size=p.stat().st_size,sha256=digest,url="https://github.com/angsokhey11-cloud/big-brother-dashboard/releases/download/bundled-online-dev/"+p.name)
+          pathlib.Path("bb-mobile-update.json").write_text(json.dumps(f,separators=(",",":"))+"\n")
+          PY
+          gh release upload "$tag" bb-mobile-update.json --clobber
+          mkdir -p check-feed
+          gh release download "$tag" --pattern bb-mobile-update.json --dir check-feed
+          cmp bb-mobile-update.json check-feed/bb-mobile-update.json
+          cat check-feed/bb-mobile-update.json
+          echo "Published exact signed V91 candidate and verified Android update feed."
