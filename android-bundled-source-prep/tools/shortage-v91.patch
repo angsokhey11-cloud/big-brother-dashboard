@@ -1,0 +1,881 @@
+diff --git a/assets/big-brother-admin-work/index.html b/assets/big-brother-admin-work/index.html
+index e9c9c55..e446829 100644
+--- a/assets/big-brother-admin-work/index.html
++++ b/assets/big-brother-admin-work/index.html
+@@ -27,7 +27,7 @@
+       const staffResponse=await fetch('staff-request.html?v=20261106-approved-driver-hide1',{cache:'default'});
+       if(!staffResponse.ok)throw new Error('Could not load Staff Request workspace.');
+       let staffHtml=await staffResponse.text();
+-      const cashPatch='<scr'+'ipt src="staff-request-cash-settlement-v1.js?v=20260926-v1"></scr'+'ipt>';
++      const cashPatch='<scr'+'ipt src="staff-request-cash-settlement-v1.js?v=20260926-v1-shortage1"></scr'+'ipt>';
+       const bodyClose=staffHtml.toLowerCase().lastIndexOf('</body>');
+       if(bodyClose<0)throw new Error('Staff Request source is missing </body>.');
+       staffHtml=staffHtml.slice(0,bodyClose)+cashPatch+'\n'+staffHtml.slice(bodyClose);
+@@ -35,7 +35,7 @@
+       return;
+     }
+ 
+-    const response=await fetch('legacy-google-v6.5.html?v=20261119-dc-date-location1',{cache:'default'});
++    const response=await fetch('legacy-google-v6.5.html?v=20261219-consolidated-ar3-shortage1',{cache:'default'});
+     if(!response.ok)throw new Error('Could not load Admin Work source.');
+     let html=await response.text();
+ 
+diff --git a/assets/big-brother-admin-work/legacy-google-v6.5.html b/assets/big-brother-admin-work/legacy-google-v6.5.html
+index 3994220..894b38a 100644
+--- a/assets/big-brother-admin-work/legacy-google-v6.5.html
++++ b/assets/big-brother-admin-work/legacy-google-v6.5.html
+@@ -1944,6 +1944,8 @@ function openPendingDailyCashReview(requestId){
+         : "Accept will add the physical USD/KHR to Cash Vault."
+     }`;
+ 
++  if(num(r.shortageUSD)>0)$("dcReviewTotals").innerHTML+=`<hr><strong style="color:#a4262c">Cash shortage: −${money(r.shortageUSD,"USD")}</strong><br>${esc(r.shortageReason||r.note||"")}<br>Accept actual cash only and open shortage for separate review. No automatic deduction.`;
++  $("dcAcceptBtn").textContent=num(r.shortageUSD)>0?"Accept with shortage":"✓ Accept";
+   $("dcBankReview").innerHTML=`
+     <div class="dc-info-row"><span>Close Method</span><strong>${esc(r.closeMethod||"-")}</strong></div>
+     <div class="dc-info-row"><span>Closing Exchange Rate</span><strong>${num(r.closingRate).toLocaleString()}</strong></div>
+@@ -1968,7 +1970,7 @@ async function acceptPendingDailyCash(){
+   if(!currentDailyCashCollectionRequest)return;
+   const r=currentDailyCashCollectionRequest;
+ 
+-  const message=r.closeMethod==="Deposit to Company Bank"
++  const message=num(r.shortageUSD)>0?`Accept actual cash and record ${money(r.shortageUSD,"USD")} shortage for separate review? No staff deduction is authorized.`:r.closeMethod==="Deposit to Company Bank"
+     ? `Accept ${r.requestId} and record the direct company-bank deposit?`
+     : `Accept ${r.requestId} and add the physical USD/KHR to Cash Vault?`;
+ 
+@@ -1987,7 +1989,7 @@ async function acceptPendingDailyCash(){
+       action:"dccApproveRequest",
+       requestData:JSON.stringify({
+         sessionToken,
+-        requestId:r.requestId
++        requestId:r.requestId,acceptShortage:num(r.shortageUSD)>0
+       })
+     });
+ 
+diff --git a/assets/big-brother-admin-work/pending-daily-cash-mobile.html b/assets/big-brother-admin-work/pending-daily-cash-mobile.html
+index f4f242b..e991650 100644
+--- a/assets/big-brother-admin-work/pending-daily-cash-mobile.html
++++ b/assets/big-brother-admin-work/pending-daily-cash-mobile.html
+@@ -72,8 +72,8 @@ function render(){const v=visible();let inv=0,u=0,k=0;v.forEach(r=>{inv+=num(r.i
+ async function load(){try{await assertPermission();const d=await rpc('bb_admin_pending_daily_cash');requests=Array.isArray(d?.requests)?d.requests:[];render();$('boot').classList.add('hidden')}catch(e){$('bootCard').innerHTML='Could not open Pending Daily Cash Request<span>'+esc(e?.message||e)+'</span>'}}
+ function showError(t){$('reviewError').textContent=t;$('reviewError').classList.toggle('show',!!t)}
+ function infoRow(label,value,cls=''){return `<div class="infoRow"><span>${esc(label)}</span><strong class="${cls}">${value}</strong></div>`}
+-function openReview(id){current=requests.find(r=>String(r.requestId||r.closeId)===String(id))||null;if(!current)return;const r=current,ivs=Array.isArray(r.invoices)?r.invoices:[];$('reviewModal').classList.add('show');$('reviewSub').textContent=r.requestId||r.closeId||id;$('reviewSummary').innerHTML=`<div class="mini"><small>Salesperson</small><strong>${esc(r.salesman||'-')}</strong></div><div class="mini"><small>Invoice Date</small><strong>${esc(dcInvoiceDateRange(r))}</strong></div><div class="mini"><small>Location</small><strong>${esc(dcRequestLocations(r))}</strong></div><div class="mini"><small>Status</small><strong>${esc(r.status||'Pending')}</strong></div><div class="mini"><small>Expected USD</small><strong>${usd(r.expectedUSD)}</strong></div><div class="mini"><small>Actual Equivalent</small><strong>${usd(r.actualEquivalentUSD)}</strong></div><div class="mini"><small>Cash USD</small><strong>${usd(r.actualCashUSD)}</strong></div><div class="mini"><small>Cash KHR</small><strong>${khr(r.actualCashKHR)}</strong></div>`;$('invoiceList').innerHTML=ivs.length?ivs.map(x=>`<div class="invoice"><div class="invTop"><span>${esc(x.invoiceNo||'-')}</span><span>${esc(String(x.currency||'USD').toUpperCase())} ${num(x.amount).toLocaleString()}</span></div><div class="invSub"><span>${esc(x.customer||'-')}</span><span>${esc(dcLocationLabel(x))}</span><span>${esc(showAdminDate(x.invoiceDate))}</span><span>Expected ${usd(x.expectedUSD)}</span></div></div>`).join(''):'<div class="empty">No invoice details.</div>';$('cashInfo').innerHTML=infoRow('Closing Rate',num(r.closingRate).toLocaleString())+infoRow('Difference USD',usd(r.differenceUSD),Math.abs(num(r.differenceUSD))<=.05?'good':'warn')+infoRow('Close Method',esc(r.closeMethod||'-'))+infoRow('Company Bank',esc(r.bankAccount||'-'))+infoRow('Transaction ID',esc(r.transactionId||'-'))+infoRow('Bank Deposit USD',usd(r.bankDepositUSD))+infoRow('Bank Difference USD',usd(r.bankDifferenceUSD),Math.abs(num(r.bankDifferenceUSD))<=.05?'good':'warn')+infoRow('Note',esc(r.note||'-'));$('rejectReason').value='';showError('');$('reviewActions').style.display=canApprove?'grid':'none'}
+-async function approve(){if(!current)return;const b=$('approveBtn');b.disabled=true;b.textContent='Approving…';showError('');try{const d=await rpc('bb_admin_approve_daily_cash',{p_payload:{requestId:current.requestId||current.closeId}});if(d?.success===false)throw new Error(d?.error||'Could not approve request.');$('reviewModal').classList.remove('show');current=null;await load()}catch(e){showError(e?.message||e)}finally{b.disabled=false;b.textContent='Approve Request'}}
++function openReview(id){current=requests.find(r=>String(r.requestId||r.closeId)===String(id))||null;if(!current)return;const r=current,ivs=Array.isArray(r.invoices)?r.invoices:[];$('reviewModal').classList.add('show');$('reviewSub').textContent=r.requestId||r.closeId||id;$('reviewSummary').innerHTML=`<div class="mini"><small>Salesperson</small><strong>${esc(r.salesman||'-')}</strong></div><div class="mini"><small>Invoice Date</small><strong>${esc(dcInvoiceDateRange(r))}</strong></div><div class="mini"><small>Location</small><strong>${esc(dcRequestLocations(r))}</strong></div><div class="mini"><small>Status</small><strong>${esc(r.status||'Pending')}</strong></div><div class="mini"><small>Expected USD</small><strong>${usd(r.expectedUSD)}</strong></div><div class="mini"><small>Actual Equivalent</small><strong>${usd(r.actualEquivalentUSD)}</strong></div><div class="mini"><small>Cash USD</small><strong>${usd(r.actualCashUSD)}</strong></div><div class="mini"><small>Cash KHR</small><strong>${khr(r.actualCashKHR)}</strong></div>`;$('invoiceList').innerHTML=ivs.length?ivs.map(x=>`<div class="invoice"><div class="invTop"><span>${esc(x.invoiceNo||'-')}</span><span>${esc(String(x.currency||'USD').toUpperCase())} ${num(x.amount).toLocaleString()}</span></div><div class="invSub"><span>${esc(x.customer||'-')}</span><span>${esc(dcLocationLabel(x))}</span><span>${esc(showAdminDate(x.invoiceDate))}</span><span>Expected ${usd(x.expectedUSD)}</span></div></div>`).join(''):'<div class="empty">No invoice details.</div>';$('cashInfo').innerHTML=infoRow('Closing Rate',num(r.closingRate).toLocaleString())+infoRow('Difference USD',usd(r.differenceUSD),Math.abs(num(r.differenceUSD))<=.05?'good':'warn')+infoRow('Close Method',esc(r.closeMethod||'-'))+infoRow('Company Bank',esc(r.bankAccount||'-'))+infoRow('Transaction ID',esc(r.transactionId||'-'))+infoRow('Bank Deposit USD',usd(r.bankDepositUSD))+infoRow('Bank Difference USD',usd(r.bankDifferenceUSD),Math.abs(num(r.bankDifferenceUSD))<=.05?'good':'warn')+infoRow('Note',esc(r.note||'-'))+(num(r.shortageUSD)>0?infoRow('Cash shortage',usd(r.shortageUSD)+' · Separate admin review','warn')+infoRow('Reason',esc(r.shortageReason||r.note||'-')):'');$('approveBtn').textContent=num(r.shortageUSD)>0?'Accept with shortage':'Approve Request';$('rejectReason').value='';showError('');$('reviewActions').style.display=canApprove?'grid':'none'}
++async function approve(){if(!current)return;const shortage=num(current.shortageUSD)>0;if(shortage&&!confirm('Accept actual cash and record the shortage for separate review? No staff deduction is authorized.'))return;const b=$('approveBtn');b.disabled=true;b.textContent='Approving…';showError('');try{const d=await rpc('bb_admin_approve_daily_cash',{p_payload:{requestId:current.requestId||current.closeId,acceptShortage:shortage}});if(d?.success===false)throw new Error(d?.error||'Could not approve request.');$('reviewModal').classList.remove('show');current=null;await load()}catch(e){showError(e?.message||e)}finally{b.disabled=false;b.textContent='Approve Request'}}
+ async function reject(){if(!current)return;const reason=$('rejectReason').value.trim();if(!reason)return showError('Please enter a reject reason.');const b=$('rejectBtn');b.disabled=true;b.textContent='Rejecting…';showError('');try{const d=await rpc('bb_admin_reject_daily_cash',{p_payload:{requestId:current.requestId||current.closeId,reason}});if(d?.success===false)throw new Error(d?.error||'Could not reject request.');$('reviewModal').classList.remove('show');current=null;await load()}catch(e){showError(e?.message||e)}finally{b.disabled=false;b.textContent='Reject'}}
+ $('search').oninput=render;$('salesmanFilter').oninput=render;$('refreshBtn').onclick=load;$('filterBtn').onclick=()=>{$('filterBackdrop').classList.add('show');$('filterDrawer').classList.add('show')};const closeFilters=()=>{$('filterBackdrop').classList.remove('show');$('filterDrawer').classList.remove('show')};$('filterBackdrop').onclick=closeFilters;$('doneFilterBtn').onclick=closeFilters;$('clearFilterBtn').onclick=()=>{$('salesmanFilter').value='';render()};const closeDailyReview=()=>{if($('approveBtn').disabled||$('rejectBtn').disabled)return;$('reviewModal').classList.remove('show');current=null};$('closeReview').onclick=closeDailyReview;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&$('reviewModal').classList.contains('show')&&!$('approveBtn').disabled&&!$('rejectBtn').disabled){e.preventDefault();e.stopPropagation();closeDailyReview()}});$('reviewModal').onclick=e=>{if(e.target===$('reviewModal'))closeDailyReview()};$('approveBtn').onclick=approve;$('rejectBtn').onclick=reject;$('backBtn').onclick=()=>{try{history.back()}catch(_){location.href='https://app.bigbrother.test/big-brother-dashboard/mobile.html'}};await load();
+ })();
+diff --git a/assets/big-brother-admin-work/staff-request-cash-settlement-v1.js b/assets/big-brother-admin-work/staff-request-cash-settlement-v1.js
+index 92e9f36..7d89c96 100644
+--- a/assets/big-brother-admin-work/staff-request-cash-settlement-v1.js
++++ b/assets/big-brother-admin-work/staff-request-cash-settlement-v1.js
+@@ -10,7 +10,10 @@ const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+ 
+ let selected=null;
+ let requestRow=null;
+-let balanceLoading=false;
++let balanceLoading=false,eligibleShortages=[],shortageContextLoading=false;
++const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
++const day=v=>{const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]+'-'+m[1]:String(v||'')};
++const dateRange=r=>day(r.saleFrom)+(r.saleTo&&r.saleTo!==r.saleFrom?' – '+day(r.saleTo):'');
+ 
+ function pageConfig(){
+   const source=[...document.scripts].map(s=>s.textContent||'').join('\n');
+@@ -129,7 +132,7 @@ function target(){
+   const amount=selected?.kind==='special'
+     ? num($('approvedAmount')?.value)
+     : num(requestRow.requestedAmount);
+-  return {currency,amount};
++  return {currency,amount:Math.round((amount-(selected?.kind==='payment'?shortageTotal():0))*100)/100};
+ }
+ function cash(){
+   return {
+@@ -212,6 +215,42 @@ function validate(){
+   return a;
+ }
+ 
++function selectedShortages(){
++ return [...document.querySelectorAll('#bbShortageBox input[data-shortage-index]')].map(el=>({closeId:eligibleShortages[Number(el.dataset.shortageIndex)]?.closeId,amount:Number(el.value||0),max:Number(el.max)})).filter(x=>x.amount!==0);
++}
++function shortageTotal(){return Math.round(selectedShortages().reduce((sum,x)=>sum+(Number.isFinite(x.amount)?x.amount:0),0)*100)/100}
++function renderShortageBox(rows){
++ eligibleShortages=rows||[];
++ let box=$('bbShortageBox');if(!box){box=document.createElement('div');box.id='bbShortageBox';box.style.cssText='margin:10px 0;padding:12px;border:1px solid #cbdced;border-radius:10px;background:#f5f9fe;color:#173f77';$('paymentFields')?.prepend(box)}
++ box.hidden=!(selected?.kind==='payment'&&requestRow?.currency==='USD'&&eligibleShortages.length);
++ box.innerHTML=box.hidden?'':'<strong>Cash shortage settlement (optional)</strong><p style="font-size:12px">Only documented authorized recovery is available. Enter the amount to settle; leave at zero for normal payment.</p>'+
++ eligibleShortages.map((r,i)=>'<label style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin:8px 0"><span>'+esc(dateRange(r)+' · '+r.location)+' <b>−'+fmt(r.eligible,'USD')+'</b></span><input aria-label="Amount to settle" style="width:95px" type="number" inputmode="decimal" min="0" max="'+num(r.eligible)+'" step="0.01" value="0" data-shortage-index="'+i+'"></label>').join('')+
++ '<p id="bbShortageNet" style="font-weight:bold"></p><label style="display:block;font-size:12px"><input type="checkbox" id="bbShortageConfirm"> I verified the documented lawful recovery and actual net payout.</label>';
++ const update=()=>{const v=shortageTotal();$('bbShortageNet').textContent='Gross earnings '+fmt(requestRow.requestedAmount,'USD')+' · Settlement −'+fmt(v,'USD')+' · Net payout '+fmt(target().amount,'USD');$('bbShortageConfirm').checked=false;showForMethod(true)};
++ box.querySelectorAll('input[data-shortage-index]').forEach(el=>el.addEventListener('input',update));if(!box.hidden)update();
++}
++function openShortageReview(){
++ let dialog=$('bbShortageReview');if(!dialog){
++ dialog=document.createElement('dialog');dialog.id='bbShortageReview';dialog.style.cssText='width:min(780px,94vw);max-height:85vh;overflow:auto;border:1px solid #cbdced;border-radius:12px;padding:18px;background:white;color:#163b66;box-shadow:0 12px 50px #15284855';
++ dialog.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><h3>Cash Shortage Review</h3><button class="btn secondary" id="bbShortageClose">Close</button></div><p>Review evidence and applicable legal authorization before allowing recovery. A cash close does not establish staff liability.</p><div id="bbShortageReviewRows"></div><p id="bbShortageReviewStatus" role="status"></p>';
++ document.body.appendChild(dialog);$('bbShortageClose').onclick=()=>dialog.close();
++ }
++ if(!dialog.open)dialog.showModal();loadShortageReview();
++}
++async function loadShortageReview(){
++ const list=$('bbShortageReviewRows'),status=$('bbShortageReviewStatus');list.textContent='Loading shortages…';status.textContent='';
++ try{
++ const d=await rpc('bb_cash_shortage_list_v1',{p_staff_id:null});const rows=d.shortages||[];
++ list.innerHTML=rows.length?rows.map((r,i)=>'<section style="padding:12px 0;border-top:1px solid #d7e2eb"><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between"><strong>'+esc(r.staffName)+' · '+esc(dateRange(r)+' · '+r.location)+'</strong><strong>−'+fmt(r.amount,'USD')+'</strong></div><small>'+esc(r.status)+' · Settled '+fmt(r.settled,'USD')+' · Authorized remaining '+fmt(r.eligible,'USD')+'</small><p style="margin:6px 0">'+esc(r.reason)+'</p>'+(['OPEN','ON_HOLD','RECOVERABLE'].includes(r.status)?'<label>Authorized cumulative recovery (USD)<input type="number" min="0" max="'+num(r.amount)+'" step="0.01" value="'+(num(r.settled)+num(r.eligible)).toFixed(2)+'" data-cap="'+i+'" style="display:block;width:120px"></label><label style="display:block;margin-top:6px">Investigation / lawful authorization reference or hold reason<textarea data-basis="'+i+'" rows="2" style="display:block;width:100%;box-sizing:border-box" placeholder="Document evidence and legal authorization">'+esc(r.reviewBasis||'')+'</textarea></label><div style="display:flex;gap:8px;margin-top:8px"><button class="btn secondary" data-hold="'+i+'">Hold</button><button class="btn primary" data-authorize="'+i+'">Authorize recovery</button></div>':'')+'</section>').join(''):'No recorded cash shortages.';
++ list.querySelectorAll('[data-hold],[data-authorize]').forEach(btn=>btn.onclick=async()=>{
++ const authorize=btn.hasAttribute('data-authorize'),i=Number(authorize?btn.dataset.authorize:btn.dataset.hold),r=rows[i],basis=clean(list.querySelector('[data-basis="'+i+'"]').value),cap=Number(list.querySelector('[data-cap="'+i+'"]').value);
++ if(basis.length<5){status.textContent='Document the review and authorization or hold reason.';return}
++ if(authorize&&(!Number.isFinite(cap)||cap<=num(r.settled)||cap>num(r.amount))){status.textContent='Enter a valid cumulative amount above settled and at most the shortage.';return}
++ if(authorize&&!(window.bbConfirm?await window.bbConfirm('Authorize only the documented lawful recovery amount '+fmt(cap,'USD')+'?',{title:'Authorize recovery',okText:'Authorize',cancelText:'Cancel'}):confirm('Confirm documented lawful recovery?')))return;
++ btn.disabled=true;try{await rpc('bb_cash_shortage_review_v1',{p_close_id:r.closeId,p_authorized_usd:authorize?cap:0,p_basis:basis,p_action:authorize?'AUTHORIZE':'HOLD'});await loadShortageReview()}catch(e){status.textContent=e.message;btn.disabled=false}
++ });
++ }catch(e){list.textContent='Could not load shortages: '+e.message}
++}
+ async function loadRequest(kind,id){
+   const d=await rpc('bb_staff_relation_admin_requests',{p_limit:200});
+   const list=kind==='special'?(d.specialRequests||[]):(d.paymentRequests||[]);
+@@ -222,24 +261,33 @@ document.addEventListener('click',event=>{
+   const review=event.target.closest?.('.review[data-kind][data-id]');
+   if(!review)return;
+   const kind=clean(review.dataset.kind);
+-  if(kind!=='special'&&kind!=='payment')return;
++  if(kind!=='special'&&kind!=='payment'){selected=null;requestRow=null;eligibleShortages=[];shortageContextLoading=false;return;}
+   selected={kind,id:Number(review.dataset.id)};
+-  requestRow=null;
++  requestRow=null;eligibleShortages=[];shortageContextLoading=true;
++  if($('bbShortageBox')){$('bbShortageBox').hidden=true;$('bbShortageBox').replaceChildren()}
++  const context=selected;
+   setTimeout(async()=>{
+     try{
+-      requestRow=await loadRequest(selected.kind,selected.id);
+-      ensureBox();
++      const row=await loadRequest(context.kind,context.id);
++      if(selected!==context)return;
++      requestRow=row;ensureBox();
++      if(context.kind==='payment'&&row?.currency==='USD'){
++        try{const d=await rpc('bb_cash_shortage_list_v1',{p_staff_id:row.staffId});if(selected!==context)return;renderShortageBox((d.shortages||[]).filter(r=>num(r.eligible)>0));}catch(error){if(selected===context)console.warn('Cash shortage list:',error)}
++      }
+       showForMethod(true);
+     }catch(error){
+       console.warn('BIG BROTHER actual cash request context:',error);
+-    }
++    }finally{if(selected===context)shortageContextLoading=false}
+   },30);
+ },true);
+ 
+ document.addEventListener('click',async event=>{
+   const btn=event.target.closest?.('#approveBtn');
+-  if(!btn||!selected||!requestRow)return;
+-  if(clean($('paymentMethod')?.value).toLowerCase()!=='cash')return;
++  if(!btn||!selected)return;
++  if(shortageContextLoading){event.preventDefault();event.stopImmediatePropagation();$('modalStatus').textContent='Loading payment and shortage details…';return}
++  if(!requestRow)return;
++  const method=clean($('paymentMethod')?.value),isCash=method.toLowerCase()==='cash',settlements=selected.kind==='payment'?selectedShortages():[];
++  if(!isCash&&!settlements.length)return;
+ 
+   event.preventDefault();
+   event.stopPropagation();
+@@ -252,8 +300,11 @@ document.addEventListener('click',async event=>{
+   if(status){status.textContent='';status.classList.remove('error')}
+ 
+   try{
+-    const a=validate();
+-    const method='Cash';
++    if(settlements.length){
++      if(settlements.some(x=>!x.closeId||!Number.isFinite(x.amount)||x.amount<=0||x.amount>x.max||Math.abs(x.amount*100-Math.round(x.amount*100))>1e-6)||target().amount<=0)throw Error('Enter valid authorized amounts leaving a positive net payout.');
++      if(!$('bbShortageConfirm')?.checked)throw Error('Confirm documented lawful recovery and the actual net payout.');
++    }
++    const a=isCash?validate():{usd:0,khr:0,rate:num($('exchangeRate')?.value)||1};
+     const ref=clean($('referenceNo')?.value)||null;
+     const note=clean($('adminNote')?.value)||null;
+     let result;
+@@ -272,6 +323,8 @@ document.addEventListener('click',async event=>{
+         p_reference_no:ref,
+         p_admin_note:note
+       });
++    }else if(settlements.length){
++      result=await rpc('bb_staff_relation_admin_decide_payment_v3',{p_request_id:selected.id,p_payment_method:method,p_exchange_rate:a.rate||1,p_actual_cash_usd:a.usd,p_actual_cash_khr:a.khr,p_reference_no:ref,p_admin_note:note,p_shortages:settlements.map(({closeId,amount})=>({closeId,amount})),p_recovery_confirmed:true});
+     }else{
+       result=await rpc('bb_staff_relation_admin_decide_payment_v2',{
+         p_request_id:selected.id,
+@@ -288,8 +341,7 @@ document.addEventListener('click',async event=>{
+     if(status){
+       status.textContent=
+         (result.requestNo||'Request')+' '+(result.status||'APPROVED')+
+-        ' · Cash paid $'+num(result.actualCashUSD).toFixed(2)+
+-        ' + ៛'+Math.round(num(result.actualCashKHR)).toLocaleString('en-US');
++        (settlements.length?' · Net paid '+fmt(result.netPaidAmount,'USD')+' · Shortage −'+fmt(result.shortageSettlementUSD,'USD'):' · Cash paid $'+num(result.actualCashUSD).toFixed(2)+' + ៛'+Math.round(num(result.actualCashKHR)).toLocaleString('en-US'));
+       status.classList.remove('error');
+     }
+     await loadBalances();
+@@ -311,9 +363,9 @@ document.addEventListener('click',async event=>{
+ },true);
+ 
+ function boot(){
+-  ensureBox();
++  ensureBox();const anchor=$('refreshBtn');if(anchor&&!$('bbShortageReviewBtn')){const b=document.createElement('button');b.id='bbShortageReviewBtn';b.type='button';b.className='btn secondary';b.textContent='Cash Shortages';b.onclick=openShortageReview;anchor.before(b);}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+ 
+-window.BB_STAFF_ACTUAL_CASH_BUILD='20260926-v1';
++window.BB_STAFF_ACTUAL_CASH_BUILD='20260926-v1-shortage1';
+ })();
+\ No newline at end of file
+diff --git a/assets/big-brother-admin-work/staff-request-mobile.html b/assets/big-brother-admin-work/staff-request-mobile.html
+index f0cbc5d..c39152e 100644
+--- a/assets/big-brother-admin-work/staff-request-mobile.html
++++ b/assets/big-brother-admin-work/staff-request-mobile.html
+@@ -30,7 +30,7 @@ try{
+   // Include the same cash settlement protection applied to the PC Admin Work.
+   // It uses the original secure v2 cash-payment RPCs for cash approvals.
+   h=h.replace('</body>',
+-    '<scr'+'ipt src="staff-request-cash-settlement-v1.js?v=20260926-v1"></scr'+'ipt>\n'+
++    '<scr'+'ipt src="staff-request-cash-settlement-v1.js?v=20260926-v1-shortage1"></scr'+'ipt>\n'+
+     '<scr'+'ipt src="staff-request-mobile-v1.js?v=20261103-driver-queue1"></scr'+'ipt>\n</body>');
+   document.open();
+   document.write(h);
+diff --git a/assets/big-brother-daily-cash-collection/closing-receipts-v1.js b/assets/big-brother-daily-cash-collection/closing-receipts-v1.js
+index 5cd856c..f729a6a 100644
+--- a/assets/big-brother-daily-cash-collection/closing-receipts-v1.js
++++ b/assets/big-brother-daily-cash-collection/closing-receipts-v1.js
+@@ -70,6 +70,7 @@ function renderReceipt(r){
+  '<div class="bb-receipt-splits"><span>Sales cash allocation: <b>'+money(r.salesCashUSD,'USD')+' · '+money(r.salesCashKHR,'KHR')+'</b></span><span>Old A/R invoice value: <b>'+money(r.arUSD,'USD')+' · '+money(r.arKHR,'KHR')+'</b></span>'+
+  (r.arPhysicalUSD!=null?'<span>A/R cash allocation: '+money(r.arPhysicalUSD,'USD')+' · '+money(r.arPhysicalKHR,'KHR')+'</span>':'')+
+  (Number(r.refundUSD)>0?'<span>Salesman refund deduction: '+money(r.refundUSD,'USD')+'</span>':'')+
++ (Number(r.shortageUSD)>0?'<span style="color:#a4262c">Cash shortage: <b>'+esc([r.location,[r.salesFrom,r.salesTo].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).map(day).join(' – ')].filter(Boolean).join(' · '))+' · −'+money(r.shortageUSD,'USD')+'</b> · '+(r.salesStatus==='Closed with Shortage'?'Recorded':'Pending admin review')+'</span>':'')+
+  (Number(r.closingRate)>0?'<span>Closing rate: '+esc(r.closingRate)+' KHR / USD</span>':'')+
+  (r.method==='Deposit to Company Bank'?'<span>Bank deposit: '+money(r.bankDepositUSD,'USD')+' (not a cash handover)</span>':'')+'</div></section></div>'+
+  lineTable('Cash sales invoices',r.salesLines)+lineTable('Old A/R cash collection',r.arLines)+customerRefundTable(r.customerRefundLines)+deductionTable(r.expenseLines)+
+diff --git a/assets/big-brother-daily-cash-collection/daily-cash-collection-ar-cash-v1.js b/assets/big-brother-daily-cash-collection/daily-cash-collection-ar-cash-v1.js
+index 073a56f..e46890a 100644
+--- a/assets/big-brother-daily-cash-collection/daily-cash-collection-ar-cash-v1.js
++++ b/assets/big-brother-daily-cash-collection/daily-cash-collection-ar-cash-v1.js
+@@ -367,12 +367,14 @@ async function submit(withSales){
+    throw Error('Mixed Daily Cash + A/R must use Hand Cash to Accountant. Bank deposits use the existing separate workflow.');
+   if(ids.length)window.recalculateClose();
+   const allocation=cashSplit();
++  let shortage=false;const shortageReason=String($('cashRequestNote')?.value||'').trim();
+   if(ids.length){
+    const calc=window.recalculateClose();
+    if(allocation.shortUSD||allocation.shortKHR)
+      throw Error('Insufficient physical cash for old A/R. Enter ALL collected Sales + A/R cash in the Actual USD/KHR fields.');
+    if(calc?.blockReason)throw Error(calc.blockReason);
+-   if(!calc?.matched)
++   shortage=Number.isFinite(calc?.diff)&&calc.diff<-.05&&!calc.blockReason;
++   if(!calc?.matched&&!shortage)
+      throw Error('Total physical cash must match Sales Cash (after deductions) + Old A/R. Check counted USD/KHR and closing rate.');
+    const rate=amount($('closingRate')?.value);
+    const remainderEquivalent=allocation.remainingUSD+
+@@ -380,7 +382,7 @@ async function submit(withSales){
+    const saleExpected=typeof window.expectedCloseUSD==='function'?
+      amount(window.expectedCloseUSD()):0;
+    if((allocation.remainingKHR>0&&rate<=0)||
+-     Math.abs(remainderEquivalent-saleExpected)>.05)
++     (Math.abs(remainderEquivalent-saleExpected)>.05&&!(shortage&&remainderEquivalent<saleExpected)))
+      throw Error('Cash Sales remainder does not match the original Daily Cash expected amount.');
+   }
+   if(!window.crypto?.randomUUID)throw Error('Secure request identifier unavailable; refresh the workspace.');
+@@ -392,9 +394,10 @@ async function submit(withSales){
+    refundIds:[...document.querySelectorAll('#bbRefundChoices input:checked')].map(x=>x.value),
+    expenseIds:[...document.querySelectorAll('#bbExpenseChoices input:checked')].map(x=>x.value),
+    customerRefundIds:[...document.querySelectorAll('#bbCustomerRefundChoices input:checked')].map(x=>x.value),
+-   note:String($('cashRequestNote')?.value||'').trim()
++   note:shortageReason,allowShortage:shortage,shortageReason:shortage?shortageReason:''
+   }:{invoiceIds:[]};
+-  if(ids.length&&amount($('closingRate').value)>0&&!confirm('Verify physical cash: '+fmt(allocation.total.USD,'USD')+' + '+fmt(allocation.total.KHR,'KHR')+' at '+$('closingRate').value+' KHR/USD. Submit for review?'))return;
++  if(shortage&&!shortageReason)throw Error('Enter a cash shortage explanation in Note.');
++  if(ids.length){const msg='Verify physical cash: '+fmt(allocation.total.USD,'USD')+' + '+fmt(allocation.total.KHR,'KHR')+' at '+$('closingRate').value+' KHR/USD.'+(shortage?'\nCash shortage '+fmt(Math.abs(window.recalculateClose().diff),'USD')+' — Admin review only, no automatic earnings deduction.':'')+' Submit for review?';if(!(window.bbConfirm?await window.bbConfirm(msg,{title:shortage?'Submit with shortage':'Confirm cash handover',okText:shortage?'Submit shortage':'Submit',cancelText:'Cancel'}):confirm(msg)))return;}
+   const arEntries=rows().map(r=>({invoiceId:r.invoiceId,amount:r.amount}));
+   const signature=JSON.stringify({sales:salePayload,arEntries});
+   if(signature!==pendingSignature){pendingSignature=signature;pendingToken=crypto.randomUUID();}
+@@ -483,7 +486,7 @@ window.recalculateClose=function(...args){
+  $('closeActualEquivalent').textContent=counted.KHR>0&&!(rate>0)?'Enter closing rate':fmt(counted.USD+(counted.KHR>0?counted.KHR/rate:0),'USD');
+  $('closeDifference').textContent=!Number.isFinite(diff)?'—':(diff>=0?'+':'-')+fmt(Math.abs(diff),'USD');
+  $('closeMatchStatus').textContent=missingRate&&!counted.USD&&!counted.KHR?'ENTER CASH':missingRate?'CHECK CASH / RATE':base.blockReason?(window.BBCashDeductionsReady?.()?'CHECK CASH CURRENCY':'LOADING DEDUCTIONS'):
+-  split.shortUSD||split.shortKHR?'SHORT A/R CASH':matched?'MATCHED ✓':'NOT MATCHED';
++  split.shortUSD||split.shortKHR?'SHORT A/R CASH':matched?'MATCHED ✓':Number.isFinite(diff)&&diff<-.05?'SHORTAGE — ADMIN REVIEW':'NOT MATCHED';
+  $('closeMatchStatus').style.color=matched?'#198754':'#c93c46';
+  const card=$('closeResultCard');if(card){
+   card.classList.toggle('good',matched);card.classList.toggle('bad',!matched);
+diff --git a/assets/big-brother-daily-cash-collection/index.html b/assets/big-brother-daily-cash-collection/index.html
+index 5c13c04..4e0cc06 100644
+--- a/assets/big-brother-daily-cash-collection/index.html
++++ b/assets/big-brother-daily-cash-collection/index.html
+@@ -10,7 +10,7 @@
+ <script>
+ (async function(){
+   try{
+-    const response=await fetch('legacy-google-v4.7.html?v=20261220-deduction-rate2',{cache:'no-store'});
++    const response=await fetch('legacy-google-v4.7.html?v=20261220-deduction-rate2-shortage1',{cache:'no-store'});
+     if(!response.ok)throw new Error('Could not load Daily Cash source.');
+     let html=await response.text();
+     html=html.replace('<html lang="en">','<html lang="en" data-bb-dcc-compact-selection="1">');
+@@ -38,11 +38,11 @@
+     html=html.replace('<title>BIG BROTHER — Daily Cash Collection V4.4 Responsive Close Workspace</title>','<title>BIG BROTHER — Daily Cash Collection Supabase</title>');
+     html=html.replace('Invoice History · Cash Sales Only','Supabase · Cash Sales Only');
+ 
+-    html=html.replace('</body>','<scr'+'ipt src="admin-salesman-refund-overview-v1.js?v=20261220-deduction-rate2"></scr'+'ipt></body>');
+-    html=html.replace('</body>','<scr'+'ipt src="admin-close-salesman-refunds-v1.js?v=20261225-combined"></scr'+'ipt></body>');
++    html=html.replace('</body>','<scr'+'ipt src="admin-salesman-refund-overview-v1.js?v=20261220-deduction-rate2-shortage1"></scr'+'ipt></body>');
++    html=html.replace('</body>','<scr'+'ipt src="admin-close-salesman-refunds-v1.js?v=20261225-combined-shortage1"></scr'+'ipt></body>');
+     // Shared sales + old A/R cash selection; load after existing refunds/close integrations.
+-    html=html.replace('</body>','<scr'+'ipt src="daily-cash-collection-ar-cash-v1.js?v=20261225-combined"></scr'+'ipt></body>');
+-    html=html.replace('</body>','<scr'+'ipt src="closing-receipts-v1.js?v=20261225-singlepng1"></scr'+'ipt></body>');
++    html=html.replace('</body>','<scr'+'ipt src="daily-cash-collection-ar-cash-v1.js?v=20261225-combined-shortage1"></scr'+'ipt></body>');
++    html=html.replace('</body>','<scr'+'ipt src="closing-receipts-v1.js?v=20261225-singlepng1-shortage1"></scr'+'ipt></body>');
+     document.open();document.write(html);document.close();
+   }catch(error){
+     console.error(error);
+diff --git a/assets/big-brother-daily-cash-collection/legacy-google-v4.7.html b/assets/big-brother-daily-cash-collection/legacy-google-v4.7.html
+index 4258f7e..991719f 100644
+--- a/assets/big-brother-daily-cash-collection/legacy-google-v4.7.html
++++ b/assets/big-brother-daily-cash-collection/legacy-google-v4.7.html
+@@ -1283,7 +1283,7 @@ function recalculateClose(){
+   $("closeExpectedUSD").textContent=usd(expected);
+   $("closeActualEquivalent").textContent=usd(actual);
+   $("closeDifference").textContent=(diff>=0?"+":"-")+usd(Math.abs(diff));
+-  $("closeMatchStatus").textContent=matched?"MATCHED ✓":"NOT MATCHED";
++  $("closeMatchStatus").textContent=matched?"MATCHED ✓":Number.isFinite(diff)&&diff<-.05&&$("closeMethod").value==="Hand Cash to Accountant"&&(khrCash<=0||closeRate>0)?"SHORTAGE — ADMIN REVIEW":"NOT MATCHED";
+   $("closeMatchStatus").style.color=matched?"#198754":"#c93c46";
+   const resultCard=$("closeResultCard");
+   if(resultCard){
+@@ -1498,7 +1498,8 @@ async function sendCashRequest(){
+ 
+   const calc=recalculateClose();
+ 
+-  if(!calc.matched){
++  const shortage=Number.isFinite(calc.diff)&&calc.diff<-.05&&!calc.blockReason&&!calc.missingRate&&$("closeMethod").value==="Hand Cash to Accountant"&&(num($("actualCashKHR").value)<=0||num($("closingRate").value)>0);
++  if(!calc.matched&&!shortage){
+     $("cashRequestError").textContent="Actual USD + KHR does not match the selected invoice value.";
+     $("cashRequestError").classList.add("show");
+     return;
+@@ -1540,6 +1541,12 @@ async function sendCashRequest(){
+     }
+   }
+ 
++  const shortageReason=$("cashRequestNote").value.trim();
++  if(shortage){
++    if(!shortageReason){$("cashRequestError").textContent="Enter the cash shortage explanation in Note.";$("cashRequestError").classList.add("show");$("cashRequestNote").focus();return;}
++    const message="Submit cash shortage "+usd(Math.abs(calc.diff))+" with the actual counted cash? Admin will review it separately; this does not automatically deduct staff earnings.";
++    if(!(window.bbConfirm?await window.bbConfirm(message,{title:"Submit with shortage",okText:"Submit shortage",cancelText:"Cancel"}):confirm(message)))return;
++  }
+   const invoiceIds=[...new Set(invoices.map(x=>String(x.invoiceId||"").trim()).filter(Boolean))];
+ 
+   const btn=$("sendCashRequestBtn");
+@@ -1560,7 +1567,7 @@ async function sendCashRequest(){
+       transactionId:$("closeTransactionId").value.trim(),
+       depositRate:num($("depositRate").value),
+       bankDepositUSD:num($("bankDepositUSD").value),
+-      note:$("cashRequestNote").value.trim()
++      note:shortageReason,allowShortage:shortage,shortageReason:shortage?shortageReason:""
+     };
+ 
+     const d=await apiPost({
+diff --git a/assets/big-brother-daily-cash-collection/mobile.html b/assets/big-brother-daily-cash-collection/mobile.html
+index 3dfccb9..0836616 100644
+--- a/assets/big-brother-daily-cash-collection/mobile.html
++++ b/assets/big-brother-daily-cash-collection/mobile.html
+@@ -10,7 +10,7 @@
+ <script>
+ (async function(){
+   try{
+-    const response=await fetch('legacy-google-v4.7.html?v=20261220-deduction-rate2',{cache:'no-store'});
++    const response=await fetch('legacy-google-v4.7.html?v=20261220-deduction-rate2-shortage1',{cache:'no-store'});
+     if(!response.ok)throw new Error('Could not load Daily Cash source.');
+     let html=await response.text();
+ 
+@@ -29,10 +29,10 @@
+     html=html.replace('Invoice History · Cash Sales Only','All Locations · Cash Sales Only');
+     html=html.replace('Source: Invoice History. OPEN and PENDING Cash invoices are shown. Close batches can include different Sale Dates within the same Location and Salesman. Maximum 20 rows are shown per page.','All-location Daily Cash. Function permission controls access; staff location assignment is not used. OPEN and PENDING Cash invoices are shown. Close batches can include different Sale Dates within the same Location and Salesman.');
+ 
+-    html=html.replace('</body>','<scr'+'ipt src="admin-close-salesman-refunds-v1.js?v=20261225-combined"></scr'+'ipt></body>');
++    html=html.replace('</body>','<scr'+'ipt src="admin-close-salesman-refunds-v1.js?v=20261225-combined-shortage1"></scr'+'ipt></body>');
+     // Keep the existing mobile DCC adapter/UX, then add combined A/R summary.
+-    html=html.replace('</body>','<scr'+'ipt src="daily-cash-collection-ar-cash-v1.js?v=20261225-combined"></scr'+'ipt></body>');
+-    html=html.replace('</body>','<scr'+'ipt src="closing-receipts-v1.js?v=20261225-singlepng1"></scr'+'ipt></body>');
++    html=html.replace('</body>','<scr'+'ipt src="daily-cash-collection-ar-cash-v1.js?v=20261225-combined-shortage1"></scr'+'ipt></body>');
++    html=html.replace('</body>','<scr'+'ipt src="closing-receipts-v1.js?v=20261225-singlepng1-shortage1"></scr'+'ipt></body>');
+     html=html.replace('</body>','<scr'+'ipt src="admin-salesman-refund-overview-v1.js?v=20261220-table1"></scr'+'ipt><scr'+'ipt src="mobile-daily-cash-ui.js?v=20261225-receipt"></scr'+'ipt></body>');
+     document.open();document.write(html);document.close();
+   }catch(error){
+diff --git a/assets/big-brother-dashboard/legacy-dashboard-v3.40.html b/assets/big-brother-dashboard/legacy-dashboard-v3.40.html
+index 06081de..95b698e 100644
+--- a/assets/big-brother-dashboard/legacy-dashboard-v3.40.html
++++ b/assets/big-brother-dashboard/legacy-dashboard-v3.40.html
+@@ -1381,7 +1381,7 @@
+     "sale-return": "https://app.bigbrother.test/big-brother-invoice-reversal/index.html?embed=1&v=20260924-invoiceid1",
+     "payment-history": "https://app.bigbrother.test/big-brother-payment-history/index.html?embed=1&type=invoice&v=1",
+     "daily-sale-summary": "https://app.bigbrother.test/big-brother-daily-sale-summary/index.html?embed=1&v=1",
+-    "daily-cash-collection": "https://app.bigbrother.test/big-brother-daily-cash-collection/index.html?embed=1&v=20261017-crossday1",
++    "daily-cash-collection": "https://app.bigbrother.test/big-brother-daily-cash-collection/index.html?embed=1&v=20261231-shortage1",
+     "purchase-create": "https://app.bigbrother.test/big-brother-purchase-recorder/index.html?embed=1&v=1",
+     "purchase-history": "https://app.bigbrother.test/big-brother-puchase-history/index.html?embed=1&v=1",
+     "purchase-payable": "https://app.bigbrother.test/big-brother-purchase-payable-invoice/index.html?embed=1&v=1",
+diff --git a/assets/big-brother-dashboard/mobile-main-menu-stockcontrol-v5.js b/assets/big-brother-dashboard/mobile-main-menu-stockcontrol-v5.js
+index b2d8917..101790c 100644
+--- a/assets/big-brother-dashboard/mobile-main-menu-stockcontrol-v5.js
++++ b/assets/big-brother-dashboard/mobile-main-menu-stockcontrol-v5.js
+@@ -90,7 +90,7 @@ const META={
+ };
+ 
+ const MOBILE={
+- 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261029-option-b-compact4',
++ 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261231-shortage1',
+  'physical-stock-control':'https://app.bigbrother.test/big-brother-dashboard/physical-stock-control.html?embed=1&v=2.15',
+  'stock-control-allocation':'https://app.bigbrother.test/big-brother-stock-allocation/mobile.html?embed=1&v=20261217-prefill-lock1',
+  'stock-control-batch-transfer':'https://app.bigbrother.test/big-brother-stock-allocation/batch-transfer-mobile.html?embed=1&v=20261217-prefill-lock1',
+@@ -101,7 +101,7 @@ const MOBILE={
+  'reversal-history':'https://app.bigbrother.test/big-brother-invoice-reversal/mobile-history.html?embed=1&v=20260915-1',
+  'payment-history':'https://app.bigbrother.test/big-brother-payment-history/mobile.html?embed=1&v=20261018-date1',
+  'daily-sale-summary':'https://app.bigbrother.test/big-brother-daily-sale-summary/mobile.html?embed=1&v=20260915-1',
+- 'daily-cash-collection':'https://app.bigbrother.test/big-brother-daily-cash-collection/mobile.html?embed=1&v=20261220-receipt3',
++ 'daily-cash-collection':'https://app.bigbrother.test/big-brother-daily-cash-collection/mobile.html?embed=1&v=20261231-shortage1',
+ 
+  'sales-support-add-customer':'https://app.bigbrother.test/big-brother-sales-support/add-customer-mobile.html?embed=1&v=20260915-1',
+  'sales-support-customer-map':'https://app.bigbrother.test/big-brother-customers-editor/sales-support-customer-map-mobile.html?embed=1&v=20260915-1',
+@@ -144,10 +144,10 @@ const MOBILE={
+  'daily-cash':'https://app.bigbrother.test/big-brother-expenses/daily-cash.html?embed=1&v=20260920-vaultfx1',
+  'expense-history':'https://app.bigbrother.test/big-brother-expenses/mobile-history.html?embed=1&v=20260915-1',
+ 
+- 'staff-relation':'https://app.bigbrother.test/big-brother-staff-relation/mobile.html?embed=1&v=20261025-admin-onbehalf2',
++ 'staff-relation':'https://app.bigbrother.test/big-brother-staff-relation/mobile.html?embed=1&v=20261231-shortage1',
+ 
+  'admin-pending-receivable':'https://app.bigbrother.test/big-brother-admin-work/pending-receivable-mobile.html?embed=1&v=20260920-artelegram2',
+- 'admin-pending-daily-cash':'https://app.bigbrother.test/big-brother-admin-work/pending-daily-cash-mobile.html?embed=1&v=20261018-date1',
++ 'admin-pending-daily-cash':'https://app.bigbrother.test/big-brother-admin-work/pending-daily-cash-mobile.html?embed=1&v=20261231-shortage1',
+  'admin-pending-deposit':'https://app.bigbrother.test/big-brother-admin-work/pending-deposit-mobile.html?embed=1&v=20261018-date1'
+ };
+ 
+@@ -169,7 +169,7 @@ const PC={
+  'master-expense-categories':'https://app.bigbrother.test/big-brother-master-data/expense-categories.html?embed=1&v=21',
+  'master-audit-center':'https://app.bigbrother.test/big-brother-master-data/audit-center.html?embed=1&v=20260927-1',
+  'admin-deposit-history':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=deposit-history',
+- 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261029-batch-row-mobile3',
++ 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261231-shortage1',
+  'admin-request':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=admin-request',
+  'admin-user-permissions':'https://app.bigbrother.test/big-brother-admin-work/user-permissions.html?embed=1&v=20261018-date1',
+  'notification-center':'https://app.bigbrother.test/big-brother-admin-work/company-control.html?embed=1&view=notifications&v=20261018-date1'
+diff --git a/assets/big-brother-dashboard/mobile-main-menu-v3.js b/assets/big-brother-dashboard/mobile-main-menu-v3.js
+index 2abb871..86f0878 100644
+--- a/assets/big-brother-dashboard/mobile-main-menu-v3.js
++++ b/assets/big-brother-dashboard/mobile-main-menu-v3.js
+@@ -88,7 +88,7 @@ const META={
+ };
+ 
+ const MOBILE={
+- 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261029-option-b-compact4',
++ 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261231-shortage1',
+  'stock-control-allocation':'https://app.bigbrother.test/big-brother-stock-allocation/mobile.html?embed=1&v=20261002-mobile1',
+  'stock-control-back-sale':'https://app.bigbrother.test/big-brother-stock-allocation/back-sale-mobile.html?embed=1&v=20261002-mobile1',
+  'invoice':'https://app.bigbrother.test/big-brother-invoice-generator/mobile.html?embed=1&v=bbui-8d8580c0ff9ee050',
+@@ -97,7 +97,7 @@ const MOBILE={
+  'reversal-history':'https://app.bigbrother.test/big-brother-invoice-reversal/mobile-history.html?embed=1&v=20260915-1',
+  'payment-history':'https://app.bigbrother.test/big-brother-payment-history/mobile.html?embed=1&v=20260915-1',
+  'daily-sale-summary':'https://app.bigbrother.test/big-brother-daily-sale-summary/mobile.html?embed=1&v=20260915-1',
+- 'daily-cash-collection':'https://app.bigbrother.test/big-brother-daily-cash-collection/mobile.html?embed=1&v=20261220-receipt3',
++ 'daily-cash-collection':'https://app.bigbrother.test/big-brother-daily-cash-collection/mobile.html?embed=1&v=20261231-shortage1',
+ 
+  'sales-support-add-customer':'https://app.bigbrother.test/big-brother-sales-support/add-customer-mobile.html?embed=1&v=20260915-1',
+  'sales-support-customer-map':'https://app.bigbrother.test/big-brother-customers-editor/sales-support-customer-map-mobile.html?embed=1&v=20260915-1',
+@@ -140,10 +140,10 @@ const MOBILE={
+  'daily-cash':'https://app.bigbrother.test/big-brother-expenses/daily-cash.html?embed=1&v=20260920-vaultfx1',
+  'expense-history':'https://app.bigbrother.test/big-brother-expenses/mobile-history.html?embed=1&v=20260915-1',
+ 
+- 'staff-relation':'https://app.bigbrother.test/big-brother-staff-relation/mobile.html?embed=1&v=20260927-location-compare2',
++ 'staff-relation':'https://app.bigbrother.test/big-brother-staff-relation/mobile.html?embed=1&v=20261231-shortage1',
+ 
+  'admin-pending-receivable':'https://app.bigbrother.test/big-brother-admin-work/pending-receivable-mobile.html?embed=1&v=20260920-artelegram2',
+- 'admin-pending-daily-cash':'https://app.bigbrother.test/big-brother-admin-work/pending-daily-cash-mobile.html?embed=1&v=20260915-1',
++ 'admin-pending-daily-cash':'https://app.bigbrother.test/big-brother-admin-work/pending-daily-cash-mobile.html?embed=1&v=20261231-shortage1',
+  'admin-pending-deposit':'https://app.bigbrother.test/big-brother-admin-work/pending-deposit-mobile.html?embed=1&v=20260920-vaultfx1'
+ };
+ 
+@@ -165,7 +165,7 @@ const PC={
+  'master-expense-categories':'https://app.bigbrother.test/big-brother-master-data/expense-categories.html?embed=1&v=21',
+  'master-audit-center':'https://app.bigbrother.test/big-brother-master-data/audit-center.html?embed=1&v=20260927-1',
+  'admin-deposit-history':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=deposit-history',
+- 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261029-batch-row-mobile3',
++ 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261231-shortage1',
+  'admin-request':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=admin-request',
+  'admin-user-permissions':'https://app.bigbrother.test/big-brother-admin-work/user-permissions.html?embed=1',
+  'notification-center':'https://app.bigbrother.test/big-brother-admin-work/company-control.html?embed=1&view=notifications&v=1'
+diff --git a/assets/big-brother-dashboard/mobile.html b/assets/big-brother-dashboard/mobile.html
+index 317d8a3..f100050 100644
+--- a/assets/big-brother-dashboard/mobile.html
++++ b/assets/big-brother-dashboard/mobile.html
+@@ -1614,8 +1614,8 @@ Library.
+ 
+   <script src="mobile-function-icons-v1.js?v=20261025-receivable-collection-v2-psc1"></script>
+   <script src="mobile-offline-workspace-v1.js?v=20261029-v6-liveget2"></script>
+-  <script src="mobile.js?v=bbui-8bb6e14e33d53e2b"></script>
+-  <script data-bb-main-menu-v4 src="mobile-main-menu-stockcontrol-v5.js?v=bbui-8bb6e14e33d53e2b"></script>
++  <script src="mobile.js?v=bbui-1e5264216b6a4bf3"></script>
++  <script data-bb-main-menu-v4 src="mobile-main-menu-stockcontrol-v5.js?v=bbui-1e5264216b6a4bf3"></script>
+   <script data-bb-user-overview-v4 src="mobile-user-overview.js?v=20261107-perf-overview-staff1"></script>
+   <script data-bb-navigation-v5 src="mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1"></script>
+   <script data-bb-ios-decimal-v1 src="mobile-ios-decimal-v1.js?v=20260920-iosdecimal3"></script>
+@@ -1626,7 +1626,7 @@ Library.
+   <script src="mobile-original-photo-settings-v1.js?v=20261028-photo-cache1"></script>
+   <script src="mobile-offline-modules-v1.js?v=20261128-shared-support-v1"></script>
+   <script src="mobile-universal-readonly-v1.js?v=20261128-shared-daily-v1"></script>
+-  <script src="mobile-sales-support-home.js?v=bbui-8bb6e14e33d53e2b"></script>
++  <script src="mobile-sales-support-home.js?v=bbui-1e5264216b6a4bf3"></script>
+ 
+   <script src="pwa-install.js?v=20261229-loan88"></script>
+   <script src="mobile-module-transition-v3.js?v=20261024-module-transition1"></script>
+diff --git a/assets/big-brother-dashboard/mobile.js b/assets/big-brother-dashboard/mobile.js
+index e0eff38..d06b497 100644
+--- a/assets/big-brother-dashboard/mobile.js
++++ b/assets/big-brother-dashboard/mobile.js
+@@ -31,7 +31,7 @@ const ROUTES={
+   'reversal-history':{tab:'sales',icon:'📜',label:'Reversal History',url:'https://app.bigbrother.test/big-brother-invoice-reversal/history.html?embed=1&v=20260914-1'},
+   'payment-history':{tab:'sales',icon:'💳',label:'Payment History',url:'https://app.bigbrother.test/big-brother-payment-history/index.html?embed=1&type=invoice&v=1'},
+   'daily-sale-summary':{tab:'sales',icon:'📊',label:'Daily Sale Summary',url:'https://app.bigbrother.test/big-brother-daily-sale-summary/index.html?embed=1&v=1'},
+-  'daily-cash-collection':{tab:'sales',icon:'💵',label:'Cash Collection',url:'https://app.bigbrother.test/big-brother-daily-cash-collection/mobile.html?embed=1&v=20261220-receipt3'},
++  'daily-cash-collection':{tab:'sales',icon:'💵',label:'Cash Collection',url:'https://app.bigbrother.test/big-brother-daily-cash-collection/mobile.html?embed=1&v=20261231-shortage1'},
+   'ar-your':{tab:'sales',icon:'💰',label:'My Receivables',url:'https://app.bigbrother.test/big-brother-ar/your-receivable-mobile.html?embed=1&v=20261107-ar-mobile-customer-totals-v2'},
+ 
+   'physical-stock-control':{tab:'stock',icon:'▤',label:'Physical Stock Control',url:'https://app.bigbrother.test/big-brother-dashboard/physical-stock-control.html?embed=1&v=2.15'},
+@@ -75,13 +75,13 @@ const ROUTES={
+   'products-details':{tab:'more',icon:'📦',label:'Product Details',url:'https://app.bigbrother.test/big-brother-products-editor/mobile-product-details.html?embed=1&view=details&v=20261221-order1'},
+   'master-expense-categories':{tab:'more',icon:'💸',label:'Expense Categories',url:'https://app.bigbrother.test/big-brother-master-data/expense-categories.html?embed=1&v=21'},
+   'master-audit-center':{tab:'more',icon:'🛡️',label:'Audit & Correction Center',url:'https://app.bigbrother.test/big-brother-master-data/audit-center.html?embed=1&v=20260927-2'},
+-  'staff-relation':{tab:'more',icon:'🤝',label:'Staff Relation',url:'https://app.bigbrother.test/big-brother-staff-relation/mobile.html?embed=1&v=20261025-admin-onbehalf2'},
++  'staff-relation':{tab:'more',icon:'🤝',label:'Staff Relation',url:'https://app.bigbrother.test/big-brother-staff-relation/mobile.html?embed=1&v=20261231-shortage1'},
+   // Existing admin functions were missing from the mobile routing table.
+   // Only openable by an admin or an explicitly authorized route grant.
+   // Hidden from the regular mobile menu; notification links can use them.
+   'admin-pending-receivable':{tab:'more',notificationOnly:true,icon:'',label:'Review Receivable Request',url:'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=pending-receivable'},
+   'admin-pending-daily-cash':{tab:'more',notificationOnly:true,icon:'',label:'Review Cash Request',url:'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=pending-daily-cash'},
+-  'admin-staff-request':{tab:'more',icon:'👥',label:'Staff Request',url:'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261106-approved-driver-review1'},
++  'admin-staff-request':{tab:'more',icon:'👥',label:'Staff Request',url:'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261231-shortage1'},
+   'notification-center':{tab:'more',icon:'🔔',label:'Notifications',url:'https://app.bigbrother.test/big-brother-admin-work/company-control.html?embed=1&view=notifications&v=20261029-bb-inbox1'}
+ };
+ 
+diff --git a/assets/big-brother-dashboard/offline-test/legacy-dashboard-v3.40.html b/assets/big-brother-dashboard/offline-test/legacy-dashboard-v3.40.html
+index 07b3606..041de1d 100644
+--- a/assets/big-brother-dashboard/offline-test/legacy-dashboard-v3.40.html
++++ b/assets/big-brother-dashboard/offline-test/legacy-dashboard-v3.40.html
+@@ -1380,7 +1380,7 @@
+     "sale-return": "https://app.bigbrother.test/big-brother-invoice-reversal/index.html?embed=1&v=20260924-invoiceid1",
+     "payment-history": "https://app.bigbrother.test/big-brother-payment-history/index.html?embed=1&type=invoice&v=1",
+     "daily-sale-summary": "https://app.bigbrother.test/big-brother-daily-sale-summary/index.html?embed=1&v=1",
+-    "daily-cash-collection": "https://app.bigbrother.test/big-brother-daily-cash-collection/index.html?embed=1&v=20261017-crossday1",
++    "daily-cash-collection": "https://app.bigbrother.test/big-brother-daily-cash-collection/index.html?embed=1&v=20261231-shortage1",
+     "purchase-create": "https://app.bigbrother.test/big-brother-purchase-recorder/index.html?embed=1&v=1",
+     "purchase-history": "https://app.bigbrother.test/big-brother-puchase-history/index.html?embed=1&v=1",
+     "purchase-payable": "https://app.bigbrother.test/big-brother-purchase-payable-invoice/index.html?embed=1&v=1",
+diff --git a/assets/big-brother-dashboard/offline-test/mobile-main-menu-stockcontrol-v5.js b/assets/big-brother-dashboard/offline-test/mobile-main-menu-stockcontrol-v5.js
+index 6f77d77..41092f3 100644
+--- a/assets/big-brother-dashboard/offline-test/mobile-main-menu-stockcontrol-v5.js
++++ b/assets/big-brother-dashboard/offline-test/mobile-main-menu-stockcontrol-v5.js
+@@ -98,7 +98,7 @@ const MOBILE={
+  'reversal-history':'https://app.bigbrother.test/big-brother-invoice-reversal/mobile-history.html?embed=1&v=20260915-1',
+  'payment-history':'https://app.bigbrother.test/big-brother-payment-history/mobile.html?embed=1&v=20261018-date1',
+  'daily-sale-summary':'https://app.bigbrother.test/big-brother-daily-sale-summary/mobile.html?embed=1&v=20260915-1',
+- 'daily-cash-collection':'https://app.bigbrother.test/big-brother-daily-cash-collection/mobile.html?embed=1&v=20260915-1',
++ 'daily-cash-collection':'https://app.bigbrother.test/big-brother-daily-cash-collection/mobile.html?embed=1&v=20261231-shortage1',
+ 
+  'sales-support-add-customer':'https://app.bigbrother.test/big-brother-sales-support/add-customer-mobile.html?embed=1&v=20260915-1',
+  'sales-support-customer-map':'https://app.bigbrother.test/big-brother-customers-editor/sales-support-customer-map-mobile.html?embed=1&v=20260915-1',
+@@ -141,10 +141,10 @@ const MOBILE={
+  'daily-cash':'https://app.bigbrother.test/big-brother-expenses/daily-cash.html?embed=1&v=20260920-vaultfx1',
+  'expense-history':'https://app.bigbrother.test/big-brother-expenses/mobile-history.html?embed=1&v=20260915-1',
+ 
+- 'staff-relation':'https://app.bigbrother.test/big-brother-staff-relation/mobile.html?embed=1&v=20261025-admin-onbehalf2',
++ 'staff-relation':'https://app.bigbrother.test/big-brother-staff-relation/mobile.html?embed=1&v=20261231-shortage1',
+ 
+  'admin-pending-receivable':'https://app.bigbrother.test/big-brother-admin-work/pending-receivable-mobile.html?embed=1&v=20260920-artelegram2',
+- 'admin-pending-daily-cash':'https://app.bigbrother.test/big-brother-admin-work/pending-daily-cash-mobile.html?embed=1&v=20261018-date1',
++ 'admin-pending-daily-cash':'https://app.bigbrother.test/big-brother-admin-work/pending-daily-cash-mobile.html?embed=1&v=20261231-shortage1',
+  'admin-pending-deposit':'https://app.bigbrother.test/big-brother-admin-work/pending-deposit-mobile.html?embed=1&v=20261018-date1'
+ };
+ 
+diff --git a/assets/big-brother-dashboard/offline-test/mobile-main-menu-v3.js b/assets/big-brother-dashboard/offline-test/mobile-main-menu-v3.js
+index 5c8ff7b..e48530f 100644
+--- a/assets/big-brother-dashboard/offline-test/mobile-main-menu-v3.js
++++ b/assets/big-brother-dashboard/offline-test/mobile-main-menu-v3.js
+@@ -96,7 +96,7 @@ const MOBILE={
+  'reversal-history':'https://app.bigbrother.test/big-brother-invoice-reversal/mobile-history.html?embed=1&v=20260915-1',
+  'payment-history':'https://app.bigbrother.test/big-brother-payment-history/mobile.html?embed=1&v=20260915-1',
+  'daily-sale-summary':'https://app.bigbrother.test/big-brother-daily-sale-summary/mobile.html?embed=1&v=20260915-1',
+- 'daily-cash-collection':'https://app.bigbrother.test/big-brother-daily-cash-collection/mobile.html?embed=1&v=20260915-1',
++ 'daily-cash-collection':'https://app.bigbrother.test/big-brother-daily-cash-collection/mobile.html?embed=1&v=20261231-shortage1',
+ 
+  'sales-support-add-customer':'https://app.bigbrother.test/big-brother-sales-support/add-customer-mobile.html?embed=1&v=20260915-1',
+  'sales-support-customer-map':'https://app.bigbrother.test/big-brother-customers-editor/sales-support-customer-map-mobile.html?embed=1&v=20260915-1',
+@@ -139,10 +139,10 @@ const MOBILE={
+  'daily-cash':'https://app.bigbrother.test/big-brother-expenses/daily-cash.html?embed=1&v=20260920-vaultfx1',
+  'expense-history':'https://app.bigbrother.test/big-brother-expenses/mobile-history.html?embed=1&v=20260915-1',
+ 
+- 'staff-relation':'https://app.bigbrother.test/big-brother-staff-relation/mobile.html?embed=1&v=20260927-location-compare2',
++ 'staff-relation':'https://app.bigbrother.test/big-brother-staff-relation/mobile.html?embed=1&v=20261231-shortage1',
+ 
+  'admin-pending-receivable':'https://app.bigbrother.test/big-brother-admin-work/pending-receivable-mobile.html?embed=1&v=20260920-artelegram2',
+- 'admin-pending-daily-cash':'https://app.bigbrother.test/big-brother-admin-work/pending-daily-cash-mobile.html?embed=1&v=20260915-1',
++ 'admin-pending-daily-cash':'https://app.bigbrother.test/big-brother-admin-work/pending-daily-cash-mobile.html?embed=1&v=20261231-shortage1',
+  'admin-pending-deposit':'https://app.bigbrother.test/big-brother-admin-work/pending-deposit-mobile.html?embed=1&v=20260920-vaultfx1'
+ };
+ 
+diff --git a/assets/big-brother-dashboard/offline-test/mobile.html b/assets/big-brother-dashboard/offline-test/mobile.html
+index 0d84b4a..c8c3429 100644
+--- a/assets/big-brother-dashboard/offline-test/mobile.html
++++ b/assets/big-brother-dashboard/offline-test/mobile.html
+@@ -1221,15 +1221,15 @@
+ 
+   <script src="mobile-function-icons-v1.js?v=20261025-receivable-collection-v2"></script>
+   <script src="mobile-offline-workspace-v1.js?v=20261028-offline-first1"></script>
+-  <script src="mobile.js?v=bbui-3b6317bb40790b50"></script>
+-  <script data-bb-main-menu-v4 src="mobile-main-menu-stockcontrol-v5.js?v=bbui-3b6317bb40790b50"></script>
++  <script src="mobile.js?v=bbui-9cdfa49c1c5f9e5a"></script>
++  <script data-bb-main-menu-v4 src="mobile-main-menu-stockcontrol-v5.js?v=bbui-9cdfa49c1c5f9e5a"></script>
+   <script data-bb-user-overview-v4 src="mobile-user-overview.js?v=20261028-offline-first1"></script>
+   <script data-bb-navigation-v5 src="mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1"></script>
+   <script data-bb-ios-decimal-v1 src="mobile-ios-decimal-v1.js?v=20260920-iosdecimal3"></script>
+ 
+   <script data-bb-theme-v1 src="mobile-theme-v1.js?v=20261005-angkor-login16"></script>
+ 
+-  <script src="mobile-sales-support-home.js?v=bbui-3b6317bb40790b50"></script>
++  <script src="mobile-sales-support-home.js?v=bbui-9cdfa49c1c5f9e5a"></script>
+ 
+   <script src="pwa-install.js?v=20261229-loan88"></script>
+   <script src="mobile-module-transition-v3.js?v=20261024-module-transition1"></script>
+diff --git a/assets/big-brother-dashboard/offline-test/mobile.js b/assets/big-brother-dashboard/offline-test/mobile.js
+index ec9dad7..a9a6049 100644
+--- a/assets/big-brother-dashboard/offline-test/mobile.js
++++ b/assets/big-brother-dashboard/offline-test/mobile.js
+@@ -23,7 +23,7 @@ const ROUTES={
+   'reversal-history':{tab:'sales',icon:'📜',label:'Reversal History',url:'https://app.bigbrother.test/big-brother-invoice-reversal/history.html?embed=1&v=20260914-1'},
+   'payment-history':{tab:'sales',icon:'💳',label:'Payment History',url:'https://app.bigbrother.test/big-brother-payment-history/index.html?embed=1&type=invoice&v=1'},
+   'daily-sale-summary':{tab:'sales',icon:'📊',label:'Daily Sale Summary',url:'https://app.bigbrother.test/big-brother-daily-sale-summary/index.html?embed=1&v=1'},
+-  'daily-cash-collection':{tab:'sales',icon:'💵',label:'Cash Collection',url:'https://app.bigbrother.test/big-brother-daily-cash-collection/index.html?embed=1&v=1'},
++  'daily-cash-collection':{tab:'sales',icon:'💵',label:'Cash Collection',url:'https://app.bigbrother.test/big-brother-daily-cash-collection/index.html?embed=1&v=20261231-shortage1'},
+   'ar-your':{tab:'sales',icon:'💰',label:'My Receivables',url:'https://app.bigbrother.test/big-brother-ar/your-receivable-mobile.html?embed=1&v=20261025-ar-notif-focus1'},
+ 
+   'stock-control-allocation':{tab:'stock',icon:'📦',label:'Stock Allocation',url:'https://app.bigbrother.test/big-brother-stock-allocation/mobile.html?embed=1&v=20261003-tightlines1'},
+@@ -66,7 +66,7 @@ const ROUTES={
+   'products-details':{tab:'more',icon:'📦',label:'Product Details',url:'https://app.bigbrother.test/big-brother-products-editor/index.html?embed=1&view=details&v=10'},
+   'master-expense-categories':{tab:'more',icon:'💸',label:'Expense Categories',url:'https://app.bigbrother.test/big-brother-master-data/expense-categories.html?embed=1&v=21'},
+   'master-audit-center':{tab:'more',icon:'🛡️',label:'Audit & Correction Center',url:'https://app.bigbrother.test/big-brother-master-data/audit-center.html?embed=1&v=20260927-2'},
+-  'staff-relation':{tab:'more',icon:'🤝',label:'Staff Relation',url:'https://app.bigbrother.test/big-brother-staff-relation/mobile.html?embed=1&v=20261025-admin-onbehalf2'},
++  'staff-relation':{tab:'more',icon:'🤝',label:'Staff Relation',url:'https://app.bigbrother.test/big-brother-staff-relation/mobile.html?embed=1&v=20261231-shortage1'},
+   'notification-center':{tab:'more',icon:'🔔',label:'Notifications',url:'https://app.bigbrother.test/big-brother-admin-work/company-control.html?embed=1&view=notifications&v=1'}
+ };
+ 
+diff --git a/assets/big-brother-dashboard/offline-test/pwa-install.js b/assets/big-brother-dashboard/offline-test/pwa-install.js
+index d844f48..9c632af 100644
+--- a/assets/big-brother-dashboard/offline-test/pwa-install.js
++++ b/assets/big-brother-dashboard/offline-test/pwa-install.js
+@@ -126,7 +126,7 @@ function registerWorker(){
+     window.addEventListener('focus',check);
+   }).catch(error=>console.warn('BIG BROTHER service worker:',error));
+ }
+-function loadMainMenuV4(){if(document.querySelector('script[data-bb-main-menu-v4]')||window.BBMobileRouteV4)return;const script=document.createElement('script');script.src='mobile-main-menu-v3.js?v=bbui-3b6317bb40790b50';script.async=false;script.dataset.bbMainMenuV4='1';document.body.appendChild(script)}
++function loadMainMenuV4(){if(document.querySelector('script[data-bb-main-menu-v4]')||window.BBMobileRouteV4)return;const script=document.createElement('script');script.src='mobile-main-menu-v3.js?v=bbui-9cdfa49c1c5f9e5a';script.async=false;script.dataset.bbMainMenuV4='1';document.body.appendChild(script)}
+ function loadMobilePolicy(){if(document.querySelector('script[data-bb-mobile-policy-v1]')||window.BBMobileUIPolicyV1)return;const script=document.createElement('script');script.src='mobile-ui-policy-v1.js?v=20260915-2';script.async=false;script.dataset.bbMobilePolicyV1='1';document.body.appendChild(script)}
+ function loadNavigationV5(){if(document.querySelector('script[data-bb-navigation-v5]')||window.BBMobileNavigationV5)return;const script=document.createElement('script');script.src='mobile-navigation-v5.js?v=20260920-history6';script.async=false;script.dataset.bbNavigationV5='1';document.body.appendChild(script)}
+ function loadThemeV1(){if(document.querySelector('script[data-bb-theme-v1]')||window.BBMobileThemeV1)return;const script=document.createElement('script');script.src='mobile-theme-v1.js?v=20260916-2';script.async=false;script.dataset.bbThemeV1='1';document.body.appendChild(script)}
+diff --git a/assets/big-brother-dashboard/offline-test/sw.js b/assets/big-brother-dashboard/offline-test/sw.js
+index ef0fb39..0bcbfc6 100644
+--- a/assets/big-brother-dashboard/offline-test/sw.js
++++ b/assets/big-brother-dashboard/offline-test/sw.js
+@@ -1,5 +1,5 @@
+ /* BIG BROTHER Mobile + Desktop PWA service worker V2.0 — Web Push */
+-const CACHE='bb-mobile-preview-shell-bbui-3b6317bb40790b50';
++const CACHE='bb-mobile-preview-shell-bbui-9cdfa49c1c5f9e5a';
+ const MOBILE_FILES=new Set([
+   'mobile.html','mobile-function-icons-v1.js','mobile-home-theme-v5.css','mobile.css','mobile-sales-support.css','pwa-install.css','mobile.js','mobile-offline-workspace-v1.js','mobile-user-overview.js',
+   'mobile-sales-support-home.js','pwa-install.js','mobile-main-menu-v3.js','mobile-main-menu-stockcontrol-v5.js','mobile-ui-policy-v1.js',
+@@ -9,7 +9,7 @@ function fileName(url){const parts=url.pathname.split('/');return parts[parts.le
+ function isMobileAsset(url){return MOBILE_FILES.has(fileName(url))}
+ function injectRouter(html){
+   let out=html;
+-  if(!out.includes('data-bb-router-v4')&&!out.includes('data-bb-main-menu-v4')){const tag='<script data-bb-router-v4 src="mobile-main-menu-v3.js?v=bbui-3b6317bb40790b50"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
++  if(!out.includes('data-bb-router-v4')&&!out.includes('data-bb-main-menu-v4')){const tag='<script data-bb-router-v4 src="mobile-main-menu-v3.js?v=bbui-9cdfa49c1c5f9e5a"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-user-overview-v4')){const tag='<script data-bb-user-overview-v4 src="mobile-user-overview.js?v=20260920-liveoverview2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-mobile-policy-v1')){const tag='<script data-bb-mobile-policy-v1 src="mobile-ui-policy-v1.js?v=20260915-2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-navigation-v5')){const tag='<script data-bb-navigation-v5 src="mobile-navigation-v5.js?v=20260920-history6"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+@@ -36,13 +36,13 @@ const PRECACHE=[
+   './pwa-install.css?v=20260920-ios1',
+   './mobile-function-icons-v1.js?v=20261025-receivable-collection-v2',
+   './mobile-offline-workspace-v1.js?v=20261028-offline-first1',
+-  './mobile.js?v=bbui-3b6317bb40790b50',
+-  './mobile-main-menu-stockcontrol-v5.js?v=bbui-3b6317bb40790b50',
++  './mobile.js?v=bbui-9cdfa49c1c5f9e5a',
++  './mobile-main-menu-stockcontrol-v5.js?v=bbui-9cdfa49c1c5f9e5a',
+   './mobile-user-overview.js?v=20261028-offline-first1',
+   './mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1',
+   './mobile-ios-decimal-v1.js?v=20260920-iosdecimal3',
+   './mobile-theme-v1.js?v=20261005-angkor-login16',
+-  './mobile-sales-support-home.js?v=bbui-3b6317bb40790b50',
++  './mobile-sales-support-home.js?v=bbui-9cdfa49c1c5f9e5a',
+   './pwa-install.js?v=20261229-loan88',
+   './mobile-module-transition-v3.js?v=20261024-module-transition1',
+   './bb-web-push-client-v1.js?v=20261025-webpush-v1',
+@@ -73,9 +73,9 @@ self.addEventListener('install',event=>{
+     // Other decorations remain optional; old worker stays active on failed install.
+     const critical=new Set([
+       './mobile-offline-workspace-v1.js?v=20261028-offline-first1',
+-      './mobile.js?v=bbui-3b6317bb40790b50',
+-      './mobile-main-menu-stockcontrol-v5.js?v=bbui-3b6317bb40790b50',
+-      './mobile-sales-support-home.js?v=bbui-3b6317bb40790b50'
++      './mobile.js?v=bbui-9cdfa49c1c5f9e5a',
++      './mobile-main-menu-stockcontrol-v5.js?v=bbui-9cdfa49c1c5f9e5a',
++      './mobile-sales-support-home.js?v=bbui-9cdfa49c1c5f9e5a'
+     ]);
+     await Promise.all([...critical].map(path=>
+       cache.add(new Request(new URL(path,self.registration.scope),{cache:'reload'}))
+diff --git a/assets/big-brother-dashboard/pwa-install.js b/assets/big-brother-dashboard/pwa-install.js
+index 2241630..d3fd237 100644
+--- a/assets/big-brother-dashboard/pwa-install.js
++++ b/assets/big-brother-dashboard/pwa-install.js
+@@ -126,7 +126,7 @@ function registerWorker(){
+     window.addEventListener('focus',check);
+   }).catch(error=>console.warn('BIG BROTHER service worker:',error));
+ }
+-function loadMainMenuV4(){if(document.querySelector('script[data-bb-main-menu-v4]')||window.BBMobileRouteV4)return;const script=document.createElement('script');script.src='mobile-main-menu-v3.js?v=bbui-8bb6e14e33d53e2b';script.async=false;script.dataset.bbMainMenuV4='1';document.body.appendChild(script)}
++function loadMainMenuV4(){if(document.querySelector('script[data-bb-main-menu-v4]')||window.BBMobileRouteV4)return;const script=document.createElement('script');script.src='mobile-main-menu-v3.js?v=bbui-1e5264216b6a4bf3';script.async=false;script.dataset.bbMainMenuV4='1';document.body.appendChild(script)}
+ function loadMobilePolicy(){if(document.querySelector('script[data-bb-mobile-policy-v1]')||window.BBMobileUIPolicyV1)return;const script=document.createElement('script');script.src='mobile-ui-policy-v1.js?v=20260915-2';script.async=false;script.dataset.bbMobilePolicyV1='1';document.body.appendChild(script)}
+ function loadNavigationV5(){if(document.querySelector('script[data-bb-navigation-v5]')||window.BBMobileNavigationV5)return;const script=document.createElement('script');script.src='mobile-navigation-v5.js?v=20260920-history6';script.async=false;script.dataset.bbNavigationV5='1';document.body.appendChild(script)}
+ function loadThemeV1(){if(document.querySelector('script[data-bb-theme-v1]')||window.BBMobileThemeV1)return;const script=document.createElement('script');script.src='mobile-theme-v1.js?v=20260916-2';script.async=false;script.dataset.bbThemeV1='1';document.body.appendChild(script)}
+diff --git a/assets/big-brother-dashboard/sw.js b/assets/big-brother-dashboard/sw.js
+index b46f0cb..bfb9f26 100644
+--- a/assets/big-brother-dashboard/sw.js
++++ b/assets/big-brother-dashboard/sw.js
+@@ -1,5 +1,5 @@
+ /* BIG BROTHER Mobile + Desktop PWA service worker V2.0 — Web Push */
+-const CACHE='bb-mobile-shell-bbui-8bb6e14e33d53e2b';
++const CACHE='bb-mobile-shell-bbui-1e5264216b6a4bf3';
+ const ORIGINAL_FALLBACKS={"/big-brother-batch-selling-tracker/index.html":"offline-original-tracker.html","/big-brother-sales-support/your-stock.html":"offline-original-your-stock.html","/big-brother-daily-cash-collection/legacy-google-v4.7.html":"offline-original-collection.html","/big-brother-daily-cash-collection/your-collection-mobile-cards-v1.html":"offline-original-collection-skin.html","/big-brother-daily-cash-collection/your-collection-mobile.html":"offline-original-collection-mobile.html","/invoice-history/legacy-google-v4.6.3.html":"offline-original-history.html","/big-brother-report/monthly-sales-mobile.html":"offline-original-monthly.html","/big-brother-report/monthly-product-groups-v1.js":"offline-original-monthly-groups.js","/big-brother-report/monthly-product-daily-v1.js":"offline-original-monthly-daily.js","/big-brother-report/monthly-daily-a4-export-v1.js":"offline-original-monthly-export.js","/big-brother-sales-support/index.html":"offline-original-support.html","/big-brother-sales-support/legacy-google-v1.10.html":"offline-original-support-engine.html","/big-brother-sales-support/dual-currency-sales-support-patch.js":"offline-original-support-currency.js"};
+ const MOBILE_FILES=new Set([
+   ...Object.values(ORIGINAL_FALLBACKS),
+@@ -11,7 +11,7 @@ function fileName(url){const parts=url.pathname.split('/');return parts[parts.le
+ function isMobileAsset(url){return MOBILE_FILES.has(fileName(url))}
+ function injectRouter(html){
+   let out=html;
+-  if(!out.includes('data-bb-router-v4')&&!out.includes('data-bb-main-menu-v4')){const tag='<script data-bb-router-v4 src="mobile-main-menu-v3.js?v=bbui-8bb6e14e33d53e2b"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
++  if(!out.includes('data-bb-router-v4')&&!out.includes('data-bb-main-menu-v4')){const tag='<script data-bb-router-v4 src="mobile-main-menu-v3.js?v=bbui-1e5264216b6a4bf3"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-user-overview-v4')){const tag='<script data-bb-user-overview-v4 src="mobile-user-overview.js?v=20260920-liveoverview2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-mobile-policy-v1')){const tag='<script data-bb-mobile-policy-v1 src="mobile-ui-policy-v1.js?v=20260915-2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-navigation-v5')){const tag='<script data-bb-navigation-v5 src="mobile-navigation-v5.js?v=20260920-history6"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+@@ -38,13 +38,13 @@ const PRECACHE=[
+   './pwa-install.css?v=20260920-ios1',
+   './mobile-function-icons-v1.js?v=20261025-receivable-collection-v2-psc1',
+   './mobile-offline-workspace-v1.js?v=20261029-v6-liveget2',
+-  './mobile.js?v=bbui-8bb6e14e33d53e2b',
+-  './mobile-main-menu-stockcontrol-v5.js?v=bbui-8bb6e14e33d53e2b',
++  './mobile.js?v=bbui-1e5264216b6a4bf3',
++  './mobile-main-menu-stockcontrol-v5.js?v=bbui-1e5264216b6a4bf3',
+   './mobile-user-overview.js?v=20261107-perf-overview-staff1',
+   './mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1',
+   './mobile-ios-decimal-v1.js?v=20260920-iosdecimal3',
+   './mobile-theme-v1.js?v=20261202-button-contrast',
+-  './mobile-sales-support-home.js?v=bbui-8bb6e14e33d53e2b',
++  './mobile-sales-support-home.js?v=bbui-1e5264216b6a4bf3',
+   './mobile-original-photo-cache-v1.js?v=20261028-photo-cache1',
+   './mobile-original-photo-settings-v1.js?v=20261028-photo-cache1',
+   './mobile-offline-modules-v1.js?v=20261128-shared-support-v1',
+@@ -105,9 +105,9 @@ self.addEventListener('install',event=>{
+     // Other decorations remain optional; old worker stays active on failed install.
+     const critical=new Set([
+       './mobile-offline-workspace-v1.js?v=20261029-v6-liveget2',
+-      './mobile.js?v=bbui-8bb6e14e33d53e2b',
+-      './mobile-main-menu-stockcontrol-v5.js?v=bbui-8bb6e14e33d53e2b',
+-      './mobile-sales-support-home.js?v=bbui-8bb6e14e33d53e2b',
++      './mobile.js?v=bbui-1e5264216b6a4bf3',
++      './mobile-main-menu-stockcontrol-v5.js?v=bbui-1e5264216b6a4bf3',
++      './mobile-sales-support-home.js?v=bbui-1e5264216b6a4bf3',
+       './mobile-user-overview.js?v=20261107-perf-overview-staff1',
+       './mobile-original-photo-cache-v1.js?v=20261028-photo-cache1',
+   './mobile-original-photo-settings-v1.js?v=20261028-photo-cache1',
+diff --git a/assets/big-brother-staff-relation/index.html b/assets/big-brother-staff-relation/index.html
+index 519c0f6..bb6eb55 100644
+--- a/assets/big-brother-staff-relation/index.html
++++ b/assets/big-brother-staff-relation/index.html
+@@ -110,8 +110,8 @@
+ </div>
+ <div id="toast" class="toast" hidden></div>
+ <script src="staff-relation-shared-icons-v1.js?v=20261025-pc2"></script>
+-<script src="staff-relation-mobile-payment-history-v4.js?v=20261025-history-v4"></script>
++<script src="staff-relation-mobile-payment-history-v4.js?v=20261025-history-v4-shortage2"></script>
+ <script src="staff-relation-desktop-v1.js?v=20261025-pc2"></script>
+-<script src="staff-relation.js?v=20261025-desktop-pc2"></script>
++<script src="staff-relation.js?v=20261025-desktop-pc2-shortage1"></script>
+ </body>
+ </html>
+diff --git a/assets/big-brother-staff-relation/mobile.html b/assets/big-brother-staff-relation/mobile.html
+index 4a67de0..9695ee6 100644
+--- a/assets/big-brother-staff-relation/mobile.html
++++ b/assets/big-brother-staff-relation/mobile.html
+@@ -110,8 +110,8 @@
+ </div>
+ <div id="toast" class="toast" hidden></div>
+ <script src="https://app.bigbrother.test/big-brother-dashboard/mobile-function-icons-v1.js?v=20261025-receivable-collection-v2"></script>
+-<script src="staff-relation-mobile-payment-history-v4.js?v=20261025-history-v4"></script>
+-<script src="staff-relation.js?v=20261025-admin-onbehalf2"></script>
++<script src="staff-relation-mobile-payment-history-v4.js?v=20261025-history-v4-shortage2"></script>
++<script src="staff-relation.js?v=20261025-admin-onbehalf2-shortage1"></script>
+ <script src="staff-relation-compact-mobile-v2.js?v=20261025-grouped-v3"></script>
+ <script src="staff-relation-mobile-staff-picker-v6.js?v=20261025-staff-picker-v6b"></script>
+ </body>
+diff --git a/assets/big-brother-staff-relation/staff-relation-mobile-payment-history-v4.js b/assets/big-brother-staff-relation/staff-relation-mobile-payment-history-v4.js
+index 057df5c..b72ad12 100644
+--- a/assets/big-brother-staff-relation/staff-relation-mobile-payment-history-v4.js
++++ b/assets/big-brother-staff-relation/staff-relation-mobile-payment-history-v4.js
+@@ -100,6 +100,12 @@
+       });
+       html+='</section>';
+     });
++    var shortages=Array.isArray(payment.shortageSettlements)?payment.shortageSettlements:[];
++    if(shortages.length){
++      html+='<section class="bb-sr-history-category"><div class="bb-sr-history-category-total"><strong>Cash Shortage Settlement</strong><b>−'+esc(money(payment.shortageSettlementUSD,'USD'))+'</b></div>';
++      shortages.forEach(function(r){var label=[sourceDate({sourceDate:r.saleFrom}).replaceAll(' ','-')+(r.saleTo&&r.saleTo!==r.saleFrom?' – '+sourceDate({sourceDate:r.saleTo}).replaceAll(' ','-'):''),str(r.location)].filter(Boolean).join(' · ');html+='<div class="bb-sr-history-source"><span class="bb-sr-history-source-copy">'+esc(label)+'</span><span class="bb-sr-history-source-money" style="color:#a4262c">−'+esc(money(r.amount,'USD'))+'</span></div>';});
++      html+='<div class="bb-sr-history-category-total"><strong>Net paid</strong><b>'+esc(money(payment.amount,'USD'))+'</b></div></section>';
++    }
+     var refs=[str(payment.referenceNo),str(payment.expenseId)].filter(Boolean);
+     if(refs.length)html+='<div class="bb-sr-history-references">'+
+       esc(refs.join(' · '))+'</div>';
+@@ -112,7 +118,7 @@
+     var fullDate=dateText(payment.paidAt,true);
+     var method=str(payment.paymentMethod)||'—';
+     var items=Array.isArray(payment?.detail?.items)?payment.detail.items:[];
+-    var multi=items.length>1;
++    var multi=items.length>1||(payment.shortageSettlements||[]).length>0;
+     var id='bbSrHistV4Details'+index;
+     var line='<span class="bb-sr-history-date" title="'+esc(fullDate)+'">'+esc(date)+'</span>'+
+       '<span class="bb-sr-history-method" title="'+esc(method)+'">'+esc(method)+'</span>'+
+diff --git a/assets/big-brother-staff-relation/staff-relation.js b/assets/big-brother-staff-relation/staff-relation.js
+index eb74d1c..6df98af 100644
+--- a/assets/big-brother-staff-relation/staff-relation.js
++++ b/assets/big-brother-staff-relation/staff-relation.js
+@@ -61,8 +61,9 @@ function setMode(mode,reload=true){adminMode=isAdmin()&&mode==='admin';document.
+ function deDupeAdminProfiles(rows){const map=new Map();for(const r of rows||[]){const p=clean(r.relationPrimaryStaffId)||clean(r.staffId);if(!p)continue;const old=map.get(p);if(!old||clean(r.staffId)===p)map.set(p,{...r,staffId:p})}return [...map.values()].sort((a,b)=>clean(a.staffName).localeCompare(clean(b.staffName))||clean(a.staffId).localeCompare(clean(b.staffId)))}
+ function renderAdminTools(){if(!isAdmin()){ $('adminTools').classList.remove('show');return }$('adminTools').classList.add('show');const sel=$('adminStaffSelect');const compactStaffLabels=document.body.classList.contains('bb-sr-mobile-v2')||document.body.classList.contains('bb-sr-desktop-v1');sel.innerHTML=adminProfiles.map(s=>`<option value="${esc(s.staffId)}">${esc(s.staffName)}${compactStaffLabels?'':' — '+esc(s.staffId)}${s.position?' — '+esc(s.position):''}</option>`).join('');if(!selectedAdminStaff&&adminProfiles.length)selectedAdminStaff=adminProfiles[0].staffId;if(selectedAdminStaff)sel.value=selectedAdminStaff;$('adminStaffWrap').style.display=adminMode?'':'none';$('readOnlyBanner').classList.toggle('show',adminMode);$('personalModeBtn').classList.toggle('active',!adminMode);$('adminModeBtn').classList.toggle('active',adminMode);$('personalModeBtn').setAttribute('aria-pressed',String(!adminMode));$('adminModeBtn').setAttribute('aria-pressed',String(adminMode));updateAdminRequestBanner()}
+ async function bootstrapAccess(){accessProfile=await rpc('bb_current_access_profile');if(isAdmin()){const d=await rpc('bb_staff_relation_admin_staff_list');adminProfiles=deDupeAdminProfiles(d?.staff||[]);selectedAdminStaff=clean(params.get('staff'));if(!adminProfiles.some(x=>x.staffId===selectedAdminStaff))selectedAdminStaff=clean(accessProfile?.user?.staffId)||adminProfiles[0]?.staffId||'';const requested=clean(params.get('mode')).toLowerCase();adminMode=requested==='admin'||(!accessProfile?.staff&&adminProfiles.length>0);document.body.classList.toggle('admin-on-behalf',adminMode);document.body.classList.remove('admin-readonly')}else adminMode=false;renderAdminTools()}
+-async function loadPersonal(month){const [p,h,l,a,loc]=await Promise.all([rpc('bb_staff_relation_my_payments',{p_from:null,p_to:null,p_salary_month:month}),rpc('bb_staff_relation_my_payment_history',{p_limit:200}),rpc('bb_staff_relation_my_leave_history',{p_limit:200}),rpc('bb_staff_relation_my_salary_advance_history',{p_limit:200}),optionalRpc('bb_staff_relation_location_map')]);if(!p?.success)throw new Error('Could not load Your Payment.');const cmp=await optionalRpc('bb_staff_relation_monthly_earning_comparison',{p_staff_id:null,p_month:monthDate(currentMonth())});paymentData=p;paymentHistory=Array.isArray(h?.payments)?h.payments:[];leaveHistory=Array.isArray(l?.leaveRequests)?l.leaveRequests:[];advanceHistory=Array.isArray(a?.specialRequests)?a.specialRequests:[];earningComparison=cmp?.success?cmp:null;applyLocationMap(loc)}
+-async function loadAdmin(month){if(!selectedAdminStaff)throw new Error('No Staff profile is available for Admin View.');const [d,loc]=await Promise.all([rpc('bb_staff_relation_admin_view',{p_staff_id:selectedAdminStaff,p_from:null,p_to:null,p_salary_month:month,p_limit:200}),optionalRpc('bb_staff_relation_location_map')]);if(!d?.success)throw new Error('Could not load Admin Staff View.');const cmp=await optionalRpc('bb_staff_relation_monthly_earning_comparison',{p_staff_id:selectedAdminStaff,p_month:monthDate(currentMonth())});paymentData=d;paymentHistory=Array.isArray(d.paymentHistory)?d.paymentHistory:[];leaveHistory=Array.isArray(d.leaveHistory)?d.leaveHistory:[];advanceHistory=Array.isArray(d.advanceHistory)?d.advanceHistory:[];earningComparison=cmp?.success?cmp:null;applyLocationMap(loc)}
++let cashShortageRows=[];
++async function loadPersonal(month){const [p,h,l,a,loc,shortages]=await Promise.all([rpc('bb_staff_relation_my_payments',{p_from:null,p_to:null,p_salary_month:month}),rpc('bb_staff_relation_my_payment_history',{p_limit:200}),rpc('bb_staff_relation_my_leave_history',{p_limit:200}),rpc('bb_staff_relation_my_salary_advance_history',{p_limit:200}),optionalRpc('bb_staff_relation_location_map'),optionalRpc('bb_cash_shortage_list_v1',{p_staff_id:isAdmin()?clean(accessProfile?.user?.staffId||accessProfile?.staff?.staffId||'__none__'):null})]);cashShortageRows=shortages?.shortages||[];if(!p?.success)throw new Error('Could not load Your Payment.');const cmp=await optionalRpc('bb_staff_relation_monthly_earning_comparison',{p_staff_id:null,p_month:monthDate(currentMonth())});paymentData=p;paymentHistory=Array.isArray(h?.payments)?h.payments:[];leaveHistory=Array.isArray(l?.leaveRequests)?l.leaveRequests:[];advanceHistory=Array.isArray(a?.specialRequests)?a.specialRequests:[];earningComparison=cmp?.success?cmp:null;applyLocationMap(loc)}
++async function loadAdmin(month){if(!selectedAdminStaff)throw new Error('No Staff profile is available for Admin View.');const [d,loc,shortages]=await Promise.all([rpc('bb_staff_relation_admin_view',{p_staff_id:selectedAdminStaff,p_from:null,p_to:null,p_salary_month:month,p_limit:200}),optionalRpc('bb_staff_relation_location_map'),optionalRpc('bb_cash_shortage_list_v1',{p_staff_id:selectedAdminStaff})]);cashShortageRows=shortages?.shortages||[];if(!d?.success)throw new Error('Could not load Admin Staff View.');const cmp=await optionalRpc('bb_staff_relation_monthly_earning_comparison',{p_staff_id:selectedAdminStaff,p_month:monthDate(currentMonth())});paymentData=d;paymentHistory=Array.isArray(d.paymentHistory)?d.paymentHistory:[];leaveHistory=Array.isArray(d.leaveHistory)?d.leaveHistory:[];advanceHistory=Array.isArray(d.advanceHistory)?d.advanceHistory:[];earningComparison=cmp?.success?cmp:null;applyLocationMap(loc)}
+ async function loadAll(show=true){if(show){$('loadingScreen').hidden=false;$('mainContent').hidden=true}$('errorBox').hidden=true;try{const month=monthDate($('advanceMonth').value||currentMonth());if(readOnly())await loadAdmin(month);else await loadPersonal(month);renderAll();$('loadingScreen').hidden=true;$('mainContent').hidden=false}catch(e){console.error(e);fatal(e?.message||e)}}
+ function renderProfile(){const s=paymentData?.staff||{};$('staffName').textContent=clean(s.staffName)||'Staff';$('avatar').textContent=initials(s.staffName);$('staffMeta').textContent=[clean(s.staffId),clean(s.position),clean(s.departmentCode)].filter(Boolean).join(' • ')||'Staff profile';if(readOnly())$('refreshBtn').textContent='↻ Refresh Staff View';else $('refreshBtn').textContent='↻ Refresh'}
+ function renderSalary(){const s=paymentData?.salary||{};$('salaryMonthLabel').textContent=monthLabel(s.salaryMonth);$('salaryGross').textContent=money(s.grossSalary,'USD');$('salaryAdvance').textContent=money(s.approvedAdvances,'USD');$('salaryRemaining').textContent=money(s.remainingSalary,'USD');$('salaryRequestDate').textContent=formatDate(s.requestDate);const b=$('salaryRequestBadge');b.className='salary-lock badge '+(s.requestOpen?'green':'orange');b.textContent=s.requestOpen?'AVAILABLE':'LOCKED';$('approvedAdvanceSummary').textContent=money(s.approvedAdvances,'USD');$('advanceGross').textContent=money(s.grossSalary,'USD');$('advanceApproved').textContent=money(s.approvedAdvances,'USD');$('advanceRemaining').textContent=money(s.remainingSalary,'USD');$('advanceMaxHelp').textContent=`Maximum available salary advance: ${money(s.remainingSalary,'USD')}`;$('advanceAmount').max=String(Math.max(0,num(s.remainingSalary)))}
+@@ -165,12 +166,16 @@ function renderEarningComparison(){
+ function earningMeta(e){const b=[];if(e.sourceDate)b.push(formatDate(e.sourceDate));if(e.salaryMonth)b.push(monthLabel(e.salaryMonth));const locationName=earningLocationName(e);if(locationName)b.push(locationName);const s=e.snapshot||{};if(e.earningType==='SALES_INCENTIVE'&&s.dailySaleUSD!=null){b.push(`Sales ${money(s.dailySaleUSD,'USD')}`);if(s.incentiveRatePercent!=null)b.push(`Rate ${num(s.incentiveRatePercent).toFixed(2)}%`)}if(e.earningType==='SPECIAL_ALLOWANCE'){if(s.approvedLeaveDays!=null)b.push(`Approved Leave ${num(s.approvedLeaveDays)} day(s)`);if(num(e.deductionAmount)>0)b.push(`Deduction ${money(e.deductionAmount,e.currency)}`)}if(e.earningType==='MONTHLY_SALARY'&&num(e.deductionAmount)>0)b.push(`Advance Deduction ${money(e.deductionAmount,e.currency)}`);return b.join(' • ')}
+ function renderAvailable(){const list=Array.isArray(paymentData?.available)?paymentData.available:[],usd=list.filter(x=>clean(x.currency||'USD').toUpperCase()==='USD').reduce((a,x)=>a+num(x.amount),0);$('availableCount').textContent=list.length.toLocaleString('en-US');$('availableUSD').textContent=money(usd,'USD');$('availableLabel').textContent=`${list.length} earning${list.length===1?'':'s'}`;if(!list.length)$('earningList').innerHTML='<div class="empty">No payment is available to request right now.</div>';else $('earningList').innerHTML=list.map(e=>!canSubmitRequests()?`<div class="earning readonly"><div><div class="earning-title">${esc(earningName(e.earningType,e.sourceRole))}</div><div class="earning-meta">${esc(earningMeta(e)||'BIG BROTHER Staff Earning')}</div></div><div class="earning-amount"><strong>${esc(money(e.amount,e.currency))}</strong><span>${esc(e.currency||'USD')}</span></div></div>`:`<label class="earning"><input class="earning-check" type="checkbox" value="${Number(e.earningId)}" data-amount="${Number(e.amount)||0}" data-currency="${esc(clean(e.currency||'USD').toUpperCase())}"><div><div class="earning-title">${esc(earningName(e.earningType,e.sourceRole))}</div><div class="earning-meta">${esc(earningMeta(e)||'BIG BROTHER Staff Earning')}</div></div><div class="earning-amount"><strong>${esc(money(e.amount,e.currency))}</strong><span>${esc(e.currency||'USD')}</span></div></label>`).join('');document.querySelectorAll('.earning-check').forEach(x=>x.onchange=updateSelectedTotal);updateSelectedTotal();$('selectedTotal').parentElement.style.display=canSubmitRequests()?'':'none'}
+ function updateSelectedTotal(){const c=[...document.querySelectorAll('.earning-check:checked')];if(!c.length){$('selectedTotal').textContent='$0.00';return}const cur=[...new Set(c.map(x=>x.dataset.currency))];if(cur.length>1){$('selectedTotal').textContent='Multiple currencies';return}$('selectedTotal').textContent=money(c.reduce((a,x)=>a+num(x.dataset.amount),0),cur[0]||'USD')}
++function shortageLabel(r){return [r.saleFrom?formatDate(r.saleFrom):'',r.saleTo&&r.saleTo!==r.saleFrom?formatDate(r.saleTo):'',r.location].filter(Boolean).join(' · ');}
++function renderCashShortages(){let box=$('bbStaffCashShortages');if(!box){box=document.createElement('section');box.id='bbStaffCashShortages';box.style.cssText='border:1px solid #dce6ef;border-radius:10px;margin:10px 0;padding:12px;background:#fff';$('earningList').after(box)}
++ const rows=(cashShortageRows||[]).filter(r=>num(r.remaining)>0);box.hidden=!rows.length;box.innerHTML=rows.length?'<strong>Cash Shortages</strong><p style="font-size:12px;color:#536a7c;margin:6px 0">Separate from gross available earnings; recovery requires authorization.</p>'+rows.map(r=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #e5edf4"><span>'+esc(shortageLabel(r))+' <small>· '+esc(r.status==='RECOVERABLE'?'Authorized for review at payment':r.status==='ON_HOLD'?'On hold':'Under review')+'</small></span><strong style="color:#a4262c">−'+esc(money(r.remaining,'USD'))+'</strong></div>').join(''):'';
++}
+ function renderPending(){const r=Array.isArray(paymentData?.pendingPaymentRequests)?paymentData.pendingPaymentRequests:[];$('pendingRequestCount').textContent=r.length.toLocaleString('en-US');$('pendingPaymentRows').innerHTML=r.length?r.map(x=>`<tr><td><strong>${esc(x.requestNo)}</strong></td><td>${esc(formatDateTime(x.requestedAt))}</td><td>${(x.items||[]).map(i=>`<div>${esc(earningName(i.earningType,i.sourceRole))} — ${esc(money(i.amount,x.currency))}</div>`).join('')||'-'}</td><td class="money"><strong>${esc(money(x.requestedAmount,x.currency))}</strong></td><td>${statusBadge(x.status)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No pending payment request.</td></tr>'}
+ function paymentDetail(p){const d=p.detail||{};if(p.historyType==='SALARY_ADVANCE')return`Salary Advance • ${monthLabel(d.salaryMonth)}`;const i=Array.isArray(d.items)?d.items:[];return i.length?i.map(x=>earningName(x.earningType,x.sourceRole)).join(', '):'Staff Payment'}
+-function renderPaymentHistory(){$('historyCount').textContent=`${paymentHistory.length} record${paymentHistory.length===1?'':'s'}`;$('historyRows').innerHTML=paymentHistory.length?paymentHistory.map(p=>`<tr><td>${esc(formatDateTime(p.paidAt))}</td><td><strong>${esc(p.referenceNo)}</strong></td><td><span class="badge ${p.historyType==='SALARY_ADVANCE'?'purple':'blue'}">${esc(p.historyType==='SALARY_ADVANCE'?'SALARY ADVANCE':'STAFF PAYMENT')}</span></td><td>${esc(paymentDetail(p))}</td><td class="money"><strong>${esc(money(p.amount,p.currency||p.detail?.currency||'USD'))}</strong></td><td>${esc(p.expenseId||'-')}</td><td>${statusBadge(p.status)}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">No payment history yet.</td></tr>'}
++function renderPaymentHistory(){$('historyCount').textContent=`${paymentHistory.length} record${paymentHistory.length===1?'':'s'}`;$('historyRows').innerHTML=paymentHistory.length?paymentHistory.map(p=>`<tr><td>${esc(formatDateTime(p.paidAt))}</td><td><strong>${esc(p.referenceNo)}</strong></td><td><span class="badge ${p.historyType==='SALARY_ADVANCE'?'purple':'blue'}">${esc(p.historyType==='SALARY_ADVANCE'?'SALARY ADVANCE':'STAFF PAYMENT')}</span></td><td>${esc(paymentDetail(p))}${(p.shortageSettlements||[]).map(r=>`<div>Cash shortage · ${esc(shortageLabel(r))} · −${esc(money(r.amount,'USD'))}</div>`).join('')}</td><td class="money"><strong>${esc(money(p.amount,p.currency||p.detail?.currency||'USD'))}</strong></td><td>${esc(p.expenseId||'-')}</td><td>${statusBadge(p.status)}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">No payment history yet.</td></tr>'}
+ function renderLeaveHistory(){$('leaveHistoryCount').textContent=`${leaveHistory.length} record${leaveHistory.length===1?'':'s'}`;$('leaveHistoryRows').innerHTML=leaveHistory.length?leaveHistory.map(r=>`<tr><td><strong>${esc(r.requestNo)}</strong></td><td>${esc(formatDate(r.leaveFrom))}</td><td>${esc(formatDate(r.leaveTo))}</td><td>${esc(num(r.leaveDays).toLocaleString('en-US'))}</td><td>${esc(r.reason||'-')}</td><td>${statusBadge(r.status)}</td><td>${esc(r.adminNote||'-')}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">No Leave Request history yet.</td></tr>'}
+ function renderAdvanceHistory(){$('advanceHistoryCount').textContent=`${advanceHistory.length} record${advanceHistory.length===1?'':'s'}`;$('advanceHistoryRows').innerHTML=advanceHistory.length?advanceHistory.map(r=>`<tr><td><strong>${esc(r.requestNo)}</strong></td><td>${esc(monthLabel(r.salaryMonth))}</td><td class="money">${esc(money(r.requestedAmount,r.currency))}</td><td class="money"><strong>${r.approvedAmount==null?'-':esc(money(r.approvedAmount,r.currency))}</strong></td><td>${esc(r.reason||'-')}</td><td>${statusBadge(r.status)}</td><td>${esc(r.adminNote||'-')}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">No Special Request history yet.</td></tr>'}
+-function renderAll(){renderProfile();renderSalary();renderEarningComparison();renderAvailable();renderPending();renderPaymentHistory();if((document.body.classList.contains('bb-sr-mobile-v2')||document.body.classList.contains('bb-sr-desktop-v1'))&&typeof window.BBStaffRelationMobileHistoryV4?.render==='function')window.BBStaffRelationMobileHistoryV4.render(paymentHistory);renderLeaveHistory();renderAdvanceHistory();$('leaveReadonlyNote').style.display=canSubmitRequests()?'none':'';$('advanceReadonlyNote').style.display=canSubmitRequests()?'none':'';if(document.body.classList.contains('bb-sr-desktop-v1')&&typeof window.BBStaffRelationDesktopV1?.render==='function')window.BBStaffRelationDesktopV1.render(paymentData?.available);}
++function renderAll(){renderProfile();renderSalary();renderEarningComparison();renderAvailable();renderCashShortages();renderPending();renderPaymentHistory();if((document.body.classList.contains('bb-sr-mobile-v2')||document.body.classList.contains('bb-sr-desktop-v1'))&&typeof window.BBStaffRelationMobileHistoryV4?.render==='function')window.BBStaffRelationMobileHistoryV4.render(paymentHistory);renderLeaveHistory();renderAdvanceHistory();$('leaveReadonlyNote').style.display=canSubmitRequests()?'none':'';$('advanceReadonlyNote').style.display=canSubmitRequests()?'none':'';if(document.body.classList.contains('bb-sr-desktop-v1')&&typeof window.BBStaffRelationDesktopV1?.render==='function')window.BBStaffRelationDesktopV1.render(paymentData?.available);}
+ async function requestEarnings(ids){
+   if(!canSubmitRequests())throw new Error('Choose a staff account before submitting');
+   if(readOnly()){
