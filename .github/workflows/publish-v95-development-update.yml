@@ -1,0 +1,97 @@
+name: Publish verified V95 Android development update
+on:
+  push:
+    branches: [android-v95-dev-update]
+    paths: [".github/workflows/publish-v95-development-update.yml"]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: bb-bundled-dev-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/android-v95-dev-update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve the exact signed and build-verified V95 candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          gh run view 53143651779 --json conclusion,headSha > run.json
+          gh api "repos/$GH_REPO/actions/artifacts/18403775692" > artifact.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open("run.json"))
+          assert r["conclusion"]=="success" and r["headSha"]=="39efa5dd4f47e3e2f0fd3b31659db1614036352c"
+          a=json.load(open("artifact.json"))
+          assert a["id"]==18403775692 and a["name"]=="BIG-BROTHER-v3.0.95-security-assessment" and not a["expired"]
+          assert a["workflow_run"]["id"]==53143651779 and a["workflow_run"]["head_sha"]=="39efa5dd4f47e3e2f0fd3b31659db1614036352c"
+          assert a["digest"]=="sha256:ef4a39abb3c874b8c1092a510e5b1355d997755324f03c5f5fa68b4d79fc082f"
+          PY
+          gh run download 53143651779 --name BIG-BROTHER-v3.0.95-security-assessment --dir release-files
+          cd release-files
+          sha256sum -c BIG-BROTHER-v3.0.95-review.apk.sha256
+          echo "8be73e533b84618569bb1e565f93ad27cb1918f450ceb0d5df16cc8f71ed4515  BIG-BROTHER-v3.0.95-review.apk" | sha256sum -c -
+          mv BIG-BROTHER-v3.0.95-review.apk BIG-BROTHER-Online-Bundled-DEV-30095.apk
+      - name: Verify exact signed V95 report-output and beginning stock assets
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,pathlib,zipfile,hashlib
+          z=zipfile.ZipFile("release-files/BIG-BROTHER-Online-Bundled-DEV-30095.apk")
+          pins=json.loads(pathlib.Path('android-bundled-source-prep/tools/report-output-v94-pins.json').read_text())
+          assert len(pins)==23 and all(hashlib.sha256(z.read(p['path'])).hexdigest()==p['after'] for p in pins)
+          s=z.read('assets/big-brother-stock-report/index.html').decode()
+          for label in ('bbBeginningStockDialog','bb_inventory_month_beginning_report','canViewBeginningStock','TRANSITION_RECORDED_BOOK_VALUE'):
+              assert label in s
+          assert hashlib.sha256(z.read('assets/big-brother-stock-managemenet/stock-flow.js')).hexdigest()=="8067858f91a6bc3c5a99f527dd52ff0bf213e6a7619e365e51ba07ed2e0283dc"
+          PY
+      - name: Publish only to the existing Android development update channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd release-files
+          tag=bundled-online-dev
+          file=BIG-BROTHER-Online-Bundled-DEV-30095.apk
+          gh release view "$tag" --json isDraft,isPrerelease,assets > release.json
+          gh release download "$tag" --pattern bb-mobile-update.json --dir .
+          python3 - <<'PY'
+          import json
+          r=json.load(open("release.json"))
+          assert r["isPrerelease"] and not r["isDraft"]
+          f=json.load(open("bb-mobile-update.json"))
+          assert f["versionCode"]==30093 and f["sha256"]=="525673643439ca14e2999271cc234b0074ac481d34cde07d5fa4a906c1ec1725"
+          assert f["package"]=="com.bigbrother.online.bundleddev" and f["channel"]=="bundled-online-dev"
+          assert f["name"]=="BIG-BROTHER-Online-Bundled-DEV-30093.apk"
+          assert any(a["name"]==f["name"] for a in r["assets"])
+          assert not any(a["name"]=="BIG-BROTHER-Online-Bundled-DEV-30095.apk" for a in r["assets"])
+          PY
+          gh release upload "$tag" "$file"
+          mkdir -p check-apk
+          gh release download "$tag" --pattern "$file" --dir check-apk
+          cmp "$file" "check-apk/$file"
+          python3 - <<'PY'
+          import json,pathlib,hashlib
+          p=pathlib.Path("BIG-BROTHER-Online-Bundled-DEV-30095.apk")
+          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest=="8be73e533b84618569bb1e565f93ad27cb1918f450ceb0d5df16cc8f71ed4515"
+          f=json.load(open("bb-mobile-update.json"))
+          f.update(versionCode=30095,name=p.name,size=p.stat().st_size,sha256=digest,url="https://github.com/angsokhey11-cloud/big-brother-dashboard/releases/download/bundled-online-dev/"+p.name)
+          pathlib.Path("bb-mobile-update.json").write_text(json.dumps(f,separators=(",",":"))+"\n")
+          PY
+          gh release upload "$tag" bb-mobile-update.json --clobber
+          mkdir -p check-feed
+          gh release download "$tag" --pattern bb-mobile-update.json --dir check-feed
+          cmp bb-mobile-update.json check-feed/bb-mobile-update.json
+          cat check-feed/bb-mobile-update.json
+          echo "Published exact signed V95 candidate and verified Android update feed."
