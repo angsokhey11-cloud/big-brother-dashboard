@@ -1,0 +1,97 @@
+name: Publish verified V96 Android development update
+on:
+  push:
+    branches: [android-v96-dev-update]
+    paths: [".github/workflows/publish-v96-development-update.yml"]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: bb-bundled-dev-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/android-v96-dev-update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve exact signed and verified V96 review artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          gh run view 53148622744 --json conclusion,headSha > run.json
+          gh api "repos/$GH_REPO/actions/artifacts/18404513685" > artifact.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('run.json'));a=json.load(open('artifact.json'))
+          assert r['conclusion']=='success' and r['headSha']=='8372b0f0f31a2bbac7dffceafca9d95c17c97930'
+          assert a['id']==18404513685 and a['name']=='BIG-BROTHER-v3.0.96-security-assessment' and not a['expired']
+          assert a['workflow_run']['id']==53148622744 and a['workflow_run']['head_sha']=='8372b0f0f31a2bbac7dffceafca9d95c17c97930'
+          assert a['digest']=='sha256:304ac30ecf2a982b0044a9669d6f73a776e4163b6fb5e04359d2ca9f00f63d27'
+          PY
+          gh run download 53148622744 --name BIG-BROTHER-v3.0.96-security-assessment --dir release-files
+          cd release-files
+          sha256sum -c BIG-BROTHER-v3.0.96-review.apk.sha256
+          mv BIG-BROTHER-v3.0.96-review.apk BIG-BROTHER-Online-Bundled-DEV-30096.apk
+      - name: Verify candidate stock UI and existing native output bridge
+        run: |
+          python3 - <<'PY'
+          import pathlib,zipfile
+          z=zipfile.ZipFile('release-files/BIG-BROTHER-Online-Bundled-DEV-30096.apk')
+          assert z.testzip() is None
+          s=z.read('assets/big-brother-stock-report/index.html').decode()
+          for marker in ("let activeFilter = 'warehouse';","l.scope==='W'||l.scope==='D'||l.scope==='HELD'","bbBeginningStockDialog"):
+              assert marker in s
+          m=z.read('assets/big-brother-stock-report/mobile.html').decode()
+          assert "activeFilter='warehouse'" in m and '20270101-warehouse-view2' in m
+          p=z.read('assets/big-brother-dashboard/physical-stock-control-v2.js').decode()
+          assert 'refreshProductOrder' in p and 'order?.rank' in p and 'BBReportOutputV1' in p
+          assert pathlib.Path('release-files/badging.txt').read_text().find("versionCode='30096'")>=0
+          PY
+      - name: Publish to existing Android development feed only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd release-files
+          tag=bundled-online-dev
+          file=BIG-BROTHER-Online-Bundled-DEV-30096.apk
+          gh release view "$tag" --json isDraft,isPrerelease,assets > release.json
+          gh release download "$tag" --pattern bb-mobile-update.json --dir .
+          python3 - <<'PY'
+          import json
+          r=json.load(open('release.json'));f=json.load(open('bb-mobile-update.json'))
+          assert r['isPrerelease'] and not r['isDraft']
+          assert f['versionCode']==30095 and f['sha256']=='8be73e533b84618569bb1e565f93ad27cb1918f450ceb0d5df16cc8f71ed4515'
+          assert f['package']=='com.bigbrother.online.bundleddev' and f['channel']=='bundled-online-dev'
+          assert f['name']=='BIG-BROTHER-Online-Bundled-DEV-30095.apk'
+          names={a['name'] for a in r['assets']}
+          assert f['name'] in names and 'BIG-BROTHER-Online-Bundled-DEV-30094.apk' not in names and 'BIG-BROTHER-Online-Bundled-DEV-30096.apk' not in names
+          PY
+          gh release upload "$tag" "$file"
+          mkdir -p check-apk
+          gh release download "$tag" --pattern "$file" --dir check-apk
+          cmp "$file" "check-apk/$file"
+          python3 - <<'PY'
+          import json,pathlib,hashlib
+          p=pathlib.Path('BIG-BROTHER-Online-Bundled-DEV-30096.apk')
+          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          expected=pathlib.Path('BIG-BROTHER-v3.0.96-review.apk.sha256').read_text().split()[0]
+          assert digest==expected
+          f=json.load(open('bb-mobile-update.json'))
+          f.update(versionCode=30096,name=p.name,size=p.stat().st_size,sha256=digest,url='https://github.com/angsokhey11-cloud/big-brother-dashboard/releases/download/bundled-online-dev/'+p.name)
+          pathlib.Path('bb-mobile-update.json').write_text(json.dumps(f,separators=(',',':'))+'\n')
+          PY
+          gh release upload "$tag" bb-mobile-update.json --clobber
+          mkdir -p check-feed
+          gh release download "$tag" --pattern bb-mobile-update.json --dir check-feed
+          cmp bb-mobile-update.json check-feed/bb-mobile-update.json
+          cat check-feed/bb-mobile-update.json
+          echo "Published exact signed V96 and verified update feed; V94 remains unpublished."
