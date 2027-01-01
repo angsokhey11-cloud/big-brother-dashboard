@@ -1,5 +1,8 @@
+create schema if not exists bb_psc_reporting_private;
+revoke all on schema bb_psc_reporting_private from public,anon;
+grant usage on schema bb_psc_reporting_private to authenticated;
 -- Reporting only: reuses the existing warehouse/module permission boundary.
-create or replace function public.bb_psc_verification_history_v2(
+create or replace function bb_psc_reporting_private.verification_history_v2(
  p_location text,p_from date,p_to date,p_report uuid default null,p_offset integer default 0,p_limit integer default 30
 ) returns jsonb
 language plpgsql stable security definer set search_path = ''
@@ -36,6 +39,16 @@ begin
  ) x;
  return jsonb_build_object('total',total,'records',records);
 end;
+$$;
+revoke all on function bb_psc_reporting_private.verification_history_v2(text,date,date,uuid,integer,integer) from public,anon;
+grant execute on function bb_psc_reporting_private.verification_history_v2(text,date,date,uuid,integer,integer) to authenticated;
+
+create or replace function public.bb_psc_verification_history_v2(
+ p_location text,p_from date,p_to date,p_report uuid default null,p_offset integer default 0,p_limit integer default 30
+) returns jsonb
+language sql stable security invoker set search_path = ''
+as $$
+ select bb_psc_reporting_private.verification_history_v2(p_location,p_from,p_to,p_report,p_offset,p_limit);
 $$;
 revoke all on function public.bb_psc_verification_history_v2(text,date,date,uuid,integer,integer) from public,anon;
 grant execute on function public.bb_psc_verification_history_v2(text,date,date,uuid,integer,integer) to authenticated;

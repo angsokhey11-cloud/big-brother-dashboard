@@ -53,8 +53,8 @@ const server=http.createServer((req,res)=>{let f=path.join(root,new URL(req.url,
   assert.match(await page.locator('.report-meta').innerText(),/Test Staff/);assert.match(await page.locator('.verification-note').innerText(),/=Missing stock/);
   if(name==='desktop'){const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#verification-excel').click()]);await dl.saveAs(path.join(out,'verification.xlsx'))}
   await page.locator('#verification-back').click();await page.locator('#verify-report').selectOption(closed.id);await page.locator('#verify-search').click();await page.locator('[data-verification="v2"]').waitFor();assert.equal(await page.locator('[data-verification]').count(),2);
-  await page.locator('#refresh').click();await page.locator('[data-verification="v2"]').waitFor();assert.equal(await page.locator('[data-verification]').count(),2);
-  await page.locator('#warehouse').selectOption('PP-01');await page.locator('[data-open="history"]').click();await page.locator('#history-verifications').click();await page.getByText('No daily stock verifications in this period.').waitFor();assert.equal(await page.locator('[data-verification]').count(),0);
+  await page.locator('#refresh').click();await page.waitForFunction(()=>!document.getElementById('context').inert&&!document.getElementById('view').inert);await page.locator('[data-verification="v2"]').waitFor();assert.equal(await page.locator('[data-verification]').count(),2);
+  await page.waitForFunction(()=>!document.getElementById('context').inert&&!document.getElementById('view').inert);await page.locator('#warehouse').selectOption('PP-01');await page.locator('[data-open="history"]').click();await page.locator('#history-verifications').click();await page.getByText('No daily stock verifications in this period.').waitFor();assert.equal(await page.locator('[data-verification]').count(),0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   console.log('PASS '+name+' full-period snapshot, daily view, read-only transactions, verification history with repeat records, filters, refresh and location isolation');
   await page.close();
