@@ -64,8 +64,8 @@ async function print(page,selector,heading,content){
   assert.equal(await page.locator('.history-report-table tbody tr').count(),2);
   assert.match(await page.locator('#period-selection').innerText(),/5 matching/);
   assert.equal(await page.locator('[data-edit],[data-void]').count(),0);
+  await save(page,'#report-excel','Closed-Stock-14-Full-Period.xlsx',name==='desktop'?'closed.xlsx':null);
   if(name==='desktop'){
-   await save(page,'#report-excel','Closed-Stock-14-Full-Period.xlsx','closed.xlsx');
    await page.locator('#period-from').evaluate(e=>{e.value='2027-01-01';e.dispatchEvent(new Event('change',{bubbles:true}))});
    assert.match(await page.locator('#period-selection').innerText(),/2 matching/);
    assert.match(await page.locator('.history-report-table tbody tr').first().innerText(),/118\s+5\s+298\s+362\s+59/);
@@ -101,8 +101,8 @@ async function print(page,selector,heading,content){
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Test native rejection'));
   await page.evaluate(()=>{window.__rejectNative=false});
   await page.locator('#verification-back').click();await page.locator('#verify-report').selectOption(closed.id);await page.locator('#verify-search').click();await page.locator('[data-verification="v2"]').waitFor();assert.equal(await page.locator('[data-verification]').count(),2);
-  await page.locator('#refresh').click();await page.locator('[data-verification="v2"]').waitFor();assert.equal(await page.locator('[data-verification]').count(),2);
-  await page.locator('#warehouse').selectOption('PP-01');await page.locator('[data-open="history"]').click();await page.locator('#history-verifications').click();await page.getByText('No daily stock verifications in this period.').waitFor();assert.equal(await page.locator('[data-verification]').count(),0);
+  await page.locator('#refresh').click();await page.waitForFunction(()=>!document.getElementById('view').inert&&!document.getElementById('context').inert);await page.locator('[data-verification="v2"]').waitFor();assert.equal(await page.locator('[data-verification]').count(),2);
+  await page.locator('#warehouse').selectOption('PP-01');await page.waitForFunction(()=>!document.getElementById('view').inert&&!document.getElementById('context').inert);assert.equal(await page.locator('#warehouse').inputValue(),'PP-01');await page.locator('[data-open="history"]').click();await page.locator('#history-verifications').click();await page.getByText('No daily stock verifications in this period.').waitFor();await page.waitForFunction(()=>!document.getElementById('view').inert&&!document.getElementById('context').inert);assert.equal(await page.locator('[data-verification]').count(),0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   console.log('PASS '+name+' full-period snapshot, daily view, read-only transactions, verification history with repeat records, filters, refresh and location isolation');
   await context.close();

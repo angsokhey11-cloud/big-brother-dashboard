@@ -1,0 +1,48 @@
+name: V94 web report output fast regression
+on:
+  push:
+    branches: [android-v94-report-output-review]
+    paths:
+      - '.github/workflows/web-output-v94-smoke.yml'
+      - 'android-bundled-source-prep/tools/report-output-v94-regression.cjs'
+      - 'android-bundled-source-prep/tools/report-output-v94.patch'
+      - 'android-bundled-source-prep/tools/report-output-v94-pins.json'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Apply exact reviewed assets to V93
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30093.apk --dir "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          echo '525673643439ca14e2999271cc234b0074ac481d34cde07d5fa4a906c1ec1725  BIG-BROTHER-Online-Bundled-DEV-30093.apk' | sha256sum -c -
+          mkdir smoke
+          cd smoke
+          unzip -q ../BIG-BROTHER-Online-Bundled-DEV-30093.apk 'assets/*'
+          git apply --check "$GITHUB_WORKSPACE/android-bundled-source-prep/tools/report-output-v94.patch"
+          git apply "$GITHUB_WORKSPACE/android-bundled-source-prep/tools/report-output-v94.patch"
+          python3 - <<'PY'
+          import pathlib,hashlib,json,os
+          for p in json.loads((pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'android-bundled-source-prep/tools/report-output-v94-pins.json').read_text()):
+              assert hashlib.sha256(pathlib.Path(p['path']).read_bytes()).hexdigest()==p['after'],p['path']
+          PY
+      - name: Run actual output tests
+        run: |
+          set -euo pipefail
+          cp android-bundled-source-prep/tools/report-output-v94-regression.cjs "$RUNNER_TEMP/"
+          cd "$RUNNER_TEMP"
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          python -m pip install openpyxl==3.1.5
+          export V94_ASSETS="$RUNNER_TEMP/smoke/assets" PSC_TEST_OUTPUT="$RUNNER_TEMP/v94-web-test"
+          node report-output-v94-regression.cjs
+          python "$GITHUB_WORKSPACE/android-bundled-source-prep/tools/psc-excel-v94-regression.py"
