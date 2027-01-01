@@ -36,7 +36,7 @@ insert into public.purchase_items(purchase_item_id,purchase_id,line_no,client_id
 values('IV2-PIB','IV2-PO',2,'IV2-SUP','IV2-B','Replacement product',4,0,'bottle',3,12,12,3);
 update public.purchases set subtotal=36,grand_total=36,payable=36 where purchase_id='IV2-PO';
 insert into public.stock_damage_clearance_types(type_code,label) values('EXCHANGE_FOR_GOOD_PRODUCTS','Exchange'),('CLIENT_BUY_BACK','Return to Supplier');
-select bb_inventory_v2.seed_opening(date_trunc('month',now() at time zone 'Asia/Phnom_Penh')::date,'EMPTY-STAGING-TEST','[]','[]');
+select bb_inventory_v2.seed_opening(date_trunc('month',(now() at time zone 'Asia/Phnom_Penh')-interval '1 day')::date,'EMPTY-STAGING-TEST','[]','[]');
 update bb_inventory_v2.control set enabled=true where singleton;
 do $$
 declare day date:=(now() at time zone 'Asia/Phnom_Penh')::date; p jsonb;r jsonb;batch text;id bigint; n int;mid text;inv jsonb; detail jsonb;
