@@ -1,0 +1,117 @@
+[
+  {
+    "path": "assets/big-brother-ar/all-receivable-engine-mobile.html",
+    "before": "6e5e25cfb136322b9cca95445e4ca5dab0e97e27923b9247b4176252f69ad878",
+    "after": "8657392ac66a721dbaabcdcf8035b2836b5f75f9b9a8196123037909500dd8ef"
+  },
+  {
+    "path": "assets/big-brother-ar/index.html",
+    "before": "380c4350a69d34a568a2c764bd4a14e2ea8343ec9467d8b9e4090b8c84fd2f2b",
+    "after": "5fbec2cd6dfa77bd431ce17a72c593ec613e4203c2ad264874f6c2828cbc930b"
+  },
+  {
+    "path": "assets/big-brother-ar/receivable-customer-excel-v1.js",
+    "before": "fb6087223d2aebceec0e509651b5c9053fd5307b42172e40082aff410b9f7dc8",
+    "after": "ef5b4540a2dfaa5958db331faa0aba5e0949599399a8c33ce47c012e0b97c773"
+  },
+  {
+    "path": "assets/big-brother-ar/receivable-file-actions-v1.js",
+    "before": "7cdf14fc30f30e837a8935ec681f0f60076b3a9cd8fb56d3c7e8ba647b51aa27",
+    "after": "37bc2470bdce8e56fd24322c5f56b32502d66d3694e0c4188e8040399ce765bf"
+  },
+  {
+    "path": "assets/big-brother-ar/your-receivable.html",
+    "before": "ef0edcb5063bd629c455807a81bccd9c0b58d53e52d6d53461e6adaf13b129fc",
+    "after": "be74a6423fcb84b7d0f0826bb41c2836cfdcaa1925b7b9cee583ffdf075ecdb7"
+  },
+  {
+    "path": "assets/big-brother-customers-editor/import-customers.html",
+    "before": "a4a93b7daf1ee6aa55d7d071749a5301874525f1565d6c70a83f9b2013035beb",
+    "after": "a690f86ce31e3abe3232f3337ca11bbd8f63ccc1169c9af13ecf1ab1af3f938f"
+  },
+  {
+    "path": "assets/big-brother-customers-editor/legacy-google-v2.1.html",
+    "before": "1dbe84e987d5f6be98fd8b2bb6097aff10cea76c93c82f5157bfbee066120297",
+    "after": "d4f371a43a234b98109cab3a83fdc941895a1c2f0b39c2d34a6a5007f0177c58"
+  },
+  {
+    "path": "assets/big-brother-dashboard/bb-native-report-output-v1.js",
+    "before": null,
+    "after": "1f59cb6e80b3d640dcc66db75f2eca258549361af93e49468b4fa9e8fe9e35c7"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile.html",
+    "before": "9e2c78fc592d4fb8a85661c32e81b083ebf0bc60184ed1b3895dcf5f0a29acbc",
+    "after": "858e1dc91a21d00c789ddee7c5d98e6a57584b9c0453a90db8c6b27fec990dad"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-original-monthly-export.js",
+    "before": "5fe002ad32aefd30e92d65267600319054d5368c655dbec557a1ac76712dc843",
+    "after": "10fb1624c69af2160bfaa2c374d4d548171d7b450e1896401060215932b48b56"
+  },
+  {
+    "path": "assets/big-brother-dashboard/offline-original-monthly.html",
+    "before": "761b2ac6ea33797d94afb94ec4e1812b262ad1bfb2ba03c2d831b1730f2e285b",
+    "after": "42d1173e3649bf1552c675d21950bf30ce3b014286c1e6c0558c3dceabb4b8ae"
+  },
+  {
+    "path": "assets/big-brother-dashboard/physical-stock-control-v2.js",
+    "before": "04d8b2723da8083284173447c7e8b32699e39176f45f7ff5db3bbfdf76220049",
+    "after": "97b466a3d168828177d0583bfc3a64d2b83b2e8fe4278713754daee09b279ea5"
+  },
+  {
+    "path": "assets/big-brother-dashboard/physical-stock-control.html",
+    "before": "df2a70b7eee926b6fd8ab6c54aec49b772998cb345aea95f02fd34951cd406c7",
+    "after": "1ebca2cfe318c1d123fb80391e97c40c1d2e82d8cb65027d4739e4fcc0b3395a"
+  },
+  {
+    "path": "assets/big-brother-dashboard/pwa-install.js",
+    "before": "e8e87d16227e31d8df6b665133d9be4bc990fdc841a8bc73c93ac1428b42faca",
+    "after": "de28e9bfb1df4efccaca7a067d3d584c7e1976ccd8ff0b6f0364366091d5280c"
+  },
+  {
+    "path": "assets/big-brother-dashboard/sw.js",
+    "before": "6e4bfd0dff45d39af106e339c34d341fbfa5a985fa5468a6dbd53cbf4ac59987",
+    "after": "9da13ac506cacaa252b3ed5e86e5d44ab68dcab6e60f27ae88f60269b5e8a021"
+  },
+  {
+    "path": "assets/big-brother-expenses/legacy-google-v1.7.html",
+    "before": "3d4a815e48a857df5bf1f3c00a41396d9f7b0e7fe1b8a02b3b0f9ecfd66b338d",
+    "after": "1172973fbf7a897c3c28bf5bd34331194b0018ffbeed32607e29f5ebdc6000e0"
+  },
+  {
+    "path": "assets/big-brother-payment-history/legacy-google-v6.6.html",
+    "before": "15005c8c0e3d5dc9c772d2240099f81cd201e954322c856bbd37ca43772bc9bb",
+    "after": "14c26f820616211f5a8fafdd53b8748c27fb5be57afbaa22d39d61f9f6094f94"
+  },
+  {
+    "path": "assets/big-brother-report/income-statement-mobile.html",
+    "before": "42cfc38f5cedacce539f40c60c75c53838fa3d0f19eb8df892bbd96b634f104e",
+    "after": "498b6dc296e7fc7ec03ec6dfbc3fbc4d4d3018063ddb9bbd8bc828ff7486f6e8"
+  },
+  {
+    "path": "assets/big-brother-report/income-statement.html",
+    "before": "d178ad116fa181c8b9bb1787ea9af987e6dae9e596b31973228303d9f954426a",
+    "after": "590f27a9cd950afbdc569eac67d01c71ad31e4714ab057645d90d36638791c5d"
+  },
+  {
+    "path": "assets/big-brother-report/monthly-daily-a4-export-v1.js",
+    "before": "5fe002ad32aefd30e92d65267600319054d5368c655dbec557a1ac76712dc843",
+    "after": "10fb1624c69af2160bfaa2c374d4d548171d7b450e1896401060215932b48b56"
+  },
+  {
+    "path": "assets/big-brother-report/monthly-sales.html",
+    "before": "a7271a5ffca97f4a770fe71917a06971d0b073ad198cec02c5d05e20002c0baf",
+    "after": "05b7cb54f2709aec918e265dce8dcbc50a168e840f695f9293fa0481cdd3cce0"
+  },
+  {
+    "path": "assets/big-brother-report/purchase-order-report-mobile.html",
+    "before": "27aef1fb0685945c7c277fbe2ac93f18d184fbeca31d2cfda58bd15b18296394",
+    "after": "d4f1c9273d46c272a06481ba6dfa90ce54b20ac90881626ff49fe29c533e7fcf"
+  },
+  {
+    "path": "assets/big-brother-report/purchase-order-report.html",
+    "before": "2497138c064b249d2546dac58482cee603728b09ada6fa71321b6925d987b9cf",
+    "after": "845f97b3de183d2748ad013e9630ab4d93e775cc5f1fd215f14d7083aa9ef315"
+  }
+]

@@ -1,0 +1,147 @@
+name: BIG BROTHER V94 report output security assessment
+on:
+  push:
+    branches: [android-v94-report-output-review]
+    paths:
+      - 'android-bundled-source-prep/tools/*v94*'
+      - '.github/workflows/android-v94-report-output-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.ref == 'refs/heads/android-v94-report-output-review'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Verify exact published V70 and V93 APKs; production feed remains untouched
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30070.apk --pattern BIG-BROTHER-Online-Bundled-DEV-30069.apk --pattern BIG-BROTHER-Online-Bundled-DEV-30093.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          echo 'ab364e58ce75d01b97693fd229c20d6637eda82948938b0bb277472b0ec3bb4c  BIG-BROTHER-Online-Bundled-DEV-30070.apk' | sha256sum -c -
+          echo '28754daae56883d02f62d00b5b35d677fe09237462cc2309cf9d083062a14b06  BIG-BROTHER-Online-Bundled-DEV-30069.apk' | sha256sum -c -
+          echo '525673643439ca14e2999271cc234b0074ac481d34cde07d5fa4a906c1ec1725  BIG-BROTHER-Online-Bundled-DEV-30093.apk' | sha256sum -c -
+          python3 - <<'PY'
+          import json,pathlib
+          f=json.loads(pathlib.Path('bb-mobile-update.json').read_text())
+          assert f['versionCode']==30093 and f['sha256']=='525673643439ca14e2999271cc234b0074ac481d34cde07d5fa4a906c1ec1725'
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: angsokhey11-cloud/big-brother-dashboard
+          ref: 6c5b1b278c019ad665f77843dcfb6b9418871e99
+          path: v70-source
+          persist-credentials: false
+      - name: Build from the exact approved V70 source, with only export MIME methods modified
+        env:
+          BB_STABLE_VERSION_CODE: '30070'
+          BB_STABLE_VERSION_NAME: '3.0.70'
+        run: |
+          set -euo pipefail
+          src=v70-source/android-bundled-source-prep
+          python3 "$src/tools/stage_in_app_update_review.py" stage "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30069.apk"
+          java="$src/build/android/app/src/main/java/com/bigbrother/online/BBNativeFileActions.java"
+          cp "$java" "$RUNNER_TEMP/BBNativeFileActions-before.java"
+          python3 android-bundled-source-prep/tools/prepare_native_v94.py "$java"
+          diff -u "$RUNNER_TEMP/BBNativeFileActions-before.java" "$java" || test "$?" = 1
+          python3 android-bundled-source-prep/tools/test_native_mime_v94.py "$java"
+          gradle --no-daemon -p "$src/build/android" assembleRelease
+          cp "$src/build/android/app/build/outputs/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/v94-native-compiled.apk"
+      - name: Audit actual DEX classes and all unchanged methods against V93
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libsmali-java
+          unzip -p "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30093.apk" classes.dex > "$RUNNER_TEMP/v93.dex"
+          unzip -p "$RUNNER_TEMP/v94-native-compiled.apk" classes.dex > "$RUNNER_TEMP/v94.dex"
+          java -cp '/usr/share/java/*' org.jf.baksmali.Main disassemble "$RUNNER_TEMP/v93.dex" -o "$RUNNER_TEMP/v93-smali"
+          java -cp '/usr/share/java/*' org.jf.baksmali.Main disassemble "$RUNNER_TEMP/v94.dex" -o "$RUNNER_TEMP/v94-smali"
+          python3 android-bundled-source-prep/tools/compare_native_v94.py "$RUNNER_TEMP/v93-smali" "$RUNNER_TEMP/v94-smali"
+      - name: Assemble exact V93 accounting assets with reviewed report-output delta
+        run: |
+          set -euo pipefail
+          python3 android-bundled-source-prep/tools/assemble_report_v94.py "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30070.apk" "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30093.apk" "$RUNNER_TEMP/v94-native-compiled.apk" "$RUNNER_TEMP/v94-unsigned.apk"
+          unzip -q "$RUNNER_TEMP/v94-unsigned.apk" 'assets/*' -d "$RUNNER_TEMP/v94-smoke"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Chromium native-bridge simulation and real generated Excel/CSV verification
+        run: |
+          set -euo pipefail
+          dir=android-bundled-source-prep/tools
+          cp "$dir/report-output-v94-regression.cjs" "$RUNNER_TEMP/"
+          cd "$RUNNER_TEMP"
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          python -m pip install openpyxl==3.1.5
+          export V94_ASSETS="$RUNNER_TEMP/v94-smoke/assets"
+          export PSC_TEST_OUTPUT="$RUNNER_TEMP/v94-output"
+          node report-output-v94-regression.cjs
+          python "$GITHUB_WORKSPACE/android-bundled-source-prep/tools/psc-excel-v94-regression.py"
+          python - <<'PY'
+          import pathlib,os,csv
+          p=pathlib.Path(os.environ['PSC_TEST_OUTPUT'])/'day.csv'
+          with p.open(encoding='utf-8-sig',newline='') as f: rows=list(csv.reader(f))
+          assert 'Physical Stock Control' in rows[0][0]
+          assert any('Ausfresh 2L' in r for r in rows)
+          print('PASS actual CSV bytes match export')
+          PY
+      - name: Sign exact audited review APK with permanent signing identity
+        env:
+          KEYSTORE_B64: ${{ secrets.BB_STABLE_KEYSTORE_B64 }}
+          BB_STABLE_KEYSTORE_PASSWORD: ${{ secrets.BB_STABLE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64"
+          test -n "$BB_STABLE_KEYSTORE_PASSWORD"
+          key="$RUNNER_TEMP/v94-signing.p12"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t ' | base64 --decode > "$key"
+          trap 'rm -f "$key"' EXIT
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          expected=c27ddbafc45c108113e3401b64a603dd1f792fbfada8c53a355465c42643ce7c
+          [[ "$(keytool -exportcert -storetype PKCS12 -keystore "$key" -storepass "$BB_STABLE_KEYSTORE_PASSWORD" -alias bigbrother | sha256sum | cut -d' ' -f1)" == "$expected" ]]
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/v94-unsigned.apk" "$RUNNER_TEMP/v94-aligned.apk"
+          mkdir -p "$RUNNER_TEMP/v94-review"
+          apk="$RUNNER_TEMP/v94-review/BIG-BROTHER-v3.0.94-review.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias bigbrother --ks-pass env:BB_STABLE_KEYSTORE_PASSWORD --key-pass env:BB_STABLE_KEYSTORE_PASSWORD --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/v94-aligned.apk"
+          "$tools/apksigner" verify --verbose "$apk"
+          [[ "$("$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')" == "$expected" ]]
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/v94-review/badging.txt"
+          grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='30094' versionName='3.0.94-bundled-dev'" "$RUNNER_TEMP/v94-review/badging.txt"
+          ! grep -q application-debuggable "$RUNNER_TEMP/v94-review/badging.txt"
+          "$tools/aapt" dump permissions "$apk" > "$RUNNER_TEMP/v94-review/permissions.txt"
+          "$tools/aapt" dump permissions "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30093.apk" > "$RUNNER_TEMP/v93-permissions.txt"
+          cmp "$RUNNER_TEMP/v93-permissions.txt" "$RUNNER_TEMP/v94-review/permissions.txt"
+          python3 - "$apk" "$RUNNER_TEMP/v94-unsigned.apk" <<'PY'
+          import zipfile,sys
+          with zipfile.ZipFile(sys.argv[1]) as a,zipfile.ZipFile(sys.argv[2]) as b:
+              assert a.testzip() is None
+              assert set(a.namelist())==set(b.namelist())
+              for n in a.namelist():assert a.read(n)==b.read(n),n
+          print('PASS exact audited signed payload')
+          PY
+          cd "$RUNNER_TEMP/v94-review"
+          sha256sum BIG-BROTHER-v3.0.94-review.apk | tee BIG-BROTHER-v3.0.94-review.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BIG-BROTHER-v3.0.94-security-assessment
+          path: ${{ runner.temp }}/v94-review/*
+          retention-days: 7
+          if-no-files-found: error

@@ -1,0 +1,652 @@
+diff --git a/assets/big-brother-ar/all-receivable-engine-mobile.html b/assets/big-brother-ar/all-receivable-engine-mobile.html
+index 2981068..4a43382 100644
+--- a/assets/big-brother-ar/all-receivable-engine-mobile.html
++++ b/assets/big-brother-ar/all-receivable-engine-mobile.html
+@@ -4,6 +4,8 @@
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>BIG BROTHER — Account Receivable Mobile Engine</title>
+ <style>html,body{margin:0;min-height:100%;background:#f4f7fb;font-family:Arial,sans-serif}.bb-loader{min-height:100vh;display:flex;align-items:center;justify-content:center}.bb-card{background:#fff;border:1px solid #d9e2ef;border-radius:14px;padding:22px 28px;box-shadow:0 8px 30px #173a6615;color:#17457a;font-weight:800}.bb-sub{margin-top:6px;color:#6b7280;font-size:12px;font-weight:600}</style>
++<script src="/big-brother-ar/receivable-file-actions-v1.js"></script>
++<script src="/big-brother-dashboard/bb-native-report-output-v1.js?v=94"></script>
+ </head>
+ <body>
+ <div class="bb-loader"><div class="bb-card">Loading BIG BROTHER Accounts Receivable…<div class="bb-sub">Supabase user permissions · Google backup bridge</div></div></div>
+diff --git a/assets/big-brother-ar/index.html b/assets/big-brother-ar/index.html
+index 1c67d99..fbd27e9 100644
+--- a/assets/big-brother-ar/index.html
++++ b/assets/big-brother-ar/index.html
+@@ -4,6 +4,8 @@
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>BIG BROTHER — Account Receivable Supabase</title>
+ <style>html,body{margin:0;min-height:100%;background:#f4f7fb;font-family:Arial,sans-serif}.bb-loader{min-height:100vh;display:flex;align-items:center;justify-content:center}.bb-card{background:#fff;border:1px solid #d9e2ef;border-radius:14px;padding:22px 28px;box-shadow:0 8px 30px #173a6615;color:#17457a;font-weight:800}.bb-sub{margin-top:6px;color:#6b7280;font-size:12px;font-weight:600}</style>
++<script src="/big-brother-ar/receivable-file-actions-v1.js"></script>
++<script src="/big-brother-dashboard/bb-native-report-output-v1.js?v=94"></script>
+ </head>
+ <body>
+ <div class="bb-loader"><div class="bb-card">Loading BIG BROTHER Accounts Receivable…<div class="bb-sub">Supabase user permissions</div></div></div>
+diff --git a/assets/big-brother-ar/receivable-customer-excel-v1.js b/assets/big-brother-ar/receivable-customer-excel-v1.js
+index d185521..7768e4f 100644
+--- a/assets/big-brother-ar/receivable-customer-excel-v1.js
++++ b/assets/big-brother-ar/receivable-customer-excel-v1.js
+@@ -592,11 +592,8 @@
+       var entries=[...groups.values()].sort(function(a,b){return a.name.localeCompare(b.name,undefined,{sensitivity:'base'});});
+       var locLabel=loc?(id('locationFilter')?.selectedOptions?.[0]?.textContent||loc):'All permitted locations';
+       var book=zipStore(bookFiles(entries,locLabel));
+-      var href=URL.createObjectURL(book),link=document.createElement('a');
+       var stamp=new Date(),date=stamp.getFullYear()+'-'+String(stamp.getMonth()+1).padStart(2,'0')+'-'+String(stamp.getDate()).padStart(2,'0');
+-      link.href=href;link.download=filenameSafe('BIG_BROTHER_AR_'+(loc||'All_Permitted')+'_'+date)+'.xlsx';
+-      document.body.appendChild(link);link.click();link.remove();
+-      setTimeout(function(){URL.revokeObjectURL(href);},15000);
++      await window.BBReportOutputV1.save(book,filenameSafe('BIG_BROTHER_AR_'+(loc||'All_Permitted')+'_'+date)+'.xlsx');
+     }catch(err){
+       console.error('BIG BROTHER A/R Excel export:',err);
+       alert('Excel export failed: '+String(err&&err.message||err));
+diff --git a/assets/big-brother-ar/receivable-file-actions-v1.js b/assets/big-brother-ar/receivable-file-actions-v1.js
+index a3db2cd..a5729a3 100644
+--- a/assets/big-brother-ar/receivable-file-actions-v1.js
++++ b/assets/big-brother-ar/receivable-file-actions-v1.js
+@@ -42,16 +42,17 @@ function requireApkBridge(){
+ const BB_SUFFIX={
+  'application/pdf':'.pdf','image/png':'.png',
+  'image/jpeg':'.jpg','image/webp':'.webp','image/gif':'.gif',
+- 'application/zip':'.zip','text/plain':'.txt'
++ 'application/zip':'.zip','text/plain':'.txt',
++ 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'.xlsx','text/csv':'.csv'
+ };
+ function filename(value,mime){
+  const requested=String(mime||'').split(';')[0].trim().toLowerCase();
+  const original=String(value||'BIG-BROTHER-export').normalize('NFC')
+    .replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g,'_').trim();
+- const extFromName=original.match(/\.(pdf|png|jpe?g|webp|gif|zip|txt)$/i)?.[0]?.toLowerCase()||'';
++ const extFromName=original.match(/\.(pdf|png|jpe?g|webp|gif|zip|txt|xlsx|csv)$/i)?.[0]?.toLowerCase()||'';
+  const suffix=BB_SUFFIX[requested]||extFromName;
+  if(!suffix)throw Error('Unsupported file format for saving or sharing.');
+- const stem=original.replace(/\.(pdf|png|jpe?g|webp|gif|zip|txt)$/i,'')
++ const stem=original.replace(/\.(pdf|png|jpe?g|webp|gif|zip|txt|xlsx|csv)$/i,'')
+     .replace(/[.\s]+$/g,'').trim()||'BIG-BROTHER-export';
+  const encoder=new TextEncoder();
+  let reduced='';
+diff --git a/assets/big-brother-ar/your-receivable.html b/assets/big-brother-ar/your-receivable.html
+index 202ccf3..237ad79 100644
+--- a/assets/big-brother-ar/your-receivable.html
++++ b/assets/big-brother-ar/your-receivable.html
+@@ -4,6 +4,8 @@
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>BIG BROTHER — Your Receivable</title>
+ <style>html,body{margin:0;min-height:100%;background:#f4f7fb;font-family:Arial,sans-serif}.bb-loader{min-height:100vh;display:flex;align-items:center;justify-content:center}.bb-card{background:#fff;border:1px solid #d9e2ef;border-radius:14px;padding:22px 28px;box-shadow:0 8px 30px #173a6615;color:#17457a;font-weight:800}.bb-sub{margin-top:6px;color:#6b7280;font-size:12px;font-weight:600}</style>
++<script src="/big-brother-ar/receivable-file-actions-v1.js"></script>
++<script src="/big-brother-dashboard/bb-native-report-output-v1.js?v=94"></script>
+ </head>
+ <body>
+ <div class="bb-loader"><div class="bb-card">Loading BIG BROTHER Your Receivable…<div class="bb-sub">Assigned locations · searchable customer filter</div></div></div>
+diff --git a/assets/big-brother-customers-editor/import-customers.html b/assets/big-brother-customers-editor/import-customers.html
+index 714e917..33a6d0a 100644
+--- a/assets/big-brother-customers-editor/import-customers.html
++++ b/assets/big-brother-customers-editor/import-customers.html
+@@ -8,6 +8,8 @@
+ *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;padding:18px}.wrap{max-width:1450px;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px}.top h1{margin:0;color:var(--nav);font-size:25px}.top p{margin:5px 0 0;color:var(--muted);font-size:12px}.pill{padding:8px 11px;border-radius:999px;background:#edf5ff;color:#245da8;font-size:11px;font-weight:900}.card{background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:0 7px 22px rgba(18,63,112,.06);margin-bottom:12px;overflow:hidden}.head{padding:13px 15px;border-bottom:1px solid #e8eef4;font-weight:900}.body{padding:15px}.grid{display:grid;grid-template-columns:1.4fr 1fr auto auto auto;gap:10px;align-items:end}.price-grid{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:end}.price-summary{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:12px 0}.price-table{min-width:1220px}.field label{display:block;font-size:10px;font-weight:900;color:#48627d;margin-bottom:5px}.field input,.field select{width:100%;min-height:42px;border:1px solid #ccd8e5;border-radius:8px;padding:9px 10px;background:#fff;color:var(--text)}.btn{min-height:42px;border:0;border-radius:8px;padding:9px 13px;font-weight:900;cursor:pointer}.primary{background:var(--blue);color:#fff}.green{background:var(--green);color:#fff}.ghost{background:#f4f8fb;color:#345879;border:1px solid var(--line)}.btn:disabled{opacity:.5;cursor:not-allowed}.hint{margin-top:12px;padding:10px 12px;background:#eef7ff;border:1px solid #cce3fb;border-radius:9px;color:#315f8f;font-size:11px;line-height:1.55}.summary{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:12px}.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px}.stat span{display:block;color:var(--muted);font-size:9px;font-weight:900}.stat strong{display:block;margin-top:5px;font-size:19px}.tablewrap{overflow:auto;max-height:580px}table{width:100%;border-collapse:collapse;min-width:1180px;font-size:11px}th{position:sticky;top:0;background:#f1f5f9;color:#405a76;text-align:left;padding:9px;border-bottom:1px solid var(--line);z-index:1}td{padding:8px 9px;border-bottom:1px solid #edf1f5;vertical-align:top}.bad td{background:#fff3f3}.warn td{background:#fffaf0}.badge{display:inline-block;padding:4px 7px;border-radius:999px;font-size:9px;font-weight:900}.ok{background:#e8f7ef;color:#168652}.error{background:#fff0f1;color:#c73f4a}.muted{color:var(--muted)}.result{display:none;margin-top:12px;padding:11px;border-radius:9px;background:#f4f8fb;font-size:12px;line-height:1.55}.result.show{display:block}.result.err{background:#fff0f1;color:#98343d}.loading{position:fixed;inset:0;background:rgba(238,243,248,.78);display:flex;align-items:center;justify-content:center;z-index:999}.loading.hidden{display:none}.loader{background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px 23px;font-weight:900;box-shadow:0 15px 40px rgba(0,0,0,.14)}
+ @media(max-width:800px){body{padding:9px}.grid,.price-grid{grid-template-columns:1fr}.summary,.price-summary{grid-template-columns:1fr 1fr}.top{flex-direction:column}}
+ </style>
++<script src="/big-brother-ar/receivable-file-actions-v1.js"></script>
++<script src="/big-brother-dashboard/bb-native-report-output-v1.js?v=94"></script>
+ </head>
+ <body>
+ <div class="loading" id="loading"><div class="loader" id="loadingText">Connecting to Supabase…</div></div>
+@@ -97,7 +99,7 @@ function parseSheet(matrix){
+ }
+ $('readBtn').addEventListener('click',async()=>{try{setMessage('');const file=$('fileInput').files[0];if(!file)throw new Error('Choose an Excel or CSV file first.');if(typeof XLSX==='undefined')throw new Error('Excel reader library did not load.');showLoading(true,'Reading '+file.name+'…');const ab=await file.arrayBuffer();const wb=XLSX.read(ab,{type:'array'});if(!wb.SheetNames.length)throw new Error('No worksheet was found.');const matrix=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false});parseSheet(matrix);setMessage('Preview ready. '+readyRows.length+' rows are valid for import.');}catch(e){previewRows=[];readyRows=[];render();setMessage(e.message||String(e),true);}finally{showLoading(false);}});
+ $('importBtn').addEventListener('click',async()=>{if(!readyRows.length)return;const mode=$('mode').value;const label=mode==='UPSERT'?'update existing customers and create new customers':'create new customers and skip duplicates';if(!confirm('Import '+readyRows.length+' ready rows?\n\nMode: '+label))return;try{showLoading(true,'Importing customers to Supabase…');setMessage('');const result=await BBCustomersAdapter.apiPost('importCustomers',{rows:readyRows,mode});$('sCreated').textContent=result.created||0;$('sOther').textContent=(result.updated||0)+' / '+(result.skipped||0);localStorage.removeItem('BB_CUSTOMERS_EDITOR_CACHE_V2');Object.keys(localStorage).filter(k=>k.startsWith('BB_CUSTOMERS_EDITOR_PRICE_CACHE_V2_')).forEach(k=>localStorage.removeItem(k));const errors=(result.results||[]).filter(r=>r.status==='ERROR');setMessage('Import complete: '+(result.created||0)+' created, '+(result.updated||0)+' updated, '+(result.skipped||0)+' skipped, '+(result.errors||0)+' errors.'+(errors.length?' First error: '+(errors[0].message||'Unknown error'):''),!!result.errors);}catch(e){setMessage(e.message||String(e),true);}finally{showLoading(false);}});
+-$('downloadCurrentBtn').addEventListener('click',()=>{try{
++$('downloadCurrentBtn').addEventListener('click',async()=>{try{
+   if(typeof XLSX==='undefined')throw new Error('Excel library did not load.');
+   if(!currentCustomers.length)throw new Error('No customers are available to download.');
+   const rows=currentCustomers.map(customer=>({
+@@ -126,8 +128,8 @@ $('downloadCurrentBtn').addEventListener('click',()=>{try{
+   const stamp=now.getFullYear()+
+     String(now.getMonth()+1).padStart(2,'0')+
+     String(now.getDate()).padStart(2,'0');
+-  XLSX.writeFile(wb,'BIG-BROTHER-Current-Customers-'+stamp+'.xlsx',{compression:true});
+-  setMessage('Downloaded '+rows.length+' current customers as Excel. Keep Customer ID unchanged when updating existing customers.');
++  await window.BBReportOutputV1.saveWorkbook(XLSX,wb,'BIG-BROTHER-Current-Customers-'+stamp+'.xlsx');
++  setMessage('Save dialog opened for '+rows.length+' current customers as Excel. Keep Customer ID unchanged when updating existing customers.');
+ }catch(e){setMessage(e.message||String(e),true);}});
+ 
+ 
+@@ -265,8 +267,8 @@ $('downloadPricesBtn').addEventListener('click',async()=>{try{
+   XLSX.utils.book_append_sheet(wb,ws,'Customer Prices');
+   const now=new Date();
+   const stamp=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
+-  XLSX.writeFile(wb,'BIG-BROTHER-Customer-Prices-'+stamp+'.xlsx',{compression:true});
+-  setPriceMessage('Downloaded '+excelRows.length+' customer-product price rows. Edit Price USD / Price KHR only; keep Customer ID and Product Code unchanged.');
++  await window.BBReportOutputV1.saveWorkbook(XLSX,wb,'BIG-BROTHER-Customer-Prices-'+stamp+'.xlsx');
++  setPriceMessage('Save dialog opened for '+excelRows.length+' customer-product price rows. Edit Price USD / Price KHR only; keep Customer ID and Product Code unchanged.');
+ }catch(e){setPriceMessage(e.message||String(e),true);}finally{showLoading(false);}});
+ $('readPricesBtn').addEventListener('click',async()=>{try{
+   setPriceMessage('');
+@@ -302,7 +304,7 @@ $('importPricesBtn').addEventListener('click',async()=>{if(!priceReadyRows.lengt
+   }catch(e){setPriceMessage(e.message||String(e),true);}finally{showLoading(false);}
+ });
+ 
+-$('templateBtn').addEventListener('click',()=>{const csv='Customer Name,Phone,Address,Location Code,Status,Google Maps Link,Latitude,Longitude,Delivery Location Note\nExample Customer,012345678,Phnom Penh,PP-01,Active,,,,Blue gate\n';const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='BIG-BROTHER-Customer-Import-Template.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);});
++$('templateBtn').addEventListener('click',async()=>{try{const csv='Customer Name,Phone,Address,Location Code,Status,Google Maps Link,Latitude,Longitude,Delivery Location Note\nExample Customer,012345678,Phnom Penh,PP-01,Active,,,,Blue gate\n';const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});await window.BBReportOutputV1.save(blob,'BIG-BROTHER-Customer-Import-Template.csv')}catch(e){setMessage(e.message||String(e),true)}});
+ boot();
+ })();
+ </script>
+diff --git a/assets/big-brother-customers-editor/legacy-google-v2.1.html b/assets/big-brother-customers-editor/legacy-google-v2.1.html
+index 871673e..f841b27 100644
+--- a/assets/big-brother-customers-editor/legacy-google-v2.1.html
++++ b/assets/big-brother-customers-editor/legacy-google-v2.1.html
+@@ -69,6 +69,8 @@
+       width:100%;
+     }
+   </style>
++<script src="/big-brother-ar/receivable-file-actions-v1.js"></script>
++<script src="/big-brother-dashboard/bb-native-report-output-v1.js?v=94"></script>
+ </head>
+ <body>
+ <div class="loading" id="loading"><div class="loader" id="loadingText">Connecting to Master Database…</div></div>
+@@ -970,7 +972,7 @@ function renderCustomerTable(){
+ }
+ 
+ // Client-side export. Uses the full customer bootstrap list, not the current table filters.
+-function exportCustomersByLocation(){
++async function exportCustomersByLocation(){
+   const customers=Array.isArray(state.customers)?state.customers:[];
+   if(!customers.length)return toast("No customer records are available to export.",true);
+   if(typeof XLSX==="undefined"){
+@@ -1041,8 +1043,8 @@ function exportCustomersByLocation(){
+     const today=new Date();
+     const months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+     const stamp=String(today.getDate()).padStart(2,"0")+"-"+months[today.getMonth()]+"-"+today.getFullYear();
+-    XLSX.writeFile(book,"BIG_BROTHER_Customers_By_Location_"+stamp+".xlsx",{compression:true});
+-    toast("Excel exported: "+customers.length+" customers in "+locations.length+" location sheets."+
++    await window.BBReportOutputV1.saveWorkbook(XLSX,book,"BIG_BROTHER_Customers_By_Location_"+stamp+".xlsx");
++    toast("Android save dialog opened: "+customers.length+" customers in "+locations.length+" location sheets."+
+       (state.liveLoaded?"":" (cached data)"));
+   }catch(error){
+     console.error("Customer Excel export failed:",error);
+diff --git a/assets/big-brother-dashboard/bb-native-report-output-v1.js b/assets/big-brother-dashboard/bb-native-report-output-v1.js
+new file mode 100644
+index 0000000..c94b9b9
+--- /dev/null
++++ b/assets/big-brother-dashboard/bb-native-report-output-v1.js
+@@ -0,0 +1,58 @@
++/* Installed Android report output. No network, storage permission or data writes.
++   Reuse the trusted native file chooser and the isolated invoice print renderer. */
++(function(){
++'use strict';
++const MIME={xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',csv:'text/csv',pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',zip:'application/zip',txt:'text/plain',webp:'image/webp',gif:'image/gif'};
++function findPrint(){
++ for(const frame of [window,window.parent,window.top]){
++  try{if(frame.location.origin===location.origin&&typeof frame.BBNativePrint?.postMessage==='function')return frame.BBNativePrint}catch(_){}
++ }
++ throw Error('Android print handler unavailable. Reopen BIG BROTHER Mobile and try again.');
++}
++function safeName(name){return String(name||'BIG BROTHER report').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,120)}
++async function save(blob,name){
++ const ext=String(name).split('.').pop().toLowerCase(),mime=MIME[ext];
++ if(!mime)throw Error('Unsupported report file extension.');
++ if(!(blob instanceof Blob)||!blob.size)throw Error('The generated file is empty.');
++ const bridge=window.BBARFileActionsV1;
++ if(!bridge?.isNative())throw Error('Android file handler unavailable. Reopen BIG BROTHER Mobile and try again.');
++ const actual=String(blob.type||'').split(';')[0].toLowerCase();
++ if(actual&&actual!==mime&&actual!=='application/octet-stream')throw Error('Report file format does not match its extension.');
++ await bridge.save(new File([blob],name,{type:mime}));
++ // Native ACK means picker was opened; only Android confirms completion after choosing a destination.
++ return 'picker-opened';
++}
++function saveWorkbook(X,book,name){return save(new Blob([X.write(book,{bookType:'xlsx',type:'array',compression:true})],{type:MIME.xlsx}),name)}
++function cssText(){
++ const sheets=[];
++ for(const sheet of document.styleSheets){
++  if(sheet.disabled)continue;
++  try{
++   const css=Array.from(sheet.cssRules,r=>r.cssText).join('\n');
++   const media=sheet.media?.mediaText;
++   sheets.push(media&&media!=='all'?'@media '+media+'{'+css+'}':css);
++  }catch(_){/* native printer cannot access remote CSS; bundled local styles are readable */}
++ }
++ return sheets.join('\n').replace(/<\/style/gi,'<\\/style');
++}
++function printElement(element,title,landscape=false){
++ if(!element)throw Error('Open the report before printing.');
++ const report=element.cloneNode(true);
++ report.querySelectorAll('script,iframe,object,embed,link,meta,dialog,button,.no-print,.report-actions,.preview-date-controls,#ref-search,#filter-details,.mobile-records').forEach(x=>x.remove());
++ report.querySelectorAll('details').forEach(x=>x.open=true);
++ // Strip any live event handlers or submission/navigation controls. The native
++ // renderer also disables JavaScript, file access and all network loads.
++ for(const node of [report,...report.querySelectorAll('*')]){
++  for(const a of Array.from(node.attributes)){if(/^on/i.test(a.name))node.removeAttribute(a.name)}
++ }
++ const titleNode=document.createElement('title');titleNode.textContent=safeName(title);
++ const paper=landscape?'landscape':'portrait';
++ const css=cssText()+'\n@page{size:A4 '+paper+';margin:11mm} body{margin:0;background:white;color:#111;max-width:none} main{padding:0;margin:0;max-width:none}.printed-report.card{border:0;padding:0;box-shadow:none}.scroll{overflow:visible!important}.desktop-records{display:block!important}.mobile-records{display:none!important}';
++ const html='<!doctype html><html lang="en"><head><meta charset="utf-8">'+titleNode.outerHTML+'<style>'+css+'</style></head><body><main>'+report.outerHTML+'</main></body></html>';
++ if(html.length>1900000)throw Error('Print report too large. Narrow the transaction filters and try again.');
++ // a5x2 is the existing native renderer’s A4-landscape mode. It does not
++ // duplicate document markup; only Invoice History explicitly builds two copies.
++ findPrint().postMessage(JSON.stringify({action:'printInvoice',title:safeName(title),html,layout:landscape?'a5x2':'a4'}));
++}
++window.BBReportOutputV1=Object.freeze({save,saveWorkbook,printElement});
++})();
+diff --git a/assets/big-brother-dashboard/mobile.html b/assets/big-brother-dashboard/mobile.html
+index e6417a4..f5a3a92 100644
+--- a/assets/big-brother-dashboard/mobile.html
++++ b/assets/big-brother-dashboard/mobile.html
+@@ -1614,8 +1614,8 @@ Library.
+ 
+   <script src="mobile-function-icons-v1.js?v=20261025-receivable-collection-v2-psc1"></script>
+   <script src="mobile-offline-workspace-v1.js?v=20261029-v6-liveget2"></script>
+-  <script src="mobile.js?v=bbui-56239b85b6375b46"></script>
+-  <script data-bb-main-menu-v4 src="mobile-main-menu-stockcontrol-v5.js?v=bbui-56239b85b6375b46"></script>
++  <script src="mobile.js?v=bbui-94a0000000000001"></script>
++  <script data-bb-main-menu-v4 src="mobile-main-menu-stockcontrol-v5.js?v=bbui-94a0000000000001"></script>
+   <script data-bb-user-overview-v4 src="mobile-user-overview.js?v=20261107-perf-overview-staff1"></script>
+   <script data-bb-navigation-v5 src="mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1"></script>
+   <script data-bb-ios-decimal-v1 src="mobile-ios-decimal-v1.js?v=20260920-iosdecimal3"></script>
+@@ -1626,7 +1626,7 @@ Library.
+   <script src="mobile-original-photo-settings-v1.js?v=20261028-photo-cache1"></script>
+   <script src="mobile-offline-modules-v1.js?v=20261128-shared-support-v1"></script>
+   <script src="mobile-universal-readonly-v1.js?v=20261128-shared-daily-v1"></script>
+-  <script src="mobile-sales-support-home.js?v=bbui-56239b85b6375b46"></script>
++  <script src="mobile-sales-support-home.js?v=bbui-94a0000000000001"></script>
+ 
+   <script src="pwa-install.js?v=20261229-loan88"></script>
+   <script src="mobile-module-transition-v3.js?v=20261024-module-transition1"></script>
+diff --git a/assets/big-brother-dashboard/offline-original-monthly-export.js b/assets/big-brother-dashboard/offline-original-monthly-export.js
+index 11dde6d..71302d8 100644
+--- a/assets/big-brother-dashboard/offline-original-monthly-export.js
++++ b/assets/big-brother-dashboard/offline-original-monthly-export.js
+@@ -121,11 +121,7 @@ async function paint(payload){
+   return {blobs,files:blobs.map((_,i)=>slug(product.name)+' - '+slug(period)+' - A4'+(blobs.length>1?' - Page '+(i+1)+' of '+blobs.length:'')+'.png')};
+  }finally{parent.remove()}
+ }
+-function downloadBlob(blob,file){
+- const url=URL.createObjectURL(blob),a=document.createElement('a');
+- a.href=url;a.download=file;document.body.appendChild(a);a.click();a.remove();
+- setTimeout(()=>URL.revokeObjectURL(url),30000);
+-}
++function downloadBlob(blob,file){return window.BBReportOutputV1.save(blob,file)}
+ function viewer(out){
+  const urls=out.blobs.map(blob=>URL.createObjectURL(blob));
+  const el=document.createElement('div');el.className='bb-a4-preview-backdrop';
+@@ -133,6 +129,7 @@ function viewer(out){
+  const close=()=>{el.remove();urls.forEach(url=>URL.revokeObjectURL(url));document.removeEventListener('keydown',onKey)};
+  const onKey=e=>{if(e.key==='Escape')close()};
+  el.querySelector('.bb-a4-close').addEventListener('click',close);
++ el.querySelectorAll('a[download]').forEach((a,i)=>a.addEventListener('click',async e=>{e.preventDefault();if(a.dataset.busy)return;a.dataset.busy='1';try{await downloadBlob(out.blobs[i],out.files[i])}catch(err){alert('A4 picture: '+err.message)}finally{delete a.dataset.busy}}));
+  el.addEventListener('click',e=>{if(e.target===el)close()});
+  document.addEventListener('keydown',onKey);
+  document.body.appendChild(el);
+@@ -146,7 +143,7 @@ async function doAction(action,payload){
+  if(trigger){trigger.disabled=true;trigger.textContent='Preparing A4 picture…'}
+  try{
+    const out=await paint(payload);
+-   if(action==='download'&&out.blobs.length===1)downloadBlob(out.blobs[0],out.files[0]);
++   if(action==='download'&&out.blobs.length===1)await downloadBlob(out.blobs[0],out.files[0]);
+    else viewer(out);
+  }catch(e){alert('A4 picture: '+(e?.message||e))}
+  finally{busy=false;if(trigger){trigger.disabled=false;trigger.textContent=original}}
+diff --git a/assets/big-brother-dashboard/offline-original-monthly.html b/assets/big-brother-dashboard/offline-original-monthly.html
+index 76770ca..67a0929 100644
+--- a/assets/big-brother-dashboard/offline-original-monthly.html
++++ b/assets/big-brother-dashboard/offline-original-monthly.html
+@@ -28,7 +28,9 @@ html body .app button.m-view-btn[aria-pressed="true"]{color:#fff!important;-webk
+ .m-location-line b{font-size:10px;color:var(--navy)}
+ .m-location-line span{font-size:8px;color:var(--muted)}
+ .m-location-line .grid{margin-top:6px}
+-</style></head><body>
++</style><script src="/big-brother-ar/receivable-file-actions-v1.js"></script>
++<script src="/big-brother-dashboard/bb-native-report-output-v1.js?v=94"></script>
++</head><body>
+ <div class="app"><div class="head"><div><h1>📊 Monthly Sales Report</h1><p>BIG BROTHER · product and location sales</p></div><button class="btn secondary" id="backBtn">Back</button></div><div class="toolbar"><div class="field"><label>Report Month</label><input id="month" type="month"></div><button class="btn primary" id="loadBtn">Load</button></div><div class="kpis"><div class="kpi"><small>Total Sale USD</small><strong id="totalSale">$0.00</strong></div><div class="kpi"><small>Gross Sales USD</small><strong id="grossSales">$0.00</strong></div><div class="kpi"><small>Sales Returns USD</small><strong id="returns">$0.00</strong></div><div class="kpi"><small>Invoices / Locations</small><strong id="counts">0 / 0</strong></div></div><div class="note">Total Sale USD = valid invoices converted to USD − sales returns using the original invoice exchange rate.</div><div id="status" hidden></div><div class="m-views" role="group" aria-label="Monthly report view"><button type="button" id="mProductMode" class="m-view-btn active" aria-pressed="true">Product Summary</button><button type="button" id="mLocationMode" class="m-view-btn" aria-pressed="false">By Location</button><button type="button" id="mDailyMode" class="m-view-btn" aria-pressed="false">By Date</button></div><div class="m-product-filter" id="mProductFilter"><label for="mProductSearch">Search product name or SKU</label><input type="search" id="mProductSearch" placeholder="e.g. Kirisu, Champei, KIR-2L" autocomplete="off"><p>Results combine every location. Tap a product to see its sales by location.</p></div><div id="mProductResults" aria-live="polite"></div><section id="mDailyPane" hidden></section><div id="locations" hidden><div class="empty">Loading report…</div></div></div>
+ <div class="boot" id="boot"><div class="bootCard" id="bootCard">Loading Monthly Sales<span>Checking BIG BROTHER permission</span></div></div>
+ <script src="monthly-product-groups-v1.js?v=20261117-group1"></script><script src="/big-brother-dashboard/security-vendor/html2canvas.min.js"></script><script src="monthly-daily-a4-export-v1.js?v=20261117-a4b"></script><script src="monthly-product-daily-v1.js?v=20261117-daily3"></script><script>(async function(){'use strict';const SB='https://sjfhlaclgmkwwofzstok.supabase.co',KEY='sb_publishable_w762jR65CWwlO30fKQsYOw_6L9grx8S',SESSION_KEY='BB_SUPABASE_DEV_SESSION_V1';const $=id=>document.getElementById(id),num=v=>{const n=Number(v);return Number.isFinite(n)?n:0},esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot',"'":'&#039;'}[c])),money=v=>'$'+num(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),qty=v=>num(v).toLocaleString(undefined,{maximumFractionDigits:6});let session=null,productRows=[],productGroupDefs=[],activeMode='product';
+diff --git a/assets/big-brother-dashboard/physical-stock-control-v2.js b/assets/big-brother-dashboard/physical-stock-control-v2.js
+index 5e8bdda..0eda85e 100644
+--- a/assets/big-brother-dashboard/physical-stock-control-v2.js
++++ b/assets/big-brother-dashboard/physical-stock-control-v2.js
+@@ -127,7 +127,7 @@ function renderVerificationDetail(){const v=verificationDetail,s=verificationSta
+  root.innerHTML='<div class="card printed-report"><div class="report-actions no-print"><button id="verification-back">Verification History</button><button id="verification-excel" class="primary">Export Excel</button><button id="verification-print">Print Report</button></div>'+reportHeading('Daily Stock Verification Report')+metaGrid([['Warehouse',warehouseName()],['Stock report',reportTitle(v)],['Verification date',movementDate(v.working_date)],['Verified by',verifier(v)],['Submitted date',recordedDate(v.created_at)],['Verification time',time(v.created_at)]])+'<div class="verification-stats"><div><small>Products counted</small><strong>'+s.rows.filter(x=>x.counted!==null).length+'</strong></div><div><small>Matched</small><strong class="in">'+s.matched+'</strong></div><div><small>Discrepancies</small><strong class="bad">'+s.discrepancies+'</strong></div></div><div class="scroll"><table class="history-report-table verification-table"><thead><tr><th>#</th><th>Product</th><th>Unit</th><th>Expected</th><th>Actual</th><th>Difference</th></tr></thead><tbody>'+s.rows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.unit)+'</td><td>'+displayQty(x.expected)+'</td><td>'+(x.counted===null?'Not counted':displayQty(x.counted))+'</td><td class="'+(x.difference===0?'in':x.difference<0||x.difference===null?'bad':'in')+'">'+(x.difference===null?'—':(x.difference>0?'+':'')+displayQty(x.difference))+'</td></tr>').join('')+'</tbody></table></div><p class="'+(s.discrepancies?'bad':'in')+'">'+esc(verificationStatus(v))+'</p><p><small>'+esc(ledgerStatus(v))+'</small></p><h2>Staff explanation</h2><p class="verification-note">'+esc(v.explanation||'No explanation recorded.')+'</p><small>Read only · Expected and actual are saved at submission. Verification does not adjust physical stock.</small></div>';
+  $('verification-back').onclick=()=>{verificationDetail=null;history()};$('verification-excel').onclick=()=>run(async()=>exportVerificationExcel(v));$('verification-print').onclick=()=>printReport();
+ }
+-function printReport(){window.print()}
++function printReport(){try{window.BBReportOutputV1.printElement(root.querySelector(".printed-report"),root.querySelector(".report-heading h2")?.textContent||"BIG BROTHER Stock Report",true)}catch(e){status(e.message,true);alert(e.message)}}
+ // Self-contained Office Open XML: inline strings never become spreadsheet formulas.
+ // Stored ZIP entries are deterministic, no CDN/library dependency for native and offline wrappers.
+ function xlsxBytes(sheets){
+@@ -150,15 +150,15 @@ function xlsxBytes(sheets){
+  const end=new Uint8Array(22),e=new DataView(end.buffer);e.setUint32(0,0x06054b50,true);e.setUint16(8,Object.keys(files).length,true);e.setUint16(10,Object.keys(files).length,true);e.setUint32(12,centralSize,true);e.setUint32(16,offset,true);
+  return new Blob([...chunks,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
+ }
+-function downloadExcel(name,sheets){const a=document.createElement('a'),url=URL.createObjectURL(xlsxBytes(sheets));a.href=url;a.download=name+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
++function downloadExcel(name,sheets){return window.BBReportOutputV1.save(xlsxBytes(sheets),name+'.xlsx')}
+ function exportClosedExcel(daily){
+  const r=viewReport,range=daily?date():movementDate(r.opened_date)+' — '+movementDate(r.closed_date),ss=daily?summary():fullPeriodRows(),records=rowsFor($('type-filter').value,$('ref-search').value,$('product-filter').value,$('show-void').checked);
+  const meta=[['BIG BROTHER','Closed Stock Report'],['Warehouse',warehouseName()],['Report',reportTitle(r)],['Period',daily?movementDate(range):range],['Status','Closed · Read only'],['Transaction filter',daily?movementDate(date()):movementDate(periodFrom)+' — '+movementDate(periodTo)],['Search',$('ref-search').value],['Movement type',$('type-filter').value],['Product filter',$('product-filter').value],['Corrections shown',$('show-void').checked?'Yes':'No'],[]];
+  const summaryRows=[...meta,['#','Product','Unit','Opening','Stock In','Additional','Stock Out','Closing'],...sortCodes(ss.map(x=>x.product_code)).map((c,i)=>{const s=ss.find(x=>x.product_code===c);return [i+1,product(c).name,product(c).unit,...['opening','stock_in','additional','stock_out','closing'].map(k=>Number(s[k]||0))]})];
+  const tx=[['Invoice','Customer','Reference','Transaction date','Type','Product','Unit','Qty','Recorded date','Recorded time','Status','Correction reason'],...records.flatMap(r=>r.lines.map(l=>[invoiceLabel(r),r.customer_name||'',invoiceParts(r).reference,movementDate(r.working_date),labels[r.movement_type][0],product(l.product_code).name,product(l.product_code).unit,Number(l.qty),recordedDate(r.created_at),time(r.created_at),r.voided_at?'Voided':'Valid',r.void_reason||'']))];
+- downloadExcel('Closed-Stock-'+r.report_no+'-'+(daily?date():'Full-Period'),[{name:'Stock Summary',rows:summaryRows,heading:meta.length,widths:[14,35,12,14,14,14,14,14]},{name:'Transactions',rows:tx,heading:0,widths:[20,32,32,18,20,35,12,12,18,15,14,35]}])
++ return downloadExcel('Closed-Stock-'+r.report_no+'-'+(daily?date():'Full-Period'),[{name:'Stock Summary',rows:summaryRows,heading:meta.length,widths:[14,35,12,14,14,14,14,14]},{name:'Transactions',rows:tx,heading:0,widths:[20,32,32,18,20,35,12,12,18,15,14,35]}])
+ }
+-function exportVerificationExcel(v){const s=verificationStats(v),meta=[['BIG BROTHER','Daily Stock Verification Report'],['Warehouse',warehouseName()],['Stock report',reportTitle(v)],['Verification date',movementDate(v.working_date)],['Verified by',verifier(v)],['Recorded user ID',v.created_by||''],['Submitted date',recordedDate(v.created_at)],['Verification time',time(v.created_at)],['Products counted',s.rows.filter(x=>x.counted!==null).length],['Matched',s.matched],['Discrepancies',s.discrepancies],['Ledger state',ledgerStatus(v)],['Staff explanation',v.explanation||''],[]];downloadExcel('Stock-Verification-'+v.report_no+'-'+v.working_date+'-'+String(v.id).slice(0,8),[{name:'Verification',heading:meta.length,widths:[24,40,15,16,16,16],rows:[...meta,['#','Product','Unit','Expected','Actual','Difference'],...s.rows.map((x,i)=>[i+1,x.name,x.unit,x.expected,x.counted===null?'Not counted':x.counted,x.difference===null?'':x.difference])]}])}
++function exportVerificationExcel(v){const s=verificationStats(v),meta=[['BIG BROTHER','Daily Stock Verification Report'],['Warehouse',warehouseName()],['Stock report',reportTitle(v)],['Verification date',movementDate(v.working_date)],['Verified by',verifier(v)],['Recorded user ID',v.created_by||''],['Submitted date',recordedDate(v.created_at)],['Verification time',time(v.created_at)],['Products counted',s.rows.filter(x=>x.counted!==null).length],['Matched',s.matched],['Discrepancies',s.discrepancies],['Ledger state',ledgerStatus(v)],['Staff explanation',v.explanation||''],[]];return downloadExcel('Stock-Verification-'+v.report_no+'-'+v.working_date+'-'+String(v.id).slice(0,8),[{name:'Verification',heading:meta.length,widths:[24,40,15,16,16,16],rows:[...meta,['#','Product','Unit','Expected','Actual','Difference'],...s.rows.map((x,i)=>[i+1,x.name,x.unit,x.expected,x.counted===null?'Not counted':x.counted,x.difference===null?'':x.difference])]}])}
+ 
+ async function loadRecycle(id=null){
+  if(!boot.canDeleteClosed){deletedReports=[];screen='history';await loadDay();return}
+@@ -270,7 +270,7 @@ function movementDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''))
+ function recordedDate(s){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Phnom_Penh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(s)).map(x=>[x.type,x.value]));return movementDate(p.year+'-'+p.month+'-'+p.day)}
+ function time(s){return new Date(s).toLocaleTimeString('en-GB',{timeZone:'Asia/Phnom_Penh',hour:'2-digit',minute:'2-digit'})}
+ function csvCell(v){let s=String(v??'');if(/^[\s]*[=+@-]/.test(s)&&typeof v!=='number')s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+-function exportCsv(){const cs=previewProductCodes();const lines=[['Physical Stock Control',locationCode(),reportTitle(viewReport),'Stock Date',movementDate(date())],['Stock movement',...cs.map(c=>product(c).name)],...([['Opening','opening'],['Stock Out','stock_out'],['Stock In','stock_in'],['Additional','additional'],['Closing','closing']].map(([n,k])=>[n,...cs.map(c=>Number(summary().find(x=>x.product_code===c)?.[k]||0))])),[],['Invoice','Customer','Reference','Transaction Date','Type','Recorded Date','Recorded Time',...cs.map(c=>product(c).name)],...rowsFor('all','','',false).map(r=>[invoiceLabel(r),r.customer_name||'',invoiceParts(r).reference,movementDate(r.working_date),labels[r.movement_type][0],recordedDate(r.created_at),time(r.created_at),...cs.map(c=>Number(r.lines.find(x=>x.product_code===c)?.qty||0))])];const b=new Blob(['\ufeff'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Physical-stock-'+(viewReport?.report_no||'active')+'-'+date()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
++function exportCsv(){const cs=previewProductCodes();const lines=[['Physical Stock Control',locationCode(),reportTitle(viewReport),'Stock Date',movementDate(date())],['Stock movement',...cs.map(c=>product(c).name)],...([['Opening','opening'],['Stock Out','stock_out'],['Stock In','stock_in'],['Additional','additional'],['Closing','closing']].map(([n,k])=>[n,...cs.map(c=>Number(summary().find(x=>x.product_code===c)?.[k]||0))])),[],['Invoice','Customer','Reference','Transaction Date','Type','Recorded Date','Recorded Time',...cs.map(c=>product(c).name)],...rowsFor('all','','',false).map(r=>[invoiceLabel(r),r.customer_name||'',invoiceParts(r).reference,movementDate(r.working_date),labels[r.movement_type][0],recordedDate(r.created_at),time(r.created_at),...cs.map(c=>Number(r.lines.find(x=>x.product_code===c)?.qty||0))])];const b=new Blob(['\ufeff'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});return run(()=>window.BBReportOutputV1.save(b,'Physical-stock-'+(viewReport?.report_no||'active')+'-'+date()+'.csv'))}
+ function packFor(c){const p=product(c),n=Number(p.packQty);return Number.isFinite(n)&&n>1?n:0}
+ function countEntryTable(cs){
+  if(!cs.length)return '<p class="empty">No products with a remaining stock balance. Add any unexpected physical stock before verifying.</p>';
+diff --git a/assets/big-brother-dashboard/physical-stock-control.html b/assets/big-brother-dashboard/physical-stock-control.html
+index 5ada1be..33f6659 100644
+--- a/assets/big-brother-dashboard/physical-stock-control.html
++++ b/assets/big-brother-dashboard/physical-stock-control.html
+@@ -1 +1,3 @@
+-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Physical Stock Control | BIG BROTHER</title><link rel="stylesheet" href="physical-stock-control-v2.css?v=2.16"></head><body><main><header><div><small>BIG BROTHER / STOCK CONTROL</small><h1>Physical Stock Control</h1><p lang="km">គ្រប់គ្រងស្តុកជាក់ស្តែង</p></div><button id="home" type="button" hidden>Overview</button></header><div id="status" role="status" aria-live="polite">Loading secure stock notebook…</div><section class="context" id="context" hidden><label>Warehouse / ឃ្លាំង<select id="warehouse"></select></label><label>Date / កាលបរិច្ឆេទ<input id="date" type="hidden"></label><button id="refresh" type="button">Refresh</button></section><section id="view" aria-live="polite"></section><dialog id="picker"><div class="toolbar"><h2>Select Product</h2><button id="close-picker" type="button" aria-label="Close">✕</button></div><input id="search-product" type="search" placeholder="Search product / ស្វែងរកផលិតផល" autocomplete="off"><div id="choices"></div></dialog></main><script src="bb-system-dialog-v1.js?v=20261202-button-contrast"></script><script src="physical-stock-control-v2.js?v=2.16"></script></body></html>
++<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Physical Stock Control | BIG BROTHER</title><link rel="stylesheet" href="physical-stock-control-v2.css?v=2.16"><script src="/big-brother-ar/receivable-file-actions-v1.js"></script>
++<script src="/big-brother-dashboard/bb-native-report-output-v1.js?v=94"></script>
++</head><body><main><header><div><small>BIG BROTHER / STOCK CONTROL</small><h1>Physical Stock Control</h1><p lang="km">គ្រប់គ្រងស្តុកជាក់ស្តែង</p></div><button id="home" type="button" hidden>Overview</button></header><div id="status" role="status" aria-live="polite">Loading secure stock notebook…</div><section class="context" id="context" hidden><label>Warehouse / ឃ្លាំង<select id="warehouse"></select></label><label>Date / កាលបរិច្ឆេទ<input id="date" type="hidden"></label><button id="refresh" type="button">Refresh</button></section><section id="view" aria-live="polite"></section><dialog id="picker"><div class="toolbar"><h2>Select Product</h2><button id="close-picker" type="button" aria-label="Close">✕</button></div><input id="search-product" type="search" placeholder="Search product / ស្វែងរកផលិតផល" autocomplete="off"><div id="choices"></div></dialog></main><script src="bb-system-dialog-v1.js?v=20261202-button-contrast"></script><script src="physical-stock-control-v2.js?v=2.16-native94"></script></body></html>
+diff --git a/assets/big-brother-dashboard/pwa-install.js b/assets/big-brother-dashboard/pwa-install.js
+index cf5e9ef..2a9b3bf 100644
+--- a/assets/big-brother-dashboard/pwa-install.js
++++ b/assets/big-brother-dashboard/pwa-install.js
+@@ -126,7 +126,7 @@ function registerWorker(){
+     window.addEventListener('focus',check);
+   }).catch(error=>console.warn('BIG BROTHER service worker:',error));
+ }
+-function loadMainMenuV4(){if(document.querySelector('script[data-bb-main-menu-v4]')||window.BBMobileRouteV4)return;const script=document.createElement('script');script.src='mobile-main-menu-v3.js?v=bbui-56239b85b6375b46';script.async=false;script.dataset.bbMainMenuV4='1';document.body.appendChild(script)}
++function loadMainMenuV4(){if(document.querySelector('script[data-bb-main-menu-v4]')||window.BBMobileRouteV4)return;const script=document.createElement('script');script.src='mobile-main-menu-v3.js?v=bbui-94a0000000000001';script.async=false;script.dataset.bbMainMenuV4='1';document.body.appendChild(script)}
+ function loadMobilePolicy(){if(document.querySelector('script[data-bb-mobile-policy-v1]')||window.BBMobileUIPolicyV1)return;const script=document.createElement('script');script.src='mobile-ui-policy-v1.js?v=20260915-2';script.async=false;script.dataset.bbMobilePolicyV1='1';document.body.appendChild(script)}
+ function loadNavigationV5(){if(document.querySelector('script[data-bb-navigation-v5]')||window.BBMobileNavigationV5)return;const script=document.createElement('script');script.src='mobile-navigation-v5.js?v=20260920-history6';script.async=false;script.dataset.bbNavigationV5='1';document.body.appendChild(script)}
+ function loadThemeV1(){if(document.querySelector('script[data-bb-theme-v1]')||window.BBMobileThemeV1)return;const script=document.createElement('script');script.src='mobile-theme-v1.js?v=20260916-2';script.async=false;script.dataset.bbThemeV1='1';document.body.appendChild(script)}
+diff --git a/assets/big-brother-dashboard/sw.js b/assets/big-brother-dashboard/sw.js
+index 88b6cd6..a4bc80b 100644
+--- a/assets/big-brother-dashboard/sw.js
++++ b/assets/big-brother-dashboard/sw.js
+@@ -1,5 +1,5 @@
+ /* BIG BROTHER Mobile + Desktop PWA service worker V2.0 — Web Push */
+-const CACHE='bb-mobile-shell-bbui-56239b85b6375b46';
++const CACHE='bb-mobile-shell-bbui-94a0000000000001';
+ const ORIGINAL_FALLBACKS={"/big-brother-batch-selling-tracker/index.html":"offline-original-tracker.html","/big-brother-sales-support/your-stock.html":"offline-original-your-stock.html","/big-brother-daily-cash-collection/legacy-google-v4.7.html":"offline-original-collection.html","/big-brother-daily-cash-collection/your-collection-mobile-cards-v1.html":"offline-original-collection-skin.html","/big-brother-daily-cash-collection/your-collection-mobile.html":"offline-original-collection-mobile.html","/invoice-history/legacy-google-v4.6.3.html":"offline-original-history.html","/big-brother-report/monthly-sales-mobile.html":"offline-original-monthly.html","/big-brother-report/monthly-product-groups-v1.js":"offline-original-monthly-groups.js","/big-brother-report/monthly-product-daily-v1.js":"offline-original-monthly-daily.js","/big-brother-report/monthly-daily-a4-export-v1.js":"offline-original-monthly-export.js","/big-brother-sales-support/index.html":"offline-original-support.html","/big-brother-sales-support/legacy-google-v1.10.html":"offline-original-support-engine.html","/big-brother-sales-support/dual-currency-sales-support-patch.js":"offline-original-support-currency.js"};
+ const MOBILE_FILES=new Set([
+   ...Object.values(ORIGINAL_FALLBACKS),
+@@ -11,7 +11,7 @@ function fileName(url){const parts=url.pathname.split('/');return parts[parts.le
+ function isMobileAsset(url){return MOBILE_FILES.has(fileName(url))}
+ function injectRouter(html){
+   let out=html;
+-  if(!out.includes('data-bb-router-v4')&&!out.includes('data-bb-main-menu-v4')){const tag='<script data-bb-router-v4 src="mobile-main-menu-v3.js?v=bbui-56239b85b6375b46"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
++  if(!out.includes('data-bb-router-v4')&&!out.includes('data-bb-main-menu-v4')){const tag='<script data-bb-router-v4 src="mobile-main-menu-v3.js?v=bbui-94a0000000000001"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-user-overview-v4')){const tag='<script data-bb-user-overview-v4 src="mobile-user-overview.js?v=20260920-liveoverview2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-mobile-policy-v1')){const tag='<script data-bb-mobile-policy-v1 src="mobile-ui-policy-v1.js?v=20260915-2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-navigation-v5')){const tag='<script data-bb-navigation-v5 src="mobile-navigation-v5.js?v=20260920-history6"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+@@ -38,13 +38,13 @@ const PRECACHE=[
+   './pwa-install.css?v=20260920-ios1',
+   './mobile-function-icons-v1.js?v=20261025-receivable-collection-v2-psc1',
+   './mobile-offline-workspace-v1.js?v=20261029-v6-liveget2',
+-  './mobile.js?v=bbui-56239b85b6375b46',
+-  './mobile-main-menu-stockcontrol-v5.js?v=bbui-56239b85b6375b46',
++  './mobile.js?v=bbui-94a0000000000001',
++  './mobile-main-menu-stockcontrol-v5.js?v=bbui-94a0000000000001',
+   './mobile-user-overview.js?v=20261107-perf-overview-staff1',
+   './mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1',
+   './mobile-ios-decimal-v1.js?v=20260920-iosdecimal3',
+   './mobile-theme-v1.js?v=20261202-button-contrast',
+-  './mobile-sales-support-home.js?v=bbui-56239b85b6375b46',
++  './mobile-sales-support-home.js?v=bbui-94a0000000000001',
+   './mobile-original-photo-cache-v1.js?v=20261028-photo-cache1',
+   './mobile-original-photo-settings-v1.js?v=20261028-photo-cache1',
+   './mobile-offline-modules-v1.js?v=20261128-shared-support-v1',
+@@ -105,9 +105,9 @@ self.addEventListener('install',event=>{
+     // Other decorations remain optional; old worker stays active on failed install.
+     const critical=new Set([
+       './mobile-offline-workspace-v1.js?v=20261029-v6-liveget2',
+-      './mobile.js?v=bbui-56239b85b6375b46',
+-      './mobile-main-menu-stockcontrol-v5.js?v=bbui-56239b85b6375b46',
+-      './mobile-sales-support-home.js?v=bbui-56239b85b6375b46',
++      './mobile.js?v=bbui-94a0000000000001',
++      './mobile-main-menu-stockcontrol-v5.js?v=bbui-94a0000000000001',
++      './mobile-sales-support-home.js?v=bbui-94a0000000000001',
+       './mobile-user-overview.js?v=20261107-perf-overview-staff1',
+       './mobile-original-photo-cache-v1.js?v=20261028-photo-cache1',
+   './mobile-original-photo-settings-v1.js?v=20261028-photo-cache1',
+diff --git a/assets/big-brother-expenses/legacy-google-v1.7.html b/assets/big-brother-expenses/legacy-google-v1.7.html
+index ff552c3..ab0cc22 100644
+--- a/assets/big-brother-expenses/legacy-google-v1.7.html
++++ b/assets/big-brother-expenses/legacy-google-v1.7.html
+@@ -1287,6 +1287,8 @@
+ @media(max-width:720px){.detail-modal:has(.expense-voucher){width:100vw!important;max-height:100dvh!important;border-radius:0!important}.ev-paper{padding:12px}.ev-top h2,.ev-top h3{font-size:17px}.ev-facts,.ev-form{gap:9px}.ev-field strong{font-size:13px}.ev-total strong{font-size:21px}.ev-toolbar{gap:5px}.ev-btn{font-size:12px;padding:8px}.ev-form label:has(textarea){grid-column:1/-1}.ev-form input,.ev-form select{font-size:13px}}
+ @media print{body.ev-print *{visibility:hidden!important}body.ev-print .ev-paper,body.ev-print .ev-paper *{visibility:visible!important}body.ev-print .ev-paper{position:absolute!important;inset:0!important;width:100%!important;border:0;box-shadow:none}body.ev-print .detail-overlay,body.ev-print .detail-modal,body.ev-print .detail-body{position:static!important;overflow:visible!important;max-height:none!important;background:white!important;border:0!important}body.ev-print .ev-toolbar,body.ev-print .detail-head{display:none!important}}
+ </style>
++<script src="/big-brother-ar/receivable-file-actions-v1.js"></script>
++<script src="/big-brother-dashboard/bb-native-report-output-v1.js?v=94"></script>
+ </head>
+ 
+ <body>
+@@ -4416,7 +4418,7 @@
+  const total=add(E('div',null,'ev-total'),E('span','Total expense'),E('strong',m(expense.amount)));
+  const pay=add(E('div',null,'ev-facts'),pair('Payment source',expense.paymentMethod),pair('Paid amount',m(expense.paidAmount)),pair('Outstanding',m(expense.balance)),pair('Due date',fmtDate(expense.dueDate)),pair('USD equivalent',m(expense.amountUSD,'USD')),pair('Exchange rate',String(expense.exchangeRate||1)));
+  paper.append(top,facts,desc,total,pay,pair('Note',expense.note),add(E('div',null,'ev-sign'),E('span','Prepared by'),E('span','Approved by')));
+- toolbar.append(B('Print / PDF',()=>{document.body.classList.add('ev-print');try{window.print()}finally{document.body.classList.remove('ev-print')}}),B('Save PNG',savePNG));
++ toolbar.append(B('Print / PDF',()=>window.BBReportOutputV1.printElement(paper,'Expense Voucher '+expense.expenseId)),B('Save PNG',savePNG));
+  async function savePNG(){
+   await document.fonts.ready;
+   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),W=1200;
+@@ -4429,7 +4431,7 @@
+   let y=194;
+   for(const [k,lines] of rows){const h=Math.max(54,42*lines.length+14);if(k==='Total expense'){ctx.fillStyle='#e6f0fa';ctx.fillRect(55,y-28,W-110,h)}ctx.fillStyle='#47617b';ctx.font='25px Arial';ctx.fillText(k,64,y+4);ctx.fillStyle='#173b60';ctx.font=(k==='Total expense'?'bold ':'')+'28px Arial, "Khmer OS System", sans-serif';for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],392,y+4+i*42);y+=h;ctx.fillStyle='#e2e8ee';ctx.fillRect(55,y-26,W-110,1)}
+   y+=72;ctx.fillStyle='#738293';ctx.fillRect(65,y,450,2);ctx.fillRect(685,y,450,2);ctx.font='25px Arial';ctx.fillText('Prepared by',65,y+40);ctx.fillText('Approved by',685,y+40);
+-  const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));if(!blob)throw Error('Unable to generate voucher image');const url=URL.createObjectURL(blob),a=E('a');a.href=url;a.download=expense.expenseId+'.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
++  const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));if(!blob)throw Error('Unable to generate voucher image');await window.BBReportOutputV1.save(blob,expense.expenseId+'.png');
+  }
+  overlay.hidden=false;
+  const rpc=p=>window.BBExpensesAdapter.rpc('bb_expense_editor',{p});
+diff --git a/assets/big-brother-payment-history/legacy-google-v6.6.html b/assets/big-brother-payment-history/legacy-google-v6.6.html
+index 3125961..d3dcf3a 100644
+--- a/assets/big-brother-payment-history/legacy-google-v6.6.html
++++ b/assets/big-brother-payment-history/legacy-google-v6.6.html
+@@ -17,7 +17,9 @@ document.addEventListener('visibilitychange',()=>{
+   }
+ });
+ 
+-</script><script src="/big-brother-dashboard/security-vendor/html2pdf.bundle.min.js"></script></head>
++</script><script src="/big-brother-dashboard/security-vendor/html2pdf.bundle.min.js"></script><script src="/big-brother-ar/receivable-file-actions-v1.js"></script>
++<script src="/big-brother-dashboard/bb-native-report-output-v1.js?v=94"></script>
++</head>
+ <body><div class="wrap">
+ <div class="top"><div><h1 id="title">Payment History</h1><div class="muted" id="subtitle">Separated payment history.</div></div><div class="user"><span class="pill" id="accessPill">Not signed in</span><button class="btn secondary" id="logoutBtn" onclick="logout()" hidden>Logout</button></div></div>
+ <div class="cards"><div class="card"><small>Payment Records</small><strong id="count">0</strong></div><div class="card"><small>Total USD</small><strong id="usd">$0.00</strong></div><div class="card"><small>Total KHR</small><strong id="khr">៛0</strong></div></div>
+@@ -510,11 +512,11 @@ function buildPaymentSummary(picked,creditTotals){
+   const totalsHtml=currencies.map(c=>{const cash=num(paid[c]?.cash),bank=num(paid[c]?.bank),total=cash+bank;return `<tr class="section"><td colspan="2">${esc(c)} SUMMARY</td></tr><tr class="grand"><td>Total Summary ${esc(c)}</td><td>${money(total,c)}</td></tr>`}).join('');
+   $('summarySheet').innerHTML=`<div class="sumtop"><div class="brand"><h1>BIG BROTHER</h1><p>Ready to be your partner</p></div><div class="meta"><div><strong>Summary Date:</strong> ${esc(phDate(new Date()))}</div><div><strong>Payment Period:</strong> ${esc(phDate(from))}${to!==from?' to '+esc(phDate(to)):''}</div><div><strong>Location:</strong> ${esc(locLabel)}</div><div><strong>Selected Transactions:</strong> ${picked.length}</div></div></div><div class="divider"></div><div class="sumtitle">PAYMENT SUMMARY</div><table class="sumtable"><thead><tr><th>#</th><th>Payment ID</th><th>Date</th><th>Invoice</th><th>Customer</th><th>Location</th><th>Method</th><th>Transaction ID</th><th>Currency</th><th style="text-align:right">Amount</th></tr></thead><tbody>${picked.map((r,i)=>`<tr><td>${i+1}</td><td><strong>${esc(r.paymentId)}</strong></td><td>${esc(phDate(r.paymentDate))}</td><td>${esc(r.invoiceNo||((r.allocatedInvoices||[]).join(', '))||'-')}</td><td>${esc(r.customer||'-')}</td><td>${esc(r.locationCode||'-')}</td><td>${esc(r.paymentMethod||'-')}</td><td>${esc(r.transactionId||'-')}</td><td>${esc(r.currency||'')}</td><td style="text-align:right"><strong>${money(r.amount,r.currency)}</strong></td></tr>`).join('')}</tbody></table><table class="sumtotals">${totalsHtml}</table><div class="sumfooter"><span></span><span>BIG BROTHER</span></div>`
+ }
+-function printPaymentSummary(){window.print()}
++function printPaymentSummary(){try{window.BBReportOutputV1.printElement($('summarySheet'),'BIG BROTHER Payment Summary')}catch(e){alert(e.message)}}
+ function paymentSummaryFileBase(){const d=new Date().toISOString().slice(0,10);return `BIG_BROTHER_Payment_Summary_${d}`}
+ async function createPaymentSummaryImageBlob(){if(typeof html2canvas!=='function')throw new Error('Image library unavailable.');const canvas=await html2canvas($('summarySheet'),{scale:2,useCORS:true,backgroundColor:'#ffffff'});return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Could not create image.')),'image/png',1))}
+ async function createPaymentSummaryPdfBlob(){if(typeof html2pdf!=='function')throw new Error('PDF library unavailable.');return await html2pdf().set({margin:0,image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['avoid-all','css','legacy']}}).from($('summarySheet')).outputPdf('blob')}
+-async function savePaymentSummaryPDF(){const btn=$('saveSummaryPdf'),old=btn.textContent;btn.disabled=true;btn.textContent='Saving PDF…';try{const blob=await createPaymentSummaryPdfBlob();const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=paymentSummaryFileBase()+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}catch(e){alert('Could not save PDF directly. Please use Print A4 and choose Save as PDF.')}finally{btn.disabled=false;btn.textContent=old}}
++async function savePaymentSummaryPDF(){const btn=$('saveSummaryPdf'),old=btn.textContent;btn.disabled=true;btn.textContent='Saving PDF…';try{const blob=await createPaymentSummaryPdfBlob();await window.BBReportOutputV1.save(blob,paymentSummaryFileBase()+'.pdf')}catch(e){alert('Could not save PDF: '+e.message)}finally{btn.disabled=false;btn.textContent=old}}
+ async function shareFileToTelegram(file,title,fallbackMessage){
+   if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){try{await navigator.share({files:[file],title});return}catch(e){if(e?.name==='AbortError')return}}
+   const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);window.open('https://web.telegram.org/','_blank','noopener');alert(fallbackMessage)
+diff --git a/assets/big-brother-report/income-statement-mobile.html b/assets/big-brother-report/income-statement-mobile.html
+index 0e6fc84..a4b53a6 100644
+--- a/assets/big-brother-report/income-statement-mobile.html
++++ b/assets/big-brother-report/income-statement-mobile.html
+@@ -1,3 +1,5 @@
+ <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f7fb"><title>BIG BROTHER — Income Statement Mobile</title><script src="/big-brother-dashboard/security-vendor/html2canvas.min.js"></script><style>
+ :root{--bg:#f4f7fb;--card:#fff;--line:#dce6f0;--text:#17304f;--muted:#708197;--navy:#17457a;--blue:#1f5fbf;--green:#087a55;--purple:#4b2abf;--orange:#b85d00;--red:#c93c46;--shadow:0 8px 24px rgba(23,63,119,.07)}*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}body{padding:10px 8px 24px}.app{max-width:760px;margin:auto}.head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:9px}.head h1{margin:0;font-size:19px;color:var(--navy)}.head p{margin:4px 0 0;font-size:9px;color:var(--muted);font-weight:700}.btn{border:0;border-radius:9px;padding:8px 10px;font-size:10px;font-weight:900}.btn.secondary{background:#eaf1f8;color:var(--navy)}.btn.primary{background:var(--blue);color:#fff}.btn.share{background:#239adf;color:#fff}.toolbar{display:grid;grid-template-columns:1fr auto;gap:7px;margin-bottom:7px}.field label{display:block;font-size:7px;color:var(--muted);font-weight:900;text-transform:uppercase;margin-bottom:4px}.field input{width:100%;border:1px solid #cbd7e4;border-radius:8px;padding:9px;font-size:10px;background:#fff}.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px}.capture{background:#fff;border:1px solid var(--line);border-radius:13px;padding:8px;box-shadow:var(--shadow)}.brand{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:2px 2px 7px}.brand h2{margin:0;font-size:13px;color:var(--navy)}.brand p,.period{margin:3px 0 0;font-size:6.8px;color:var(--muted);font-weight:700}.kpis{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:7px}.kpi{border:1px solid var(--line);border-radius:8px;padding:6px 7px;min-height:48px}.kpi small{font-size:5.9px;color:var(--muted);font-weight:900;text-transform:uppercase}.kpi strong{display:block;margin-top:3px;font-size:11.5px;line-height:1.05}.kpi.sale{background:#edf5ff}.kpi.sale strong{color:var(--blue)}.kpi.gross{background:#eefaf5}.kpi.gross strong{color:var(--green)}.kpi.net{background:#f4f0ff}.kpi.net strong{color:var(--purple)}.kpi.ret{background:#fff7ec}.kpi.ret strong{color:var(--orange)}.block{border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:6px;background:#fff}.block summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 9px;background:#edf5ff;color:var(--navy);font-size:9px;font-weight:900;cursor:pointer}.block summary::-webkit-details-marker{display:none}.block summary .title{display:flex;align-items:center;gap:6px}.block summary .title:before{content:'＋';font-size:11px;color:#54718e}.block[open] summary .title:before{content:'−'}.blockBody{background:#fff}.line{display:flex;justify-content:space-between;gap:10px;padding:7px 9px;border-top:1px solid #edf1f5;font-size:8.5px}.line span:last-child{font-weight:400;white-space:nowrap}.line.total{background:#f8fbff;font-weight:900}.line.strong{background:#edf5ff;font-size:9px;font-weight:900}.line.total span:last-child,.line.strong span:last-child,.line.net span:last-child,.line.retained span:last-child{font-weight:900}.line.indent{padding-left:19px}.line.net{background:#e9f3ff;color:var(--blue);font-size:11px;font-weight:900;border-radius:8px;margin:2px 0 6px}.line.retained{background:#eefaf5;color:var(--green);font-size:11px;font-weight:900;border-radius:8px}.status{border-radius:9px;padding:8px 10px;font-size:9px;margin-bottom:8px;background:#eefaf3;color:#17754c}.status.error{background:#fff0f1;color:var(--red)}.empty{color:var(--muted);font-style:italic}.boot{position:fixed;inset:0;background:var(--bg);z-index:90;display:flex;align-items:center;justify-content:center;padding:18px}.boot.hidden{display:none}.bootCard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow);font-size:12px;font-weight:900;color:var(--navy);text-align:center}.bootCard span{display:block;margin-top:5px;font-size:9px;color:var(--muted);font-weight:700}
+-</style></head><body><div class="app"><div class="head"><div><h1>📈 Income Statement</h1><p>BIG BROTHER · monthly management statement</p></div><button class="btn secondary" id="backBtn">Back</button></div><div class="toolbar"><div class="field"><label>Report Month</label><input id="month" type="month"></div><button class="btn primary" id="loadBtn">Load</button></div><div class="actions"><button class="btn secondary" id="saveBtn">📷 Save Picture</button><button class="btn share" id="shareBtn">✈ Share</button></div><div id="status" hidden></div><div id="capture" class="capture"><div class="brand"><div><h2>BIG BROTHER — Income Statement</h2><p>Management Statement · USD Reporting</p></div><div class="period" id="period">Monthly</div></div><div class="kpis"><div class="kpi sale"><small>Total Sale</small><strong id="totalSale">$0.00</strong></div><div class="kpi gross"><small>Gross Profit</small><strong id="grossProfit">$0.00</strong></div><div class="kpi net"><small>Net Income</small><strong id="netIncome">$0.00</strong></div><div class="kpi ret"><small>Retained Earnings</small><strong id="retained">$0.00</strong></div></div><div id="statement"><div class="line empty">Loading statement…</div></div></div></div><div class="boot" id="boot"><div class="bootCard" id="bootCard">Loading Income Statement<span>Checking BIG BROTHER permission</span></div></div><script>(async function(){'use strict';const SB='https://sjfhlaclgmkwwofzstok.supabase.co',KEY='sb_publishable_w762jR65CWwlO30fKQsYOw_6L9grx8S',SESSION_KEY='BB_SUPABASE_DEV_SESSION_V1';const $=id=>document.getElementById(id),num=v=>{const n=Number(v);return Number.isFinite(n)?n:0},esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])),money=v=>'$'+num(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});let session=null,last=null;function read(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(_){return null}}async function parse(r){const t=await r.text();let d={};try{d=t?JSON.parse(t):{}}catch(_){d={message:t}}if(!r.ok)throw new Error(d.message||d.error_description||d.error||('Request failed ('+r.status+')'));return d}async function refresh(){const s=read();if(!s?.refresh_token)throw new Error('Please sign in to BIG BROTHER first.');const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});session=await parse(r);localStorage.setItem(SESSION_KEY,JSON.stringify(session))}async function ensure(){session=read();if(!session?.access_token)throw new Error('Please sign in to BIG BROTHER first.');if(session.expires_at&&Number(session.expires_at)<Math.floor(Date.now()/1000)+45)await refresh()}async function rpc(fn,args={}){await ensure();let r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'});if(r.status===401){await refresh();r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'})}return parse(r)}function key(v){return String(v||'').trim().toLowerCase()}async function permission(){const p=await rpc('bb_current_access_profile');const g=(p?.modules||[]).find(x=>key(x.moduleKey)==='route.income-statement-report');if(!g?.canView)throw new Error('Income Statement View permission is required.')}function status(t,e=false){$('status').hidden=!t;$('status').className='status'+(e?' error':'');$('status').textContent=t||''}function line(label,value,cls=''){return `<div class="line ${cls}"><span>${esc(label)}</span><span>${money(value)}</span></div>`}function block(title,body,total,open=false){return `<details class="block"${open?' open':''}><summary><span class="title">${esc(title)}</span><span>${total==null?'':money(total)}</span></summary><div class="blockBody">${body}</div></details>`}function cats(sec){const a=Array.isArray(sec?.categories)?sec.categories:[];return a.length?a.map(x=>line(x.category,x.amountUSD,'indent')).join(''):'<div class="line indent empty"><span>No activity</span><span>$0.00</span></div>'}function render(d){last=d;const s=d.statement||{},locs=d.salesLocations||[],secs=d.expenseSections||[],op=secs.find(x=>x.expenseType==='OPERATING EXPENSE')||{},non=secs.find(x=>x.expenseType==='NON-OPERATING EXPENSE')||{},cap=secs.find(x=>x.expenseType==='CAPITAL EXPENSE')||{},wd=d.withdrawalSection||{};$('totalSale').textContent=money(s.totalSalesUSD);$('grossProfit').textContent=money(s.grossProfitUSD);$('netIncome').textContent=money(s.netIncomeUSD);$('retained').textContent=money(s.retainedEarningsUSD);$('period').textContent=(d.periodLabel||'Monthly')+(d.generatedAt?' · '+d.generatedAt:'');const sales=(locs.length?locs.map(x=>line(x.locationName||x.locationCode,x.grossSalesUSD,'indent')).join(''):'<div class="line indent empty"><span>No sales</span><span>$0.00</span></div>')+line('Gross Sales',s.totalSalesUSD,'total')+line('Sales Returns',-num(s.salesReturnsUSD),'indent')+line('Net Sales',s.netSalesUSD,'strong');$('statement').innerHTML=block('Sales',sales,s.netSalesUSD,true)+block('Cost of Goods Sold',line('COGS',s.cogsUSD,'indent')+line('Gross Profit',s.grossProfitUSD,'strong'),s.cogsUSD)+block('Operating Expense',cats(op)+line('Income After Operating Expense',s.incomeAfterOperatingExpenseUSD,'strong'),op.totalAmountUSD)+(d.inventoryCostVersion===2&&d.stockSettlementSection?block('Stock Settlement',line('Settlement Gain',s.stockSettlementGainUSD,'indent')+line('Settlement Loss',-num(s.stockSettlementLossUSD),'indent')+(num(d.stockSettlementSection.displayRoundingUSD)?line('Display Rounding',d.stockSettlementSection.displayRoundingUSD,'indent'):'')+line('Net Stock Settlement',s.stockSettlementNetUSD,'total'),s.stockSettlementNetUSD):'')+(d.inventoryCostVersion===2&&d.purchaseCostVarianceSection?block('Purchase Cost Variance',line('Additional Purchase Cost',-num(d.purchaseCostVarianceSection.additionalCostUSD),'indent')+line('Purchase Cost Reduction',d.purchaseCostVarianceSection.costReductionUSD,'indent')+line('Net Purchase Cost Variance',-num(s.purchaseCostVarianceUSD),'total')+(d.inventoryAdjustmentSection?'':line('Operating Profit',s.operatingProfitUSD,'strong')),-num(s.purchaseCostVarianceUSD)):(d.inventoryCostVersion===2&&d.stockSettlementSection&&!d.inventoryAdjustmentSection?line('Operating Profit',s.operatingProfitUSD,'strong'):''))+(d.inventoryCostVersion===2&&d.inventoryAdjustmentSection?block('Inventory Adjustment',line('Count Gain',d.inventoryAdjustmentSection.gainUSD,'indent')+line('Count Loss',-num(d.inventoryAdjustmentSection.lossUSD),'indent')+(num(d.inventoryAdjustmentSection.displayRoundingUSD)?line('Display Rounding',d.inventoryAdjustmentSection.displayRoundingUSD,'indent'):'')+line('Net Inventory Adjustment',s.inventoryAdjustmentNetUSD,'total')+line('Operating Profit',s.operatingProfitUSD,'strong'),s.inventoryAdjustmentNetUSD):'')+block('Non-Operating Expense',cats(non)+line('Income After Non-Operating Expense',s.incomeAfterNonOperatingExpenseUSD,'strong'),non.totalAmountUSD)+block('Exchange Gain / Loss',line('Exchange Gain',s.exchangeGainUSD,'indent')+line('Exchange Loss',-num(s.exchangeLossUSD),'indent')+line('Net Exchange Gain / Loss',s.netExchangeGainLossUSD,'strong')+line('Income After Exchange',s.incomeAfterExchangeUSD,'strong'),s.netExchangeGainLossUSD)+block('Capital Expense',cats(cap),cap.totalAmountUSD)+line('Net Income',s.netIncomeUSD,'net')+block('Withdrawal',cats(wd),wd.totalAmountUSD)+line('Retained Earnings',s.retainedEarningsUSD,'retained');status(`${d.periodLabel||''} · Generated ${d.generatedAt||''}`)}async function load(){const m=$('month').value.match(/^(\d{4})-(\d{2})$/);if(!m)return status('Choose a report month.',true);$('loadBtn').disabled=true;try{render(await rpc('bb_report_income_statement',{p_year:+m[1],p_month:+m[2]}));$('boot').classList.add('hidden')}catch(e){status(e?.message||e,true);$('bootCard').innerHTML='Could not open Income Statement<span>'+esc(e?.message||e)+'</span>'}finally{$('loadBtn').disabled=false}}async function blob(){if(!last)throw new Error('Load the statement first.');if(typeof html2canvas!=='function')throw new Error('Picture generator is still loading.');const c=await html2canvas($('capture'),{backgroundColor:'#fff',scale:2,useCORS:true});return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('Could not create picture.')),'image/png',1))}async function save(){try{const b=await blob(),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=`BIG-BROTHER-Income-Statement-${$('month').value}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);status('Income Statement picture saved.')}catch(e){status(e.message||e,true)}}async function share(){try{const b=await blob(),f=new File([b],`BIG-BROTHER-Income-Statement-${$('month').value}.png`,{type:'image/png'});if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){await navigator.share({title:'BIG BROTHER Income Statement',text:last?.periodLabel||'Monthly Income Statement',files:[f]});status('Share menu opened — choose Telegram.')}else{await save();status('Picture saved. Attach it in Telegram.')}}catch(e){if(e?.name!=='AbortError')status(e.message||e,true)}}$('month').value=new Date().toISOString().slice(0,7);$('loadBtn').onclick=load;$('saveBtn').onclick=save;$('shareBtn').onclick=share;$('backBtn').onclick=()=>history.back();try{await permission();await load()}catch(e){$('bootCard').innerHTML='Could not open Income Statement<span>'+esc(e?.message||e)+'</span>'}})();</script></body></html>
+\ No newline at end of file
++</style><script src="/big-brother-ar/receivable-file-actions-v1.js"></script>
++<script src="/big-brother-dashboard/bb-native-report-output-v1.js?v=94"></script>
++</head><body><div class="app"><div class="head"><div><h1>📈 Income Statement</h1><p>BIG BROTHER · monthly management statement</p></div><button class="btn secondary" id="backBtn">Back</button></div><div class="toolbar"><div class="field"><label>Report Month</label><input id="month" type="month"></div><button class="btn primary" id="loadBtn">Load</button></div><div class="actions"><button class="btn secondary" id="saveBtn">📷 Save Picture</button><button class="btn share" id="shareBtn">✈ Share</button></div><div id="status" hidden></div><div id="capture" class="capture"><div class="brand"><div><h2>BIG BROTHER — Income Statement</h2><p>Management Statement · USD Reporting</p></div><div class="period" id="period">Monthly</div></div><div class="kpis"><div class="kpi sale"><small>Total Sale</small><strong id="totalSale">$0.00</strong></div><div class="kpi gross"><small>Gross Profit</small><strong id="grossProfit">$0.00</strong></div><div class="kpi net"><small>Net Income</small><strong id="netIncome">$0.00</strong></div><div class="kpi ret"><small>Retained Earnings</small><strong id="retained">$0.00</strong></div></div><div id="statement"><div class="line empty">Loading statement…</div></div></div></div><div class="boot" id="boot"><div class="bootCard" id="bootCard">Loading Income Statement<span>Checking BIG BROTHER permission</span></div></div><script>(async function(){'use strict';const SB='https://sjfhlaclgmkwwofzstok.supabase.co',KEY='sb_publishable_w762jR65CWwlO30fKQsYOw_6L9grx8S',SESSION_KEY='BB_SUPABASE_DEV_SESSION_V1';const $=id=>document.getElementById(id),num=v=>{const n=Number(v);return Number.isFinite(n)?n:0},esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])),money=v=>'$'+num(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});let session=null,last=null;function read(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(_){return null}}async function parse(r){const t=await r.text();let d={};try{d=t?JSON.parse(t):{}}catch(_){d={message:t}}if(!r.ok)throw new Error(d.message||d.error_description||d.error||('Request failed ('+r.status+')'));return d}async function refresh(){const s=read();if(!s?.refresh_token)throw new Error('Please sign in to BIG BROTHER first.');const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});session=await parse(r);localStorage.setItem(SESSION_KEY,JSON.stringify(session))}async function ensure(){session=read();if(!session?.access_token)throw new Error('Please sign in to BIG BROTHER first.');if(session.expires_at&&Number(session.expires_at)<Math.floor(Date.now()/1000)+45)await refresh()}async function rpc(fn,args={}){await ensure();let r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'});if(r.status===401){await refresh();r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'})}return parse(r)}function key(v){return String(v||'').trim().toLowerCase()}async function permission(){const p=await rpc('bb_current_access_profile');const g=(p?.modules||[]).find(x=>key(x.moduleKey)==='route.income-statement-report');if(!g?.canView)throw new Error('Income Statement View permission is required.')}function status(t,e=false){$('status').hidden=!t;$('status').className='status'+(e?' error':'');$('status').textContent=t||''}function line(label,value,cls=''){return `<div class="line ${cls}"><span>${esc(label)}</span><span>${money(value)}</span></div>`}function block(title,body,total,open=false){return `<details class="block"${open?' open':''}><summary><span class="title">${esc(title)}</span><span>${total==null?'':money(total)}</span></summary><div class="blockBody">${body}</div></details>`}function cats(sec){const a=Array.isArray(sec?.categories)?sec.categories:[];return a.length?a.map(x=>line(x.category,x.amountUSD,'indent')).join(''):'<div class="line indent empty"><span>No activity</span><span>$0.00</span></div>'}function render(d){last=d;const s=d.statement||{},locs=d.salesLocations||[],secs=d.expenseSections||[],op=secs.find(x=>x.expenseType==='OPERATING EXPENSE')||{},non=secs.find(x=>x.expenseType==='NON-OPERATING EXPENSE')||{},cap=secs.find(x=>x.expenseType==='CAPITAL EXPENSE')||{},wd=d.withdrawalSection||{};$('totalSale').textContent=money(s.totalSalesUSD);$('grossProfit').textContent=money(s.grossProfitUSD);$('netIncome').textContent=money(s.netIncomeUSD);$('retained').textContent=money(s.retainedEarningsUSD);$('period').textContent=(d.periodLabel||'Monthly')+(d.generatedAt?' · '+d.generatedAt:'');const sales=(locs.length?locs.map(x=>line(x.locationName||x.locationCode,x.grossSalesUSD,'indent')).join(''):'<div class="line indent empty"><span>No sales</span><span>$0.00</span></div>')+line('Gross Sales',s.totalSalesUSD,'total')+line('Sales Returns',-num(s.salesReturnsUSD),'indent')+line('Net Sales',s.netSalesUSD,'strong');$('statement').innerHTML=block('Sales',sales,s.netSalesUSD,true)+block('Cost of Goods Sold',line('COGS',s.cogsUSD,'indent')+line('Gross Profit',s.grossProfitUSD,'strong'),s.cogsUSD)+block('Operating Expense',cats(op)+line('Income After Operating Expense',s.incomeAfterOperatingExpenseUSD,'strong'),op.totalAmountUSD)+(d.inventoryCostVersion===2&&d.stockSettlementSection?block('Stock Settlement',line('Settlement Gain',s.stockSettlementGainUSD,'indent')+line('Settlement Loss',-num(s.stockSettlementLossUSD),'indent')+(num(d.stockSettlementSection.displayRoundingUSD)?line('Display Rounding',d.stockSettlementSection.displayRoundingUSD,'indent'):'')+line('Net Stock Settlement',s.stockSettlementNetUSD,'total'),s.stockSettlementNetUSD):'')+(d.inventoryCostVersion===2&&d.purchaseCostVarianceSection?block('Purchase Cost Variance',line('Additional Purchase Cost',-num(d.purchaseCostVarianceSection.additionalCostUSD),'indent')+line('Purchase Cost Reduction',d.purchaseCostVarianceSection.costReductionUSD,'indent')+line('Net Purchase Cost Variance',-num(s.purchaseCostVarianceUSD),'total')+(d.inventoryAdjustmentSection?'':line('Operating Profit',s.operatingProfitUSD,'strong')),-num(s.purchaseCostVarianceUSD)):(d.inventoryCostVersion===2&&d.stockSettlementSection&&!d.inventoryAdjustmentSection?line('Operating Profit',s.operatingProfitUSD,'strong'):''))+(d.inventoryCostVersion===2&&d.inventoryAdjustmentSection?block('Inventory Adjustment',line('Count Gain',d.inventoryAdjustmentSection.gainUSD,'indent')+line('Count Loss',-num(d.inventoryAdjustmentSection.lossUSD),'indent')+(num(d.inventoryAdjustmentSection.displayRoundingUSD)?line('Display Rounding',d.inventoryAdjustmentSection.displayRoundingUSD,'indent'):'')+line('Net Inventory Adjustment',s.inventoryAdjustmentNetUSD,'total')+line('Operating Profit',s.operatingProfitUSD,'strong'),s.inventoryAdjustmentNetUSD):'')+block('Non-Operating Expense',cats(non)+line('Income After Non-Operating Expense',s.incomeAfterNonOperatingExpenseUSD,'strong'),non.totalAmountUSD)+block('Exchange Gain / Loss',line('Exchange Gain',s.exchangeGainUSD,'indent')+line('Exchange Loss',-num(s.exchangeLossUSD),'indent')+line('Net Exchange Gain / Loss',s.netExchangeGainLossUSD,'strong')+line('Income After Exchange',s.incomeAfterExchangeUSD,'strong'),s.netExchangeGainLossUSD)+block('Capital Expense',cats(cap),cap.totalAmountUSD)+line('Net Income',s.netIncomeUSD,'net')+block('Withdrawal',cats(wd),wd.totalAmountUSD)+line('Retained Earnings',s.retainedEarningsUSD,'retained');status(`${d.periodLabel||''} · Generated ${d.generatedAt||''}`)}async function load(){const m=$('month').value.match(/^(\d{4})-(\d{2})$/);if(!m)return status('Choose a report month.',true);$('loadBtn').disabled=true;try{render(await rpc('bb_report_income_statement',{p_year:+m[1],p_month:+m[2]}));$('boot').classList.add('hidden')}catch(e){status(e?.message||e,true);$('bootCard').innerHTML='Could not open Income Statement<span>'+esc(e?.message||e)+'</span>'}finally{$('loadBtn').disabled=false}}async function blob(){if(!last)throw new Error('Load the statement first.');if(typeof html2canvas!=='function')throw new Error('Picture generator is still loading.');const c=await html2canvas($('capture'),{backgroundColor:'#fff',scale:2,useCORS:true});return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('Could not create picture.')),'image/png',1))}async function save(){try{const b=await blob();await window.BBReportOutputV1.save(b,`BIG-BROTHER-Income-Statement-${$('month').value}.png`);status('Android save dialog opened.')}catch(e){status(e.message||e,true)}}async function share(){try{const b=await blob(),f=new File([b],`BIG-BROTHER-Income-Statement-${$('month').value}.png`,{type:'image/png'});await window.BBARFileActionsV1.share([f],'BIG BROTHER Income Statement');status('Android share menu opened — choose Telegram.')}catch(e){if(e?.name!=='AbortError')status(e.message||e,true)}}$('month').value=new Date().toISOString().slice(0,7);$('loadBtn').onclick=load;$('saveBtn').onclick=save;$('shareBtn').onclick=share;$('backBtn').onclick=()=>history.back();try{await permission();await load()}catch(e){$('bootCard').innerHTML='Could not open Income Statement<span>'+esc(e?.message||e)+'</span>'}})();</script></body></html>
+\ No newline at end of file
+diff --git a/assets/big-brother-report/income-statement.html b/assets/big-brother-report/income-statement.html
+index 83ed3fd..1c5bc73 100644
+--- a/assets/big-brother-report/income-statement.html
++++ b/assets/big-brother-report/income-statement.html
+@@ -73,6 +73,8 @@ body{background:#eef3f8}
+ @media(max-width:600px){.summary{grid-template-columns:1fr}.toolbar .field{width:100%;margin-right:0}.toolbar .btn{flex:1}.capture-area{padding:8px}.statement-grid{padding:6px}.capture-logo{display:none}}
+ @media print{.capture-area{border:0;box-shadow:none;padding:0}.statement-grid{background:#fff}.capture-footer{display:flex!important}.statement-note{display:none}.toolbar,.back,.pill{display:none!important}}
+ </style>
++<script src="/big-brother-ar/receivable-file-actions-v1.js"></script>
++<script src="/big-brother-dashboard/bb-native-report-output-v1.js?v=94"></script>
+ </head>
+ <body>
+ <div class="app">
+@@ -173,18 +175,13 @@ async function renderPictureBlob(){
+   });
+   return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Could not create picture.')),'image/png',1));
+ }
+-function downloadBlob(blob,name){
+-  const url=URL.createObjectURL(blob);
+-  const a=document.createElement('a');
+-  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+-  setTimeout(()=>URL.revokeObjectURL(url),1500);
+-}
++function downloadBlob(blob,name){return window.BBReportOutputV1.save(blob,name)}
+ async function savePicture(){
+   R.disable('savePictureBtn',true,'Creating…');
+   try{
+     const blob=await renderPictureBlob();
+-    downloadBlob(blob,fileName());
+-    R.status('status','Income Statement picture saved.','ok');
++    await downloadBlob(blob,fileName());
++    R.status('status','Android save dialog opened.','ok');
+   }catch(e){R.status('status',e.message||String(e),'error')}
+   finally{R.disable('savePictureBtn',false)}
+ }
+@@ -195,27 +192,8 @@ async function shareTelegram(){
+     const file=new File([blob],fileName(),{type:'image/png'});
+     const shareData={title:'BIG BROTHER Income Statement',text:(lastReport?.periodLabel||'Monthly')+' Income Statement',files:[file]};
+ 
+-    if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){
+-      await navigator.share(shareData);
+-      R.status('status','Picture opened in your share menu — choose Telegram.','ok');
+-      return;
+-    }
+-
+-    let copied=false;
+-    if(navigator.clipboard && window.ClipboardItem){
+-      try{
+-        await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+-        copied=true;
+-      }catch(_){copied=false}
+-    }
+-
+-    if(!copied) downloadBlob(blob,fileName());
+-    const popup=window.open('https://web.telegram.org/k/','_blank','noopener');
+-    R.status('status',copied
+-      ? 'Picture copied to clipboard. Telegram opened — paste the image into your chat.'
+-      : 'Your browser cannot share image files directly. The picture was saved; attach it in Telegram.',
+-      'ok');
+-    if(!popup && copied) R.status('status','Picture copied to clipboard. Open Telegram and paste the image into your chat.','ok');
++    await window.BBARFileActionsV1.share([file],shareData.title,shareData.text);
++    R.status('status','Android share menu opened — choose Telegram.','ok');
+   }catch(e){
+     if(e?.name!=='AbortError') R.status('status',e.message||String(e),'error');
+   }finally{R.disable('telegramBtn',false)}
+diff --git a/assets/big-brother-report/monthly-daily-a4-export-v1.js b/assets/big-brother-report/monthly-daily-a4-export-v1.js
+index 11dde6d..71302d8 100644
+--- a/assets/big-brother-report/monthly-daily-a4-export-v1.js
++++ b/assets/big-brother-report/monthly-daily-a4-export-v1.js
+@@ -121,11 +121,7 @@ async function paint(payload){
+   return {blobs,files:blobs.map((_,i)=>slug(product.name)+' - '+slug(period)+' - A4'+(blobs.length>1?' - Page '+(i+1)+' of '+blobs.length:'')+'.png')};
+  }finally{parent.remove()}
+ }
+-function downloadBlob(blob,file){
+- const url=URL.createObjectURL(blob),a=document.createElement('a');
+- a.href=url;a.download=file;document.body.appendChild(a);a.click();a.remove();
+- setTimeout(()=>URL.revokeObjectURL(url),30000);
+-}
++function downloadBlob(blob,file){return window.BBReportOutputV1.save(blob,file)}
+ function viewer(out){
+  const urls=out.blobs.map(blob=>URL.createObjectURL(blob));
+  const el=document.createElement('div');el.className='bb-a4-preview-backdrop';
+@@ -133,6 +129,7 @@ function viewer(out){
+  const close=()=>{el.remove();urls.forEach(url=>URL.revokeObjectURL(url));document.removeEventListener('keydown',onKey)};
+  const onKey=e=>{if(e.key==='Escape')close()};
+  el.querySelector('.bb-a4-close').addEventListener('click',close);
++ el.querySelectorAll('a[download]').forEach((a,i)=>a.addEventListener('click',async e=>{e.preventDefault();if(a.dataset.busy)return;a.dataset.busy='1';try{await downloadBlob(out.blobs[i],out.files[i])}catch(err){alert('A4 picture: '+err.message)}finally{delete a.dataset.busy}}));
+  el.addEventListener('click',e=>{if(e.target===el)close()});
+  document.addEventListener('keydown',onKey);
+  document.body.appendChild(el);
+@@ -146,7 +143,7 @@ async function doAction(action,payload){
+  if(trigger){trigger.disabled=true;trigger.textContent='Preparing A4 picture…'}
+  try{
+    const out=await paint(payload);
+-   if(action==='download'&&out.blobs.length===1)downloadBlob(out.blobs[0],out.files[0]);
++   if(action==='download'&&out.blobs.length===1)await downloadBlob(out.blobs[0],out.files[0]);
+    else viewer(out);
+  }catch(e){alert('A4 picture: '+(e?.message||e))}
+  finally{busy=false;if(trigger){trigger.disabled=false;trigger.textContent=original}}
+diff --git a/assets/big-brother-report/monthly-sales.html b/assets/big-brother-report/monthly-sales.html
+index b36e9c2..64b4ab8 100644
+--- a/assets/big-brother-report/monthly-sales.html
++++ b/assets/big-brother-report/monthly-sales.html
+@@ -28,7 +28,9 @@
+ @media(max-width:950px){.monthly-product-card summary{display:block}.monthly-product-metrics{margin-top:12px;max-width:none}.monthly-product-expand{display:block;margin-top:8px}}
+ @media(max-width:550px){.monthly-product-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.monthly-product-metric strong{font-size:12px}}
+ @media print{.monthly-views,.monthly-product-filter{display:none!important}.monthly-product-card summary{break-inside:avoid}.monthly-product-detail{display:block}}
+-</style></head><body><div class="app"><a class="back" href="index.html">← Main Reports</a><div class="hero"><div><h1>📈 Monthly Sales Report</h1><p>Search product sales across locations or open the original location breakdown. KHR sales convert to USD using each invoice's saved exchange rate.</p></div><div class="pill">MONTHLY SALES</div></div><div class="toolbar"><div class="field"><label>Report Month</label><input id="monthInput" type="month"></div><button id="loadBtn" class="btn primary">Load Report</button><button class="btn secondary" onclick="window.print()">Print</button></div><div id="status" class="status" hidden></div><div id="loading" class="loading" hidden><div class="loadcard">Loading Monthly Sales…</div></div><main id="main" hidden><section class="summary"><div class="kpi"><small>Total Sale USD</small><strong id="totalSale">$0.00</strong><div class="sub">Net of sales returns.</div></div><div class="kpi"><small>Gross Sales USD</small><strong id="grossSales">$0.00</strong><div class="sub">Valid invoice grand totals.</div></div><div class="kpi"><small>Sales Returns USD</small><strong id="returns">$0.00</strong><div class="sub">Returns recognized in selected month.</div></div><div class="kpi"><small>Invoices / Locations</small><strong id="counts">0 / 0</strong><div class="sub">Valid invoices and selling locations.</div></div></section><div class="note">Total Sale USD = valid USD invoices + (KHR invoice total ÷ invoice exchange rate) − sales returns converted using the original invoice exchange rate.</div><div class="monthly-views" role="group" aria-label="Monthly sales report view"><button type="button" class="monthly-view-btn active" id="monthlyProductView" aria-pressed="true">Product Sales Summary</button><button type="button" class="monthly-view-btn" id="monthlyLocationView" aria-pressed="false">By Location (Original)</button><button type="button" class="monthly-view-btn" id="monthlyDailyView" aria-pressed="false">By Date &amp; Location</button></div><div class="monthly-product-filter" id="monthlyProductFilter"><label for="monthlyProductSearch">Search product name or SKU</label><input type="search" id="monthlyProductSearch" placeholder="e.g. Kirisu Milk 2L, KIR2L, Champei…" autocomplete="off"><div class="monthly-product-hint">Type to show only matching products. Results combine sales across every location for the selected month. Click a product to see its sales by location.</div></div><section id="monthlyProductResults" aria-live="polite"></section><section id="monthlyDailyPane" hidden></section><div id="locations" hidden></div></main></div><script src="report-common.js?v=20260913-1"></script><script src="monthly-product-groups-v1.js?v=20261117-group1"></script><script src="/big-brother-dashboard/security-vendor/html2canvas.min.js"></script><script src="monthly-daily-a4-export-v1.js?v=20261117-a4b"></script><script src="monthly-product-daily-v1.js?v=20261117-daily3"></script><script>(function(){
++</style><script src="/big-brother-ar/receivable-file-actions-v1.js"></script>
++<script src="/big-brother-dashboard/bb-native-report-output-v1.js?v=94"></script>
++</head><body><div class="app"><a class="back" href="index.html">← Main Reports</a><div class="hero"><div><h1>📈 Monthly Sales Report</h1><p>Search product sales across locations or open the original location breakdown. KHR sales convert to USD using each invoice's saved exchange rate.</p></div><div class="pill">MONTHLY SALES</div></div><div class="toolbar"><div class="field"><label>Report Month</label><input id="monthInput" type="month"></div><button id="loadBtn" class="btn primary">Load Report</button><button class="btn secondary" onclick="window.print()">Print</button></div><div id="status" class="status" hidden></div><div id="loading" class="loading" hidden><div class="loadcard">Loading Monthly Sales…</div></div><main id="main" hidden><section class="summary"><div class="kpi"><small>Total Sale USD</small><strong id="totalSale">$0.00</strong><div class="sub">Net of sales returns.</div></div><div class="kpi"><small>Gross Sales USD</small><strong id="grossSales">$0.00</strong><div class="sub">Valid invoice grand totals.</div></div><div class="kpi"><small>Sales Returns USD</small><strong id="returns">$0.00</strong><div class="sub">Returns recognized in selected month.</div></div><div class="kpi"><small>Invoices / Locations</small><strong id="counts">0 / 0</strong><div class="sub">Valid invoices and selling locations.</div></div></section><div class="note">Total Sale USD = valid USD invoices + (KHR invoice total ÷ invoice exchange rate) − sales returns converted using the original invoice exchange rate.</div><div class="monthly-views" role="group" aria-label="Monthly sales report view"><button type="button" class="monthly-view-btn active" id="monthlyProductView" aria-pressed="true">Product Sales Summary</button><button type="button" class="monthly-view-btn" id="monthlyLocationView" aria-pressed="false">By Location (Original)</button><button type="button" class="monthly-view-btn" id="monthlyDailyView" aria-pressed="false">By Date &amp; Location</button></div><div class="monthly-product-filter" id="monthlyProductFilter"><label for="monthlyProductSearch">Search product name or SKU</label><input type="search" id="monthlyProductSearch" placeholder="e.g. Kirisu Milk 2L, KIR2L, Champei…" autocomplete="off"><div class="monthly-product-hint">Type to show only matching products. Results combine sales across every location for the selected month. Click a product to see its sales by location.</div></div><section id="monthlyProductResults" aria-live="polite"></section><section id="monthlyDailyPane" hidden></section><div id="locations" hidden></div></main></div><script src="report-common.js?v=20260913-1"></script><script src="monthly-product-groups-v1.js?v=20261117-group1"></script><script src="/big-brother-dashboard/security-vendor/html2canvas.min.js"></script><script src="monthly-daily-a4-export-v1.js?v=20261117-a4b"></script><script src="monthly-product-daily-v1.js?v=20261117-daily3"></script><script>(function(){
+ 'use strict';
+ const R=window.BBReport,$=id=>document.getElementById(id);
+ R.setupMonth('monthInput');
+diff --git a/assets/big-brother-report/purchase-order-report-mobile.html b/assets/big-brother-report/purchase-order-report-mobile.html
+index 608744f..52f3361 100644
+--- a/assets/big-brother-report/purchase-order-report-mobile.html
++++ b/assets/big-brother-report/purchase-order-report-mobile.html
+@@ -1,3 +1,5 @@
+ <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f7fb"><title>BIG BROTHER — Purchase Order Report Mobile</title><script src="/big-brother-dashboard/security-vendor/html2canvas.min.js"></script><style>
+ :root{--bg:#f4f7fb;--card:#fff;--line:#dce6f0;--text:#17304f;--muted:#708197;--navy:#17457a;--blue:#1f5fbf;--green:#198754;--red:#c93c46;--amber:#a86b00;--shadow:0 8px 24px rgba(23,63,119,.07)}*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}body{padding:10px 8px 24px}.app{max-width:760px;margin:auto}.head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:10px}.head h1{margin:0;font-size:19px;color:var(--navy)}.head p{margin:4px 0 0;font-size:9px;color:var(--muted);font-weight:700}.btn{border:0;border-radius:9px;padding:8px 10px;font-size:10px;font-weight:900}.btn.secondary{background:#eaf1f8;color:var(--navy)}.btn.primary{background:var(--blue);color:#fff}.btn.share{background:#229ed9;color:#fff}.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px}.field label{display:block;font-size:7px;color:var(--muted);font-weight:900;text-transform:uppercase;margin-bottom:4px}.field input,.field select{width:100%;border:1px solid #cbd7e4;border-radius:8px;padding:9px;font-size:10px;background:#fff;color:var(--text)}.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:9px}.kpis{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}.kpi{background:#fff;border:1px solid var(--line);border-radius:11px;padding:10px;box-shadow:var(--shadow)}.kpi small{display:block;font-size:6.8px;color:var(--muted);font-weight:900;text-transform:uppercase}.kpi strong{display:block;margin-top:4px;font-size:14px;color:var(--navy)}.status{border-radius:9px;padding:8px 10px;font-size:9px;margin-bottom:8px;background:#eefaf3;color:#17754c}.status.error{background:#fff0f1;color:var(--red)}.client{background:#fff;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:9px}.clientHead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:10px;background:#f8fbff;border-bottom:1px solid var(--line)}.clientHead strong{font-size:12px;color:var(--navy)}.clientHead .total{font-size:11px;color:var(--green);font-weight:900}.code{font-size:7px;color:var(--muted);margin-top:2px}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:9px}.metric{border:1px solid #e1e9f2;border-radius:9px;padding:8px}.metric small{display:block;font-size:6px;color:var(--muted);text-transform:uppercase;font-weight:900}.metric strong{display:block;font-size:9px;margin-top:3px}.section{border-top:1px solid var(--line)}.section summary{list-style:none;display:flex;justify-content:space-between;gap:8px;padding:9px 10px;background:#f9fbfd;color:var(--navy);font-size:9px;font-weight:900}.section summary::-webkit-details-marker{display:none}.row{padding:8px 10px;border-top:1px solid #edf1f5}.rowTop{display:flex;justify-content:space-between;gap:8px;font-size:9px;font-weight:900}.rowSub{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;margin-top:5px;font-size:7.5px;color:var(--muted)}.money{color:var(--green)}.badge{display:inline-block;padding:3px 6px;border-radius:999px;background:#eef3f8;color:#566b80;font-size:7px;font-weight:900}.empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:9px}.captureHead{padding:8px 10px;background:#173f77;color:#fff;border-radius:10px;margin-bottom:8px;display:none}.captureMode .captureHead{display:block}.captureMode .orderSection{display:none}.boot{position:fixed;inset:0;background:var(--bg);z-index:90;display:flex;align-items:center;justify-content:center;padding:18px}.boot.hidden{display:none}.bootCard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow);font-size:12px;font-weight:900;color:var(--navy);text-align:center}.bootCard span{display:block;margin-top:5px;font-size:9px;color:var(--muted);font-weight:700}@media(max-width:390px){.toolbar,.actions{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}}
+-</style></head><body><div class="app"><div class="head"><div><h1>🧾 Purchase Order Report</h1><p>BIG BROTHER · monthly purchases by client</p></div><button class="btn secondary" id="backBtn">Back</button></div><div class="toolbar"><div class="field"><label>Report Month</label><input id="month" type="month"></div><div class="field"><label>Supplier Filter</label><select id="client"><option value="">All Suppliers</option></select></div></div><div class="actions"><button class="btn primary" id="loadBtn">Load</button><button class="btn secondary" id="saveBtn">🖼 Export</button><button class="btn share" id="shareBtn">✈ Share</button></div><div id="status" hidden></div><div id="capture"><div class="captureHead"><strong>BIG BROTHER — Purchase Order Report</strong><div id="captureMeta" style="font-size:8px;margin-top:3px;opacity:.85"></div></div><div class="kpis"><div class="kpi"><small>Total Purchases USD</small><strong id="totalUSD">$0.00</strong></div><div class="kpi"><small>Total Purchases KHR</small><strong id="totalKHR">៛0</strong></div><div class="kpi"><small>Outstanding Payable USD</small><strong id="payableUSD">$0.00</strong></div><div class="kpi"><small>Purchases / Suppliers</small><strong id="counts">0 / 0</strong></div></div><div id="clients"><div class="empty">Loading report…</div></div></div></div><div class="boot" id="boot"><div class="bootCard" id="bootCard">Loading Purchase Order Report<span>Checking BIG BROTHER permission</span></div></div><script>(async function(){'use strict';const SB='https://sjfhlaclgmkwwofzstok.supabase.co',KEY='sb_publishable_w762jR65CWwlO30fKQsYOw_6L9grx8S',SESSION_KEY='BB_SUPABASE_DEV_SESSION_V1';const $=id=>document.getElementById(id),num=v=>{const n=Number(v);return Number.isFinite(n)?n:0},esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])),money=v=>'$'+num(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),khr=v=>'៛'+num(v).toLocaleString(undefined,{maximumFractionDigits:0}),qty=v=>num(v).toLocaleString(undefined,{maximumFractionDigits:6});let session=null,data=null;function read(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(_){return null}}async function parse(r){const t=await r.text();let d={};try{d=t?JSON.parse(t):{}}catch(_){d={message:t}}if(!r.ok)throw new Error(d.message||d.error_description||d.error||('Request failed ('+r.status+')'));return d}async function refresh(){const s=read();if(!s?.refresh_token)throw new Error('Please sign in to BIG BROTHER first.');const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});session=await parse(r);localStorage.setItem(SESSION_KEY,JSON.stringify(session))}async function ensure(){session=read();if(!session?.access_token)throw new Error('Please sign in to BIG BROTHER first.');if(session.expires_at&&Number(session.expires_at)<Math.floor(Date.now()/1000)+45)await refresh()}async function rpc(fn,args={}){await ensure();let r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'});if(r.status===401){await refresh();r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'})}return parse(r)}function key(v){return String(v||'').trim().toLowerCase()}async function permission(){const p=await rpc('bb_current_access_profile');const g=(p?.modules||[]).find(x=>key(x.moduleKey)==='route.purchase-order-report');if(!g?.canView)throw new Error('Purchase Order Report View permission is required.')}function status(t,e=false){$('status').hidden=!t;$('status').className='status'+(e?' error':'');$('status').textContent=t||''}function ckey(c){return String(c.clientId||c.clientCode||c.clientName||'')}function visible(){const v=$('client').value;return v?(data?.clients||[]).filter(c=>ckey(c)===v):(data?.clients||[])}function totals(list){return list.reduce((a,c)=>{a.purchaseCount+=num(c.purchaseCount);a.totalUSD+=num(c.totalUSD);a.totalKHR+=num(c.totalKHR);a.payableUSD+=num(c.payableUSD);return a},{purchaseCount:0,totalUSD:0,totalKHR:0,payableUSD:0})}function render(){const list=visible(),t=totals(list);$('totalUSD').textContent=money(t.totalUSD);$('totalKHR').textContent=khr(t.totalKHR);$('payableUSD').textContent=money(t.payableUSD);$('counts').textContent=`${t.purchaseCount} / ${list.length}`;$('captureMeta').textContent=`${data?.periodLabel||''} · ${$('client').selectedOptions[0]?.textContent||'All Suppliers'}`;$('clients').innerHTML=list.length?list.map(c=>`<section class="client"><div class="clientHead"><div><strong>${esc(c.clientName||'-')}</strong><div class="code">${esc(c.clientCode||c.clientId||'-')}</div></div><div class="total">${money(c.totalUSD)}</div></div><div class="metrics"><div class="metric"><small>Purchase Orders</small><strong>${qty(c.purchaseCount)}</strong></div><div class="metric"><small>Total USD</small><strong>${money(c.totalUSD)}</strong></div><div class="metric"><small>Total KHR</small><strong>${khr(c.totalKHR)}</strong></div><div class="metric"><small>Payable USD</small><strong>${money(c.payableUSD)}</strong></div></div><details class="section" open><summary><span>📦 Product Summary</span><span>${(c.items||[]).length} SKU</span></summary>${(c.items||[]).map(x=>`<div class="row"><div class="rowTop"><span>${esc(x.sku||'-')}</span><span class="money">${money(x.amountUSD)}</span></div><div class="rowSub"><span>${esc(x.productName||'')}</span><span>${esc(x.unit||'-')}</span><span>Qty ${qty(x.qty)}</span><span>Promo ${qty(x.promotionQty)}</span><span>KHR ${khr(x.amountKHR)}</span></div></div>`).join('')||'<div class="empty">No product items.</div>'}</details><details class="section orderSection"><summary><span>🧾 Purchase Order Details</span><span>${qty(c.purchaseCount)} orders</span></summary>${(c.purchases||[]).map(x=>`<div class="row"><div class="rowTop"><span>${esc(x.purchaseId||'-')}</span><span class="badge">${esc(x.paymentStatus||'-')}</span></div><div class="rowSub"><span>${esc(x.purchaseDate||'-')}</span><span>${esc(x.clientInvoiceNo||'-')}</span><span>${esc(x.currency||'-')}</span><span>Grand ${String(x.currency||'').toUpperCase()==='KHR'?khr(x.grandTotal):money(x.grandTotal)}</span><span>Payable ${String(x.currency||'').toUpperCase()==='KHR'?khr(x.payable):money(x.payable)}</span></div></div>`).join('')||'<div class="empty">No purchase orders.</div>'}</details></section>`).join(''):'<div class="empty">No purchases for this view.</div>'}async function load(){const m=$('month').value.match(/^(\d{4})-(\d{2})$/);if(!m)return status('Choose a report month.',true);$('loadBtn').disabled=true;try{data=await rpc('bb_report_purchase_orders_monthly',{p_year:+m[1],p_month:+m[2]});$('client').innerHTML='<option value="">All Suppliers</option>'+[...(data.clients||[])].sort((a,b)=>String(a.clientName||'').localeCompare(String(b.clientName||''))).map(c=>`<option value="${esc(ckey(c))}">${esc(c.clientName)}${c.clientCode?' — '+esc(c.clientCode):''}</option>`).join('');render();status(`${data.periodLabel||''} · ${(data.clients||[]).length} client(s) · Generated ${data.generatedAt||''}`);$('boot').classList.add('hidden')}catch(e){status(e?.message||e,true);$('bootCard').innerHTML='Could not open Purchase Order Report<span>'+esc(e?.message||e)+'</span>'}finally{$('loadBtn').disabled=false}}async function blob(){if(!data)throw new Error('Load the report first.');document.body.classList.add('captureMode');await new Promise(r=>setTimeout(r,50));const c=await html2canvas($('capture'),{backgroundColor:'#f4f7fb',scale:2,useCORS:true});document.body.classList.remove('captureMode');return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('Could not create picture.')),'image/png',1))}async function save(){try{const b=await blob(),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=`BIG-BROTHER-Purchase-${$('month').value}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);status('Purchase Report picture saved.')}catch(e){status(e.message||e,true)}}async function share(){try{const b=await blob(),f=new File([b],`BIG-BROTHER-Purchase-${$('month').value}.png`,{type:'image/png'});if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){await navigator.share({title:'BIG BROTHER Purchase Order Report',text:data?.periodLabel||'Monthly Purchase Report',files:[f]});status('Share menu opened — choose Telegram.')}else{await save();status('Picture saved. Attach it in Telegram.')}}catch(e){if(e?.name!=='AbortError')status(e.message||e,true)}}$('month').value=new Date().toISOString().slice(0,7);$('client').onchange=render;$('loadBtn').onclick=load;$('saveBtn').onclick=save;$('shareBtn').onclick=share;$('backBtn').onclick=()=>history.back();try{await permission();await load()}catch(e){$('bootCard').innerHTML='Could not open Purchase Order Report<span>'+esc(e?.message||e)+'</span>'}})();</script></body></html>
+\ No newline at end of file
++</style><script src="/big-brother-ar/receivable-file-actions-v1.js"></script>
++<script src="/big-brother-dashboard/bb-native-report-output-v1.js?v=94"></script>
++</head><body><div class="app"><div class="head"><div><h1>🧾 Purchase Order Report</h1><p>BIG BROTHER · monthly purchases by client</p></div><button class="btn secondary" id="backBtn">Back</button></div><div class="toolbar"><div class="field"><label>Report Month</label><input id="month" type="month"></div><div class="field"><label>Supplier Filter</label><select id="client"><option value="">All Suppliers</option></select></div></div><div class="actions"><button class="btn primary" id="loadBtn">Load</button><button class="btn secondary" id="saveBtn">🖼 Export</button><button class="btn share" id="shareBtn">✈ Share</button></div><div id="status" hidden></div><div id="capture"><div class="captureHead"><strong>BIG BROTHER — Purchase Order Report</strong><div id="captureMeta" style="font-size:8px;margin-top:3px;opacity:.85"></div></div><div class="kpis"><div class="kpi"><small>Total Purchases USD</small><strong id="totalUSD">$0.00</strong></div><div class="kpi"><small>Total Purchases KHR</small><strong id="totalKHR">៛0</strong></div><div class="kpi"><small>Outstanding Payable USD</small><strong id="payableUSD">$0.00</strong></div><div class="kpi"><small>Purchases / Suppliers</small><strong id="counts">0 / 0</strong></div></div><div id="clients"><div class="empty">Loading report…</div></div></div></div><div class="boot" id="boot"><div class="bootCard" id="bootCard">Loading Purchase Order Report<span>Checking BIG BROTHER permission</span></div></div><script>(async function(){'use strict';const SB='https://sjfhlaclgmkwwofzstok.supabase.co',KEY='sb_publishable_w762jR65CWwlO30fKQsYOw_6L9grx8S',SESSION_KEY='BB_SUPABASE_DEV_SESSION_V1';const $=id=>document.getElementById(id),num=v=>{const n=Number(v);return Number.isFinite(n)?n:0},esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])),money=v=>'$'+num(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),khr=v=>'៛'+num(v).toLocaleString(undefined,{maximumFractionDigits:0}),qty=v=>num(v).toLocaleString(undefined,{maximumFractionDigits:6});let session=null,data=null;function read(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(_){return null}}async function parse(r){const t=await r.text();let d={};try{d=t?JSON.parse(t):{}}catch(_){d={message:t}}if(!r.ok)throw new Error(d.message||d.error_description||d.error||('Request failed ('+r.status+')'));return d}async function refresh(){const s=read();if(!s?.refresh_token)throw new Error('Please sign in to BIG BROTHER first.');const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});session=await parse(r);localStorage.setItem(SESSION_KEY,JSON.stringify(session))}async function ensure(){session=read();if(!session?.access_token)throw new Error('Please sign in to BIG BROTHER first.');if(session.expires_at&&Number(session.expires_at)<Math.floor(Date.now()/1000)+45)await refresh()}async function rpc(fn,args={}){await ensure();let r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'});if(r.status===401){await refresh();r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'})}return parse(r)}function key(v){return String(v||'').trim().toLowerCase()}async function permission(){const p=await rpc('bb_current_access_profile');const g=(p?.modules||[]).find(x=>key(x.moduleKey)==='route.purchase-order-report');if(!g?.canView)throw new Error('Purchase Order Report View permission is required.')}function status(t,e=false){$('status').hidden=!t;$('status').className='status'+(e?' error':'');$('status').textContent=t||''}function ckey(c){return String(c.clientId||c.clientCode||c.clientName||'')}function visible(){const v=$('client').value;return v?(data?.clients||[]).filter(c=>ckey(c)===v):(data?.clients||[])}function totals(list){return list.reduce((a,c)=>{a.purchaseCount+=num(c.purchaseCount);a.totalUSD+=num(c.totalUSD);a.totalKHR+=num(c.totalKHR);a.payableUSD+=num(c.payableUSD);return a},{purchaseCount:0,totalUSD:0,totalKHR:0,payableUSD:0})}function render(){const list=visible(),t=totals(list);$('totalUSD').textContent=money(t.totalUSD);$('totalKHR').textContent=khr(t.totalKHR);$('payableUSD').textContent=money(t.payableUSD);$('counts').textContent=`${t.purchaseCount} / ${list.length}`;$('captureMeta').textContent=`${data?.periodLabel||''} · ${$('client').selectedOptions[0]?.textContent||'All Suppliers'}`;$('clients').innerHTML=list.length?list.map(c=>`<section class="client"><div class="clientHead"><div><strong>${esc(c.clientName||'-')}</strong><div class="code">${esc(c.clientCode||c.clientId||'-')}</div></div><div class="total">${money(c.totalUSD)}</div></div><div class="metrics"><div class="metric"><small>Purchase Orders</small><strong>${qty(c.purchaseCount)}</strong></div><div class="metric"><small>Total USD</small><strong>${money(c.totalUSD)}</strong></div><div class="metric"><small>Total KHR</small><strong>${khr(c.totalKHR)}</strong></div><div class="metric"><small>Payable USD</small><strong>${money(c.payableUSD)}</strong></div></div><details class="section" open><summary><span>📦 Product Summary</span><span>${(c.items||[]).length} SKU</span></summary>${(c.items||[]).map(x=>`<div class="row"><div class="rowTop"><span>${esc(x.sku||'-')}</span><span class="money">${money(x.amountUSD)}</span></div><div class="rowSub"><span>${esc(x.productName||'')}</span><span>${esc(x.unit||'-')}</span><span>Qty ${qty(x.qty)}</span><span>Promo ${qty(x.promotionQty)}</span><span>KHR ${khr(x.amountKHR)}</span></div></div>`).join('')||'<div class="empty">No product items.</div>'}</details><details class="section orderSection"><summary><span>🧾 Purchase Order Details</span><span>${qty(c.purchaseCount)} orders</span></summary>${(c.purchases||[]).map(x=>`<div class="row"><div class="rowTop"><span>${esc(x.purchaseId||'-')}</span><span class="badge">${esc(x.paymentStatus||'-')}</span></div><div class="rowSub"><span>${esc(x.purchaseDate||'-')}</span><span>${esc(x.clientInvoiceNo||'-')}</span><span>${esc(x.currency||'-')}</span><span>Grand ${String(x.currency||'').toUpperCase()==='KHR'?khr(x.grandTotal):money(x.grandTotal)}</span><span>Payable ${String(x.currency||'').toUpperCase()==='KHR'?khr(x.payable):money(x.payable)}</span></div></div>`).join('')||'<div class="empty">No purchase orders.</div>'}</details></section>`).join(''):'<div class="empty">No purchases for this view.</div>'}async function load(){const m=$('month').value.match(/^(\d{4})-(\d{2})$/);if(!m)return status('Choose a report month.',true);$('loadBtn').disabled=true;try{data=await rpc('bb_report_purchase_orders_monthly',{p_year:+m[1],p_month:+m[2]});$('client').innerHTML='<option value="">All Suppliers</option>'+[...(data.clients||[])].sort((a,b)=>String(a.clientName||'').localeCompare(String(b.clientName||''))).map(c=>`<option value="${esc(ckey(c))}">${esc(c.clientName)}${c.clientCode?' — '+esc(c.clientCode):''}</option>`).join('');render();status(`${data.periodLabel||''} · ${(data.clients||[]).length} client(s) · Generated ${data.generatedAt||''}`);$('boot').classList.add('hidden')}catch(e){status(e?.message||e,true);$('bootCard').innerHTML='Could not open Purchase Order Report<span>'+esc(e?.message||e)+'</span>'}finally{$('loadBtn').disabled=false}}async function blob(){if(!data)throw new Error('Load the report first.');document.body.classList.add('captureMode');await new Promise(r=>setTimeout(r,50));const c=await html2canvas($('capture'),{backgroundColor:'#f4f7fb',scale:2,useCORS:true});document.body.classList.remove('captureMode');return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('Could not create picture.')),'image/png',1))}async function save(){try{const b=await blob();await window.BBReportOutputV1.save(b,`BIG-BROTHER-Purchase-${$('month').value}.png`);status('Android save dialog opened.')}catch(e){status(e.message||e,true)}}async function share(){try{const b=await blob(),f=new File([b],`BIG-BROTHER-Purchase-${$('month').value}.png`,{type:'image/png'});await window.BBARFileActionsV1.share([f],'BIG BROTHER Purchase Order Report');status('Android share menu opened — choose Telegram.')}catch(e){if(e?.name!=='AbortError')status(e.message||e,true)}}$('month').value=new Date().toISOString().slice(0,7);$('client').onchange=render;$('loadBtn').onclick=load;$('saveBtn').onclick=save;$('shareBtn').onclick=share;$('backBtn').onclick=()=>history.back();try{await permission();await load()}catch(e){$('bootCard').innerHTML='Could not open Purchase Order Report<span>'+esc(e?.message||e)+'</span>'}})();</script></body></html>
+\ No newline at end of file
+diff --git a/assets/big-brother-report/purchase-order-report.html b/assets/big-brother-report/purchase-order-report.html
+index 90094b9..bc4a189 100644
+--- a/assets/big-brother-report/purchase-order-report.html
++++ b/assets/big-brother-report/purchase-order-report.html
+@@ -37,6 +37,8 @@
+   @media print{.po-viewbar{display:none!important}.po-detail{display:block}.po-detail>summary{display:flex}.po-detail:not([open])>.tablewrap{display:block!important}.btn.telegram,.btn.image{display:none!important}}
+ </style>
+ <script src="/big-brother-dashboard/security-vendor/html2canvas.min.js"></script>
++<script src="/big-brother-ar/receivable-file-actions-v1.js"></script>
++<script src="/big-brother-dashboard/bb-native-report-output-v1.js?v=94"></script>
+ </head>
+ <body>
+ <div class="app">
+@@ -117,17 +119,15 @@ async function preparePicture(){
+   catch(e){console.warn('Picture preparation:',e);}
+   finally{preparing=false;$('exportPngBtn').textContent='🖼 Export PNG';$('telegramBtn').textContent='✈️ Share Picture';}
+ }
+-function downloadBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
++function downloadBlob(blob,name){return window.BBReportOutputV1.save(blob,name)}
+ async function getPicture(){if(preparedBlob&&preparedKey===viewKey())return preparedBlob;R.status('status','Preparing report picture…','ok');const blob=await captureBlob();preparedBlob=blob;preparedKey=viewKey();return blob}
+-async function exportPng(){try{const blob=await getPicture();downloadBlob(blob,safeFileName());R.status('status','PNG picture exported successfully.','ok')}catch(e){R.status('status',e.message||String(e),'error')}}
++async function exportPng(){try{const blob=await getPicture();await downloadBlob(blob,safeFileName());R.status('status','Android save dialog opened.','ok')}catch(e){R.status('status',e.message||String(e),'error')}}
+ function caption(){const t=totalsFor(selectedClients());return ['BIG BROTHER — Purchase Order Report','Month: '+$('monthInput').value,'Supplier: '+currentClientLabel(),'Purchase Orders: '+t.purchaseCount,'Total USD: '+R.money(t.totalUSD),'Total KHR: '+R.khr(t.totalKHR),'Outstanding Payable USD: '+R.money(t.payableUSD)].join('\n')}
+ async function sharePicture(){
+   try{
+     const blob=await getPicture(),file=new File([blob],safeFileName(),{type:'image/png'}),text=caption();
+-    if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({title:'BIG BROTHER Purchase Order Report',text,files:[file]});R.status('status','Picture shared.','ok');return;}
+-    downloadBlob(blob,safeFileName());
+-    const tg='https://t.me/share/url?url='+encodeURIComponent('')+'&text='+encodeURIComponent(text+'\n\nPNG downloaded — attach the downloaded picture in Telegram.');window.open(tg,'_blank','noopener');
+-    R.status('status','PNG downloaded. Telegram opened — attach the downloaded picture.','ok');
++    await window.BBARFileActionsV1.share([file],'BIG BROTHER Purchase Order Report',text);
++    R.status('status','Android share menu opened — choose Telegram.','ok');
+   }catch(e){if(e&&e.name==='AbortError')return;R.status('status',e.message||String(e),'error')}
+ }
+ async function load(){
