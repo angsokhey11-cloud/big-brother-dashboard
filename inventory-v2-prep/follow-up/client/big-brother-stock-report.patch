@@ -1,0 +1,146 @@
+--- a/big-brother-stock-report/index.html
++++ b/big-brother-stock-report/index.html
+@@ -1035,7 +1035,26 @@
+ .v2-stock-item summary small{display:block;color:#657789;font-size:11px;margin-top:3px}
+ .v2-lot-wrap{padding:8px 14px 14px;background:#f7fafc}.v2-lot-wrap table{width:100%;border-collapse:collapse;margin-top:7px;font-size:12px}.v2-lot-wrap th,.v2-lot-wrap td{text-align:left;padding:7px;border-bottom:1px solid #dde6ed}.v2-lot-wrap th:last-child,.v2-lot-wrap td:last-child{text-align:right}
+ @media(max-width:700px){.bb-inventory-v2 .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.v2-stock-summary{padding:9px}.v2-stock-summary strong{font-size:17px}.v2-stock-columns{display:none}.v2-stock-item summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:left;font-size:12px}.v2-stock-item summary span:first-child{grid-column:1/-1}.v2-stock-item summary span[data-label]::before{content:attr(data-label);display:block;color:#60778b;font-size:10px;margin-bottom:3px}.v2-stock-item summary span:last-child{grid-column:span 2}.v2-lot-wrap{padding:8px}.v2-lot-wrap table{font-size:11px}}
+-</style></head>
++</style><style>
++#bbBeginningStockBtn[hidden]{display:none!important}
++#bbBeginningStockDialog{width:min(960px,calc(100% - 24px));max-height:88vh;border:1px solid #dbe4ee;border-radius:14px;padding:0;background:#fff;color:#172d44;box-shadow:0 20px 60px #0e29404a}
++#bbBeginningStockDialog::backdrop{background:#0e294075}
++.bb-opening-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #dbe4ee}
++.bb-opening-header h2{font-size:18px;margin:0}
++.bb-opening-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px}
++.bb-opening-controls input{font:inherit;min-height:35px;border:1px solid #ced9e4;border-radius:7px;padding:4px 8px;color:inherit}
++.bb-opening-status{margin:0 16px 10px;font-size:13px;line-height:1.5;color:#334c63}
++.bb-opening-status[data-warning="true"]{color:#9a4b0b;background:#fff7ed;padding:8px;border-radius:7px}
++.bb-opening-scroll{max-height:60vh;overflow:auto;border-top:1px solid #e5ebf2}
++.bb-opening-table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
++.bb-opening-table th,.bb-opening-table td{text-align:right;padding:9px 12px;border-bottom:1px solid #edf1f6;font-variant-numeric:tabular-nums}
++.bb-opening-table th{position:sticky;top:0;background:#f4f8fc;color:#233d56}
++.bb-opening-table td:first-child,.bb-opening-table th:first-child{text-align:left}
++.bb-opening-table tr[data-issue="true"] td{background:#fff3e8}
++.bb-opening-table tfoot td{font-weight:700;background:#eef5fb}
++@media(max-width:600px){#bbBeginningStockDialog{width:calc(100% - 12px);max-height:94vh}.bb-opening-header,.bb-opening-controls{padding:10px}.bb-opening-status{margin:0 10px 8px}.bb-opening-table td,.bb-opening-table th{padding:8px}}
++</style>
++</head>
+ 
+ 
+ <body>
+@@ -1096,6 +1115,8 @@
+       </button>
+ 
+ 
++      <button class="btn" id="bbBeginningStockBtn" type="button" hidden>Beginning Stock</button>
++
+       <button
+         class="btn primary"
+         id="refreshBtn"
+@@ -1426,6 +1447,26 @@
+ </div>
+ 
+ 
++
++<dialog id="bbBeginningStockDialog" aria-labelledby="bbBeginningStockTitle">
++  <div class="bb-opening-header">
++    <h2 id="bbBeginningStockTitle">Beginning Stock</h2>
++    <button class="btn" type="button" id="bbBeginningStockClose" aria-label="Close beginning stock">Close</button>
++  </div>
++  <div class="bb-opening-controls">
++    <label for="bbBeginningStockMonth">Month</label>
++    <input type="month" id="bbBeginningStockMonth">
++    <button class="btn primary" type="button" id="bbBeginningStockLoad">View</button>
++  </div>
++  <p id="bbBeginningStockStatus" class="bb-opening-status" role="status" aria-live="polite"></p>
++  <div class="bb-opening-scroll">
++    <table class="bb-opening-table">
++      <thead><tr><th>Product</th><th>Warehouse</th><th>Pending batch</th><th>Damage</th><th>Total qty</th><th>Good USD</th><th>Damage USD</th><th>Total USD</th></tr></thead>
++      <tbody id="bbBeginningStockRows"></tbody>
++      <tfoot id="bbBeginningStockTotals"></tfoot>
++    </table>
++  </div>
++</dialog>
+ 
+ <script>
+ 
+@@ -3277,6 +3318,7 @@
+     await import('../big-brother-products-editor/company-product-order.js?v=20261221-order1').then(()=>window.BBProductOrder.ready()).catch(()=>null);
+     report =
+       data;
++    $('bbBeginningStockBtn').hidden=data.canViewBeginningStock!==true;
+ 
+ 
+     render();
+@@ -3594,6 +3636,71 @@
+    START
+    ============================================================ */
+ 
++/* Accounting-date beginning stock; admin capability supplied by server. */
++const bbOpeningDialog=$('bbBeginningStockDialog');
++const bbOpeningMonth=$('bbBeginningStockMonth');
++const bbOpeningStatus=$('bbBeginningStockStatus');
++let bbOpeningRequest=0;
++const bbOpeningNumber=new Intl.NumberFormat('en-US',{maximumFractionDigits:4});
++const bbOpeningMoney=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
++const bbOpeningDate=new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
++function bbOpeningCurrentMonth(){
++ const parts=new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',timeZone:'Asia/Phnom_Penh'}).formatToParts(new Date());
++ return parts.find(x=>x.type==='year').value+'-'+parts.find(x=>x.type==='month').value;
++}
++function bbOpeningCell(tr,value,money=false){
++ const td=document.createElement('td');
++ td.textContent=value==null?'—':typeof value==='number'?(money?bbOpeningMoney:bbOpeningNumber).format(value):String(value);
++ tr.append(td);
++}
++function bbOpeningRender(data){
++ const body=$('bbBeginningStockRows'),foot=$('bbBeginningStockTotals');
++ body.replaceChildren();foot.replaceChildren();
++ const totals=[0,0,0,0,0,0,0], unknown=[false,false,false,false,false,false,false];
++ for(const row of data.rows||[]){
++  const tr=document.createElement('tr');
++  tr.dataset.issue=String(!!row.has_quantity_issue);
++  bbOpeningCell(tr,row.product_name||row.product_code);
++  const number=x=>x==null?null:Number(x);
++  const wh=number(row.warehouse_qty),batch=number(row.batch_qty),damage=number(row.damage_qty);
++  const vals=[wh,batch,damage,wh+batch+damage,number(row.good_value_usd),number(row.damage_value_usd),number(row.total_value_usd)];
++  vals.forEach((v,i)=>{bbOpeningCell(tr,v,i>=4);if(v==null||!Number.isFinite(v))unknown[i]=true;else totals[i]+=v;});
++  body.append(tr);
++ }
++ const tr=document.createElement('tr');bbOpeningCell(tr,'Total');totals.forEach((v,i)=>bbOpeningCell(tr,unknown[i]?null:v,i>=4));foot.append(tr);
++ const notices=[];
++ if(data.hasQuantityIssues)notices.push('Some historical recorded balances are negative. They are preserved and highlighted for reconciliation.');
++ if(data.hasPartialHistoricalValues)notices.push('Older values use the recorded legacy good-stock basis; historical damaged and total value are unavailable.');
++ if((data.rows||[]).some(r=>r.basis_status==='TRANSITION_RECORDED_BOOK_VALUE'))notices.push('Transition opening values use recorded legacy movement amounts.');
++ const label=bbOpeningDate.format(new Date(data.monthStart+'T00:00:00Z')).replace(/ /g,'-');
++ bbOpeningStatus.textContent='As of '+label+(notices.length?' · '+notices.join(' '):'');
++ bbOpeningStatus.dataset.warning=String(notices.length>0);
++}
++async function bbOpeningLoad(){
++ const request=++bbOpeningRequest,month=bbOpeningMonth.value;
++ if(!/^\d{4}-\d{2}$/.test(month))return;
++ $('bbBeginningStockRows').replaceChildren();$('bbBeginningStockTotals').replaceChildren();
++ bbOpeningStatus.dataset.warning='false';bbOpeningStatus.textContent='Loading beginning stock…';
++ $('bbBeginningStockLoad').disabled=true;
++ try{
++  const data=await rpc('bb_inventory_month_beginning_report',{p_month:month+'-01'});
++  if(request===bbOpeningRequest)bbOpeningRender(data);
++ }catch(error){
++  if(request===bbOpeningRequest){bbOpeningStatus.dataset.warning='true';bbOpeningStatus.textContent=error.message||'Unable to load beginning stock.';}
++ }finally{if(request===bbOpeningRequest)$('bbBeginningStockLoad').disabled=false;}
++}
++$('bbBeginningStockBtn').addEventListener('click',()=>{
++ bbOpeningMonth.value=bbOpeningCurrentMonth();
++ if(typeof bbOpeningDialog.showModal==='function')bbOpeningDialog.showModal();else bbOpeningDialog.setAttribute('open','');
++ bbOpeningLoad();
++});
++$('bbBeginningStockClose').addEventListener('click',()=>{
++ ++bbOpeningRequest;$('bbBeginningStockLoad').disabled=false;
++ if(typeof bbOpeningDialog.close==='function')bbOpeningDialog.close();else bbOpeningDialog.removeAttribute('open');
++});
++$('bbBeginningStockLoad').addEventListener('click',bbOpeningLoad);
++bbOpeningMonth.addEventListener('change',bbOpeningLoad);
++
+ loadReport(
+   false
+ );
