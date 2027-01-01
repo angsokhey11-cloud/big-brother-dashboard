@@ -1,0 +1,832 @@
+diff --git a/assets/big-brother-admin-work/batch-earning-review-v1.js b/assets/big-brother-admin-work/batch-earning-review-v1.js
+index 5ee8cda..d9b870d 100644
+--- a/assets/big-brother-admin-work/batch-earning-review-v1.js
++++ b/assets/big-brother-admin-work/batch-earning-review-v1.js
+@@ -21,7 +21,7 @@ function saveSession(v){session=v||null;try{if(!v){localStorage.removeItem(SESSI
+ async function parse(r){const t=await r.text();let d={};try{d=t?JSON.parse(t):{}}catch(_){d={message:t}}if(!r.ok)throw new Error(d.message||d.error_description||d.error||('Database request failed ('+r.status+')'));return d}
+ async function refreshSession(){const c=readSession();if(!c?.refresh_token)throw new Error('Please sign in to BIG BROTHER Dashboard first.');const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:c.refresh_token}),cache:'no-store'});const n=await parse(r);saveSession(n);return n}
+ async function ensureSession(){session=readSession();if(!session?.access_token)throw new Error('Please sign in to BIG BROTHER Dashboard first.');if(session.expires_at&&Number(session.expires_at)<Math.floor(Date.now()/1000)+45)await refreshSession();return session}
+-async function rpc(fn,args={}){await ensureSession();const call=()=>fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args||{}),cache:'no-store'});let r=await call();if(r.status===401){await refreshSession();r=await call()}return parse(r)}
++async function rpc(fn,args={}){if(window.BBStaffRequestRpc)return window.BBStaffRequestRpc(fn,args);await ensureSession();const call=()=>fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args||{}),cache:'no-store'});let r=await call();if(r.status===401){await refreshSession();r=await call()}return parse(r)}
+ 
+ function injectStyle(){
+   if($('bb-batch-earning-style'))return;
+@@ -72,12 +72,15 @@ function injectModal(){
+ 
+ function renderRows(){
+   const rows=Array.isArray(payload?.reviews)?payload.reviews:[];const body=$('batchEarningRows');if(!body)return;
++  const key=JSON.stringify(rows);if(body.bbBerRenderKey===key)return;body.bbBerRenderKey=key;
+   body.innerHTML=rows.length?rows.map(r=>{const c=r.calculation||{},eligible=r.incentiveMode==='SALESPERSON_ASSIGNED';return `<tr><td><strong>${esc(r.reviewNo)}</strong><br>${esc(date(r.createdAt))}</td><td><strong>${esc(r.batchId)}</strong><br>${esc(date(r.batchDate))} · ${esc(r.locationCode)}</td><td><strong>${esc(r.salesmanName||'No Salesperson')}</strong><br>🚚 ${esc(r.driver1Name)}${r.driver2StaffId?' · 🚚 '+esc(r.driver2Name):''}</td><td class="money"><strong>${money(c.netSaleUSD)}</strong><br>${Number(c.invoiceCount||0)} invoice(s)</td><td class="money"><strong>${money(c.calculatedIncentive)}</strong><br>${num(c.incentiveRatePercent).toFixed(2)}%</td><td><span class="badge ${eligible?'approved':'pending'}">${eligible?'INCENTIVE ELIGIBLE':'DRIVER CARRY'}</span></td><td><button class="review bb-ber-review" data-id="${r.reviewId}" type="button">Review</button></td></tr>`}).join(''):'<tr><td colspan="7" class="empty">No pending Batch Earning Review.</td></tr>';
+-  body.querySelectorAll('.bb-ber-review').forEach(b=>b.onclick=()=>openModal(Number(b.dataset.id)));
++  if(!body.dataset.bbBerDelegated){body.dataset.bbBerDelegated='1';body.addEventListener('click',e=>{const b=e.target.closest?.('button.bb-ber-review[data-id]');if(b)openModal(Number(b.dataset.id))});}
+ }
+ 
++let loadInFlight=null;
+ async function load(){
+-  try{
++  if(loadInFlight)return loadInFlight;
++  loadInFlight=(async()=>{try{
+     injectUI();
+     const ber=await rpc('bb_staff_relation_admin_batch_earning_reviews',{p_limit:200});
+     payload=ber?.success?ber:{reviews:[],count:0};const c=Number(payload.count||0);
+@@ -85,7 +88,8 @@ async function load(){
+     if($('batchEarningTabCount'))$('batchEarningTabCount').textContent=c?'('+c+')':'';
+     window.bbStaffRequestRecalculatePendingTotal?.();
+     renderRows();
+-  }catch(e){console.error('Batch Earning Review:',e);const body=$('batchEarningRows');if(body)body.innerHTML='<tr><td colspan="7" class="empty">'+esc(e?.message||String(e))+'</td></tr>'}
++  }catch(e){console.error('Batch Earning Review:',e);const body=$('batchEarningRows');if(body){body.bbBerRenderKey=null;body.innerHTML='<tr><td colspan="7" class="empty">'+esc(e?.message||String(e))+'</td></tr>'}}})();
++ try{return await loadInFlight}finally{loadInFlight=null}
+ }
+ 
+ function decision(){return document.querySelector('input[name="bbBerDecision"]:checked')?.value||'APPROVE'}
+@@ -202,7 +206,7 @@ function boot(){
+     let busy=false;
+ 
+     async function refreshDesktop(){
+-      if(busy||document.visibilityState==='hidden')return;
++      if(busy||document.visibilityState==='hidden'||window.bbStaffRequestReviewOpen?.())return;
+       busy=true;
+       try{
+         await load();
+diff --git a/assets/big-brother-admin-work/driver-allowance-request-v1.js b/assets/big-brother-admin-work/driver-allowance-request-v1.js
+index 948e876..603fe6c 100644
+--- a/assets/big-brother-admin-work/driver-allowance-request-v1.js
++++ b/assets/big-brother-admin-work/driver-allowance-request-v1.js
+@@ -22,7 +22,7 @@ function saveSession(v){session=v||null;try{if(!v){localStorage.removeItem(SESSI
+ async function parse(r){const t=await r.text();let d={};try{d=t?JSON.parse(t):{}}catch(_){d={message:t}}if(!r.ok)throw new Error(d.message||d.error_description||d.error||('Database request failed ('+r.status+')'));return d}
+ async function refreshSession(){const c=readSession();if(!c?.refresh_token)throw new Error('Please sign in to BIG BROTHER Dashboard first.');const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:c.refresh_token}),cache:'no-store'});const n=await parse(r);saveSession(n);return n}
+ async function ensureSession(){session=readSession();if(!session?.access_token)throw new Error('Please sign in to BIG BROTHER Dashboard first.');if(session.expires_at&&Number(session.expires_at)<Math.floor(Date.now()/1000)+45)await refreshSession();return session}
+-async function rpc(fn,args={}){await ensureSession();const call=()=>fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args||{}),cache:'no-store'});let r=await call();if(r.status===401){await refreshSession();r=await call()}return parse(r)}
++async function rpc(fn,args={}){if(window.BBStaffRequestRpc)return window.BBStaffRequestRpc(fn,args);await ensureSession();const call=()=>fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args||{}),cache:'no-store'});let r=await call();if(r.status===401){await refreshSession();r=await call()}return parse(r)}
+ 
+ function injectStyle(){
+   if($('bb-driver-allowance-style'))return;
+@@ -63,8 +63,9 @@ function injectModal(){
+ function renderRows(){
+   const rows=Array.isArray(payload?.requests)?payload.requests:[];
+   const body=$('driverAllowanceRows');if(!body)return;
++  const key=JSON.stringify(rows);if(body.bbDaRenderKey===key)return;body.bbDaRenderKey=key;
+   body.innerHTML=rows.length?rows.map(r=>`<tr><td><strong>${esc(r.requestNo)}</strong><br>${esc(date(r.createdAt))}</td><td><strong>${esc(r.batchId)}</strong><br>${esc(date(r.batchDate))} · ${esc(r.batchStatus||'-')}</td><td><strong>${esc(r.driverName)}</strong><br>${esc(r.driverStaffId)} · ${esc(r.driverRole==='DRIVER_2'?'Driver 2':'Driver 1')}</td><td><strong>${esc(r.locationName||r.locationCode)}</strong><br>${esc(r.locationCode)}</td><td class="money"><strong>${num(r.issuedQty).toLocaleString()}</strong></td><td><span class="badge pending">PENDING</span></td><td><button class="review bb-da-review" data-id="${r.allowanceRequestId}" type="button">Review</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">No pending Driver Allowance request.</td></tr>';
+-  body.querySelectorAll('.bb-da-review').forEach(b=>b.onclick=()=>openModal(Number(b.dataset.id)));
++  if(!body.dataset.bbDaDelegated){body.dataset.bbDaDelegated='1';body.addEventListener('click',e=>{const b=e.target.closest?.('button.bb-da-review[data-id]');if(b)openModal(Number(b.dataset.id))});}
+ }
+ 
+ async function load(){
+@@ -77,7 +78,7 @@ async function load(){
+     if($('driverAllowanceTabCount'))$('driverAllowanceTabCount').textContent=c?'('+c+')':'';
+     window.bbStaffRequestRecalculatePendingTotal?.();
+     renderRows();
+-  }catch(e){console.error('Driver Allowance:',e);const body=$('driverAllowanceRows');if(body)body.innerHTML='<tr><td colspan="7" class="empty">'+esc(e?.message||String(e))+'</td></tr>'}
++  }catch(e){console.error('Driver Allowance:',e);const body=$('driverAllowanceRows');if(body){body.bbDaRenderKey=null;body.innerHTML='<tr><td colspan="7" class="empty">'+esc(e?.message||String(e))+'</td></tr>'}}
+ }
+ 
+ function openModal(id){
+@@ -107,7 +108,7 @@ async function decide(action){
+ 
+ let lastReload=0, reloadInFlight=false;
+ async function refreshWhenActive(){
+-  if(document.visibilityState==='hidden'||reloadInFlight)return;
++  if(document.visibilityState==='hidden'||reloadInFlight||window.bbStaffRequestReviewOpen?.())return;
+   if(Date.now()-lastReload<2500)return;
+   lastReload=Date.now();
+   reloadInFlight=true;
+diff --git a/assets/big-brother-admin-work/index.html b/assets/big-brother-admin-work/index.html
+index e446829..b1caac0 100644
+--- a/assets/big-brother-admin-work/index.html
++++ b/assets/big-brother-admin-work/index.html
+@@ -24,13 +24,16 @@
+     }
+ 
+     if(requestedView==='staff-request'){
+-      const staffResponse=await fetch('staff-request.html?v=20261106-approved-driver-hide1',{cache:'default'});
++      const staffResponse=await fetch('staff-request.html?v=20270101-review2',{cache:'default'});
+       if(!staffResponse.ok)throw new Error('Could not load Staff Request workspace.');
+       let staffHtml=await staffResponse.text();
+-      const cashPatch='<scr'+'ipt src="staff-request-cash-settlement-v1.js?v=20260926-v1-shortage1"></scr'+'ipt>';
+-      const bodyClose=staffHtml.toLowerCase().lastIndexOf('</body>');
+-      if(bodyClose<0)throw new Error('Staff Request source is missing </body>.');
+-      staffHtml=staffHtml.slice(0,bodyClose)+cashPatch+'\n'+staffHtml.slice(bodyClose);
++      // The canonical source owns its cash settlement script. Do not install it twice.
++      if(!staffHtml.includes('staff-request-cash-settlement-v1.js')){
++        const cashPatch='<scr'+'ipt src="staff-request-cash-settlement-v1.js?v=20270101-review2"></scr'+'ipt>';
++        const bodyClose=staffHtml.toLowerCase().lastIndexOf('</body>');
++        if(bodyClose<0)throw new Error('Staff Request source is missing </body>.');
++        staffHtml=staffHtml.slice(0,bodyClose)+cashPatch+'\n'+staffHtml.slice(bodyClose);
++      }
+       document.open();document.write(staffHtml);document.close();
+       return;
+     }
+diff --git a/assets/big-brother-admin-work/staff-request-cash-settlement-v1.js b/assets/big-brother-admin-work/staff-request-cash-settlement-v1.js
+index 7d89c96..679a5b0 100644
+--- a/assets/big-brother-admin-work/staff-request-cash-settlement-v1.js
++++ b/assets/big-brother-admin-work/staff-request-cash-settlement-v1.js
+@@ -3,6 +3,8 @@
+    Batch Earning / Driver Allowance approvals are earnings approvals, not payouts. */
+ (function(){
+ 'use strict';
++if(window.BBStaffRequestCashSettlementInitialized)return;
++window.BBStaffRequestCashSettlementInitialized=true;
+ 
+ const $=id=>document.getElementById(id);
+ const clean=v=>String(v==null?'':v).trim();
+@@ -10,7 +12,7 @@ const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+ 
+ let selected=null;
+ let requestRow=null;
+-let balanceLoading=false,eligibleShortages=[],shortageContextLoading=false;
++let balanceLoading=false,eligibleShortages=[],shortageContextLoading=false,shortageContextError='';
+ const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const day=v=>{const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]+'-'+m[1]:String(v||'')};
+ const dateRange=r=>day(r.saleFrom)+(r.saleTo&&r.saleTo!==r.saleFrom?' – '+day(r.saleTo):'');
+@@ -57,6 +59,7 @@ async function ensureSession(){
+   return s;
+ }
+ async function rpc(name,args={}){
++  if(window.BBStaffRequestRpc)return window.BBStaffRequestRpc(name,args);
+   const cfg=pageConfig();
+   let s=await ensureSession();
+   async function call(){
+@@ -257,35 +260,51 @@ async function loadRequest(kind,id){
+   return list.find(r=>Number(kind==='special'?r.advanceRequestId:r.requestId)===Number(id))||null;
+ }
+ 
+-document.addEventListener('click',event=>{
+-  const review=event.target.closest?.('.review[data-kind][data-id]');
+-  if(!review)return;
+-  const kind=clean(review.dataset.kind);
+-  if(kind!=='special'&&kind!=='payment'){selected=null;requestRow=null;eligibleShortages=[];shortageContextLoading=false;return;}
+-  selected={kind,id:Number(review.dataset.id)};
+-  requestRow=null;eligibleShortages=[];shortageContextLoading=true;
++function resetReviewContext(){
++  selected=null;requestRow=null;eligibleShortages=[];shortageContextLoading=false;shortageContextError='';
+   if($('bbShortageBox')){$('bbShortageBox').hidden=true;$('bbShortageBox').replaceChildren()}
+-  const context=selected;
+-  setTimeout(async()=>{
+-    try{
+-      const row=await loadRequest(context.kind,context.id);
++}
++async function startReviewContext(kind,id,row){
++  resetReviewContext();
++  if(!['special','payment'].includes(kind))return;
++  const context={kind,id:Number(id)};selected=context;shortageContextLoading=true;
++  try{
++    // The authoritative list has already loaded this row. Avoid a second list request
++    // racing with another approval or the first page refresh.
++    const resolved=row||await loadRequest(context.kind,context.id);
++    if(selected!==context)return;
++    if(!resolved)throw Error('Request is no longer available. Close and refresh.');
++    requestRow=resolved;ensureBox();
++    if(context.kind==='payment'&&resolved.currency==='USD'){
++      const d=await rpc('bb_cash_shortage_list_v1',{p_staff_id:resolved.staffId});
+       if(selected!==context)return;
+-      requestRow=row;ensureBox();
+-      if(context.kind==='payment'&&row?.currency==='USD'){
+-        try{const d=await rpc('bb_cash_shortage_list_v1',{p_staff_id:row.staffId});if(selected!==context)return;renderShortageBox((d.shortages||[]).filter(r=>num(r.eligible)>0));}catch(error){if(selected===context)console.warn('Cash shortage list:',error)}
+-      }
+-      showForMethod(true);
+-    }catch(error){
+-      console.warn('BIG BROTHER actual cash request context:',error);
+-    }finally{if(selected===context)shortageContextLoading=false}
+-  },30);
++      renderShortageBox((d.shortages||[]).filter(r=>num(r.eligible)>0));
++    }
++    showForMethod(true);
++  }catch(error){
++    if(selected!==context)return;
++    shortageContextError=error?.message||String(error);
++    const status=$('modalStatus');if(status){status.textContent='Unable to load payment details: '+shortageContextError+'. Close and reopen Review to retry.';status.classList.add('error');}
++  }finally{if(selected===context)shortageContextLoading=false}
++}
++document.addEventListener('bb-staff-request-review',event=>{
++  const {kind,id,row}=event.detail||{};void startReviewContext(kind,id,row);
++});
++document.addEventListener('bb-staff-request-closed',resetReviewContext);
++// Backward compatibility for cached source pages from before the core review event.
++if(!window.BB_STAFF_REQUEST_CORE_BUILD)document.addEventListener('click',event=>{
++  const review=event.target.closest?.('.review[data-kind][data-id]');
++  if(review)setTimeout(()=>void startReviewContext(clean(review.dataset.kind),review.dataset.id,null),0);
+ },true);
+ 
+ document.addEventListener('click',async event=>{
+   const btn=event.target.closest?.('#approveBtn');
+   if(!btn||!selected)return;
+-  if(shortageContextLoading){event.preventDefault();event.stopImmediatePropagation();$('modalStatus').textContent='Loading payment and shortage details…';return}
+-  if(!requestRow)return;
++  if(shortageContextLoading||shortageContextError||!requestRow){
++    event.preventDefault();event.stopImmediatePropagation();
++    const status=$('modalStatus');if(status){status.textContent=shortageContextLoading?'Loading payment and shortage details…':'Unable to verify payment details. Close and reopen Review to retry.';status.classList.toggle('error',!shortageContextLoading);}
++    return;
++  }
+   const method=clean($('paymentMethod')?.value),isCash=method.toLowerCase()==='cash',settlements=selected.kind==='payment'?selectedShortages():[];
+   if(!isCash&&!settlements.length)return;
+ 
+@@ -347,8 +366,8 @@ document.addEventListener('click',async event=>{
+     await loadBalances();
+     setTimeout(()=>{
+       const modal=$('modal');
+-      if(modal)modal.hidden=true;
+-      selected=null;requestRow=null;
++      if(window.BBStaffRequestCloseReview)window.BBStaffRequestCloseReview();
++      else{if(modal)modal.hidden=true;resetReviewContext();}
+       $('refreshBtn')?.click();
+     },700);
+   }catch(error){
+@@ -363,9 +382,16 @@ document.addEventListener('click',async event=>{
+ },true);
+ 
+ function boot(){
+-  ensureBox();const anchor=$('refreshBtn');if(anchor&&!$('bbShortageReviewBtn')){const b=document.createElement('button');b.id='bbShortageReviewBtn';b.type='button';b.className='btn secondary';b.textContent='Cash Shortages';b.onclick=openShortageReview;anchor.before(b);}
++  ensureBox();
++  let button=$('bbShortageReviewBtn');
++  if(!button){
++    const tabs=document.querySelector('.tabs');if(!tabs)return;
++    button=document.createElement('button');button.id='bbShortageReviewBtn';button.type='button';button.className='tab bb-shortage-action';button.textContent='Cash Shortages';button.setAttribute('aria-haspopup','dialog');tabs.appendChild(button);
++  }
++  button.onclick=openShortageReview;
++  window.BBStaffRequestCashSettlementReady=true;
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+ 
+-window.BB_STAFF_ACTUAL_CASH_BUILD='20260926-v1-shortage1';
+-})();
+\ No newline at end of file
++window.BB_STAFF_ACTUAL_CASH_BUILD='20270101-review2';
++})();
+diff --git a/assets/big-brother-admin-work/staff-request-mobile-v1.css b/assets/big-brother-admin-work/staff-request-mobile-v1.css
+index 6a3e49c..edd398a 100644
+--- a/assets/big-brother-admin-work/staff-request-mobile-v1.css
++++ b/assets/big-brother-admin-work/staff-request-mobile-v1.css
+@@ -20,7 +20,7 @@ body.bb-staff-request-mobile{
+ }
+ .bb-staff-request-mobile .bb-mr-section-label{font-size:12px;color:#194979;font-weight:900;margin:0 0 8px 2px}
+ .bb-staff-request-mobile .bb-mr-shortcuts{
+- display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:11px;
++ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:11px;
+ }
+ .bb-staff-request-mobile .bb-mr-shortcut{
+  min-width:0;border:1px solid var(--bbmr-border);border-radius:12px;background:#fff;
+@@ -34,6 +34,7 @@ body.bb-staff-request-mobile{
+ .bb-staff-request-mobile .bb-mr-shortcut:nth-child(2) .bb-mr-shortcut-icon{color:#e29a05;background:#fff3d8}
+ .bb-staff-request-mobile .bb-mr-shortcut:nth-child(3) .bb-mr-shortcut-icon{color:#b67a15;background:#fff3e1}
+ .bb-staff-request-mobile .bb-mr-shortcut:nth-child(4) .bb-mr-shortcut-icon{color:#7950ac;background:#f1e9ff}
++.bb-staff-request-mobile .bb-mr-shortcut[data-target-tab="bbShortageReviewBtn"] .bb-mr-shortcut-icon{color:#925011;background:#fff3e1}
+ .bb-staff-request-mobile .bb-mr-shortcut svg{width:21px;height:21px}
+ .bb-staff-request-mobile .bb-mr-shortcut strong{font-size:9px;line-height:1.25;overflow-wrap:anywhere}
+ .bb-staff-request-mobile .bb-mr-shortcut.selected{
+diff --git a/assets/big-brother-admin-work/staff-request-mobile-v1.js b/assets/big-brother-admin-work/staff-request-mobile-v1.js
+index 59a55d7..8c1fda8 100644
+--- a/assets/big-brother-admin-work/staff-request-mobile-v1.js
++++ b/assets/big-brother-admin-work/staff-request-mobile-v1.js
+@@ -12,6 +12,7 @@ const svg=(name)=>{
+   truck:'<path d="M3 7h11v10H3zM14 10h4l3 4v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+   advance:'<circle cx="12" cy="12" r="9"/><path d="M12 6v12M15.5 9c-.7-1-2-1.5-3.5-1.5-4.5 0-4.5 4.2 0 4.2s4.5 4.3 0 4.3c-1.5 0-2.8-.5-3.5-1.5"/>',
+   payment:'<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M7 15h4"/>',
++  shortage:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 12h8M3 9h18"/>',
+   leave:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h3"/>'
+  };
+  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(icons[name]||icons.batch)+'</svg>';
+@@ -137,13 +138,14 @@ function focusDeepLink(){
+   tab?.click();
+  }
+  const b=match.querySelector('button.review[data-id]');
++ if(!b)return;
+  const filter=$('bbMrSearch');if(filter)filter.value='';
+  applyFilter();
+  match.classList.add('bb-mr-focused');
+  match.scrollIntoView({block:'center',behavior:'smooth'});
+  // Open the existing, permission-checked review modal; never approve automatically.
+- if(b)b.click();
+  pendingTarget=null;
++ b.click();
+  try{
+   const saved=JSON.parse(sessionStorage.getItem('BB_NOTIFICATION_TARGET_V2')||'null');
+   if(saved?.route==='admin-staff-request')
+@@ -183,14 +185,16 @@ function init(){
+   ['batchEarningTab','Batch Earnings','batch'],
+   ['special','Salary Advance','advance'],
+   ['payment','Payment Request','payment'],
+-  ['leave','Leave Request','leave']
++  ['leave','Leave Request','leave'],
++   ['bbShortageReviewBtn','Cash Shortages','shortage']
+  ];
+  for(const [tabId,name,ico] of definitions){
+   const b=document.createElement('button');b.type='button';
+   b.className='bb-mr-shortcut';b.dataset.targetTab=tabId;
+   b.innerHTML='<span class="bb-mr-shortcut-icon">'+svg(ico)+'</span><strong>'+name+'</strong>';
+   b.onclick=()=>{
+-   const tab=['batchEarningTab','driverAllowanceTab'].includes(tabId)?$(tabId):
++    if(tabId==='bbShortageReviewBtn'){$(tabId)?.click();return;}
++    const tab=['batchEarningTab','driverAllowanceTab'].includes(tabId)?$(tabId):
+      document.querySelector('.tabs .tab[data-tab="'+tabId+'"]');
+    if(tab){
+     // Original hidden tabs still own the validated category switching logic.
+diff --git a/assets/big-brother-admin-work/staff-request-mobile.html b/assets/big-brother-admin-work/staff-request-mobile.html
+index c39152e..e908b9f 100644
+--- a/assets/big-brother-admin-work/staff-request-mobile.html
++++ b/assets/big-brother-admin-work/staff-request-mobile.html
+@@ -20,18 +20,18 @@ html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#eef4
+ try{
+   // Separate mobile HTML entry point, shared authoritative Staff Request
+   // engine and batch calculations. The desktop HTML is never modified.
+-  const r=await fetch('staff-request.html?v=20261106-approved-driver-hide1',{cache:'default'});
++  const r=await fetch('staff-request.html?v=20270101-review2',{cache:'default'});
+   if(!r.ok)throw new Error('Could not load Staff Request source ('+r.status+').');
+   let h=await r.text();
+   if(!h.includes('<body>')||!h.includes('</head>')||!h.includes('</body>'))
+     throw new Error('Staff Request markup is not ready.');
+   h=h.replace('<body>','<body class="bb-staff-request-mobile">');
+-  h=h.replace('</head>','<link rel="stylesheet" href="staff-request-mobile-v1.css?v=20261103-driver-queue1">\n</head>');
++  h=h.replace('</head>','<link rel="stylesheet" href="staff-request-mobile-v1.css?v=20270101-review2">\n</head>');
+   // Include the same cash settlement protection applied to the PC Admin Work.
+   // It uses the original secure v2 cash-payment RPCs for cash approvals.
+-  h=h.replace('</body>',
+-    '<scr'+'ipt src="staff-request-cash-settlement-v1.js?v=20260926-v1-shortage1"></scr'+'ipt>\n'+
+-    '<scr'+'ipt src="staff-request-mobile-v1.js?v=20261103-driver-queue1"></scr'+'ipt>\n</body>');
++  const fallback=h.includes('staff-request-cash-settlement-v1.js')?'':'<scr'+'ipt src="staff-request-cash-settlement-v1.js?v=20270101-review2"></scr'+'ipt>\n';
++  h=h.replace('</body>',fallback+
++    '<scr'+'ipt src="staff-request-mobile-v1.js?v=20270101-review2"></scr'+'ipt>\n</body>');
+   document.open();
+   document.write(h);
+   document.close();
+diff --git a/assets/big-brother-admin-work/staff-request-v2.html b/assets/big-brother-admin-work/staff-request-v2.html
+index 1664dee..f7978c3 100644
+--- a/assets/big-brother-admin-work/staff-request-v2.html
++++ b/assets/big-brother-admin-work/staff-request-v2.html
+@@ -4,7 +4,7 @@
+ <body><div id="state" class="loading">Loading Staff Request…</div>
+ <script>
+ (async()=>{
+-  const u=new URL('./staff-request.html',location.href);u.search=new URLSearchParams(location.search);u.searchParams.set('accounting','v2');u.searchParams.set('_src','20260913-2');
++  const u=new URL('./staff-request.html',location.href);u.search=new URLSearchParams(location.search);u.searchParams.set('accounting','v2');u.searchParams.set('_src','20270101-review2');
+   const r=await fetch(u.toString(),{cache:'no-store'});if(!r.ok)throw new Error('Could not load Staff Request source.');
+   let h=await r.text();
+   h=h.replace('Approving a Staff Payment or Salary Advance creates a PAID Staff Expense automatically. Rejecting a payment returns its earnings to Available. Existing decisions cannot be approved twice.','Approving a Staff Payment creates separate PAID Operating Expenses by earning type: Sale Incentive, Driver Allowance, Staff (Leave Allowance), and Salary Expense. Salary Advance creates NO Expense; it only reduces Remaining Salary until the final monthly salary payment is completed. Payment method/reference on an advance are stored only as advance details. Rejecting a payment returns its earnings to Available. Existing decisions cannot be approved twice.');
+diff --git a/assets/big-brother-admin-work/staff-request.html b/assets/big-brother-admin-work/staff-request.html
+index 2041214..2977cfe 100644
+--- a/assets/big-brother-admin-work/staff-request.html
++++ b/assets/big-brother-admin-work/staff-request.html
+@@ -9,7 +9,7 @@
+ *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}body{padding:18px}body.embed{padding:10px}.app{max-width:1550px;margin:0 auto}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}
+ .hero{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px}.hero h1{margin:0;color:var(--navy);font-size:24px}.hero p{margin:5px 0 0;color:var(--muted);font-size:12px}.pill{border:1px solid #c9d8ec;border-radius:999px;padding:8px 12px;background:#edf5ff;color:#245da8;font-size:10px;font-weight:900}.actions{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}.btn{border:0;border-radius:9px;padding:9px 13px;min-height:40px;font-size:11px;font-weight:900}.secondary{background:#e8eef6;color:#345572}.primary{background:var(--navy);color:#fff}.success{background:var(--greenbg);color:var(--green)}.danger{background:var(--redbg);color:var(--red)}
+ .summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:12px}.sum{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:var(--shadow)}.sum small{display:block;color:var(--muted);font-size:8px;font-weight:900;text-transform:uppercase}.sum strong{display:block;margin-top:6px;color:var(--navy);font-size:22px}.sum .sub{margin-top:4px;color:var(--muted);font-size:9px}
+-.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.tab{border:1px solid #cbd8e7;border-radius:999px;background:#fff;color:#345572;padding:9px 13px;font-size:11px;font-weight:900}.tab.active{background:var(--navy);border-color:var(--navy);color:#fff}.panel{display:none}.panel.active{display:block}.card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:12px}.card-head{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:#fbfcfe}.card-head strong{color:var(--navy);font-size:14px}.card-head span{color:var(--muted);font-size:10px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:1050px}th,td{padding:10px 9px;border-bottom:1px solid #e6edf5;text-align:left;font-size:10px;vertical-align:top}th{background:#f7f9fc;color:#53657a;font-size:9px;font-weight:900;text-transform:uppercase;position:sticky;top:0}.money{text-align:right;font-variant-numeric:tabular-nums}.empty{text-align:center!important;color:var(--muted);padding:28px!important}.badge{display:inline-flex;border-radius:999px;padding:5px 8px;font-size:8px;font-weight:900}.pending{background:var(--orangebg);color:var(--orange)}
++.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.tab{border:1px solid #cbd8e7;border-radius:999px;background:#fff;color:#345572;padding:9px 13px;font-size:11px;font-weight:900}.tab.active{background:var(--navy);border-color:var(--navy);color:#fff}.tab.bb-shortage-action{background:#fff6ec;border-color:#edd6b8;color:#925011}.panel{display:none}.panel.active{display:block}.card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:12px}.card-head{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:#fbfcfe}.card-head strong{color:var(--navy);font-size:14px}.card-head span{color:var(--muted);font-size:10px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:1050px}th,td{padding:10px 9px;border-bottom:1px solid #e6edf5;text-align:left;font-size:10px;vertical-align:top}th{background:#f7f9fc;color:#53657a;font-size:9px;font-weight:900;text-transform:uppercase;position:sticky;top:0}.money{text-align:right;font-variant-numeric:tabular-nums}.empty{text-align:center!important;color:var(--muted);padding:28px!important}.badge{display:inline-flex;border-radius:999px;padding:5px 8px;font-size:8px;font-weight:900}.pending{background:var(--orangebg);color:var(--orange)}
+ .review{border:0;background:#edf5ff;color:#245da8;border-radius:8px;padding:7px 10px;font-weight:900;font-size:10px}
+ .modal{position:fixed;inset:0;background:rgba(14,31,50,.62);display:flex;align-items:center;justify-content:center;padding:18px;z-index:9999}.modal[hidden]{display:none}.modalbox{width:min(920px,96vw);max-height:94vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 25px 70px rgba(0,0,0,.25)}.modalhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:16px 18px;border-bottom:1px solid var(--line)}.modalhead h2{margin:0;color:var(--navy);font-size:20px}.modalhead p{margin:4px 0 0;color:var(--muted);font-size:11px}.close{border:0;background:#eef2f7;width:34px;height:34px;border-radius:50%;font-size:18px}.modalbody{padding:16px 18px}
+ .info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.ibox{border:1px solid #dde6ef;border-radius:9px;background:#f9fbfd;padding:10px}.ibox small{display:block;color:var(--muted);font-size:8px;font-weight:900;text-transform:uppercase}.ibox strong{display:block;margin-top:4px;color:var(--navy);font-size:15px}
+@@ -85,6 +85,7 @@
+       <button class="tab active" data-tab="special">⭐ Salary Advance <span id="specialTabCount"></span></button>
+       <button class="tab" data-tab="payment">💰 Payment Request <span id="paymentTabCount"></span></button>
+       <button class="tab" data-tab="leave">🏖️ Leave Request <span id="leaveTabCount"></span></button>
++      <button class="tab bb-shortage-action" id="bbShortageReviewBtn" type="button" aria-haspopup="dialog">Cash Shortages</button>
+     </div>
+     <section id="tab-special" class="panel active"><div class="card"><div class="card-head"><strong>Salary Advance Requests</strong><span>Approve full or smaller amount</span></div><div class="tablewrap"><table><thead><tr><th>Request</th><th>Staff</th><th>Salary Month</th><th class="money">Gross</th><th class="money">Approved Before</th><th class="money">Remaining</th><th class="money">Requested</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead><tbody id="specialRows"></tbody></table></div></div></section>
+     <section id="tab-payment" class="panel"><div class="card"><div class="card-head"><strong>Staff Payment Requests</strong><span>Sales Incentive, Driver Allowance, Salary & Special Allowance</span></div><div class="tablewrap"><table><thead><tr><th>Request</th><th>Staff</th><th>Requested At</th><th>Items</th><th class="money">Amount</th><th>Status</th><th>Action</th></tr></thead><tbody id="paymentRows"></tbody></table></div></div></section>
+@@ -121,7 +122,8 @@
+ const SUPABASE_URL='https://sjfhlaclgmkwwofzstok.supabase.co';
+ const SUPABASE_KEY='sb_publishable_w762jR65CWwlO30fKQsYOw_6L9grx8S';
+ const SESSION_KEY='BB_SUPABASE_DEV_SESSION_V1';
+-let session=null,data=null,current=null;
++let session=null,data=null,current=null,sessionRefresh=null,loadInFlight=null,lastRenderKey=null;
++window.BB_STAFF_REQUEST_CORE_BUILD="20270101-review2";
+ const $=id=>document.getElementById(id), clean=v=>String(v==null?'':v).trim(), num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+ if(new URLSearchParams(location.search).get('embed')==='1')document.body.classList.add('embed');
+ function money(v,c='USD'){return clean(c).toUpperCase()==='KHR'?'៛'+num(v).toLocaleString('en-US',{maximumFractionDigits:0}):'$'+num(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+@@ -132,9 +134,19 @@ function labelType(v){return clean(v).replaceAll('_',' ').replace(/\b\w/g,c=>c.t
+ function readSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(_){return null}}
+ function saveSession(v){session=v||null;try{if(!v){localStorage.removeItem(SESSION_KEY);return}if(!v.expires_at&&v.expires_in)v.expires_at=Math.floor(Date.now()/1000)+Number(v.expires_in);localStorage.setItem(SESSION_KEY,JSON.stringify(v))}catch(_){}}
+ async function parse(r){const t=await r.text();let b={};try{b=t?JSON.parse(t):{}}catch(_){b={message:t}}if(!r.ok)throw new Error(b.message||b.error_description||b.error||`Supabase request failed (${r.status})`);return b}
+-async function refreshSession(){const c=readSession();if(!c?.refresh_token)throw new Error('Please sign in to BIG BROTHER Dashboard first.');const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:c.refresh_token}),cache:'no-store'});const n=await parse(r);saveSession(n);return n}
+-async function ensureSession(){session=readSession();if(!session?.access_token)throw new Error('Please sign in to BIG BROTHER Dashboard first.');const now=Math.floor(Date.now()/1000);if(session.expires_at&&Number(session.expires_at)<now+45)await refreshSession()}
+-async function rpc(name,args={}){await ensureSession();async function call(){return fetch(SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'})}let r=await call();if(r.status===401){await refreshSession();r=await call()}return parse(r)}
++async function refreshSession(failedToken){
++  const c=readSession();
++  if(failedToken&&c?.access_token&&c.access_token!==failedToken){session=c;return c;}
++  if(sessionRefresh)return sessionRefresh;
++  if(!c?.refresh_token)throw new Error('Please sign in to BIG BROTHER Dashboard first.');
++  sessionRefresh=(async()=>{const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:c.refresh_token}),cache:'no-store'});const n=await parse(r);saveSession(n);return n;})();
++  try{return await sessionRefresh}finally{sessionRefresh=null}
++}
++async function ensureSession(){session=readSession();if(!session?.access_token)throw new Error('Please sign in to BIG BROTHER Dashboard first.');const now=Math.floor(Date.now()/1000);if(session.expires_at&&Number(session.expires_at)<now+45)await refreshSession();return session}
++async function rpc(name,args={}){let token=(await ensureSession()).access_token;async function call(){return fetch(SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'})}let r=await call();if(r.status===401){token=(await refreshSession(token)).access_token;r=await call()}return parse(r)}
++// The three approval queues share one session refresh, including initial load.
++window.BBStaffRequestRpc=rpc;
++window.bbStaffRequestReviewOpen=()=>!!document.querySelector('.modal:not([hidden]),#bbShortageReview[open]');
+ function setStatus(msg,err=false){$('modalStatus').textContent=clean(msg);$('modalStatus').classList.toggle('error',!!err)}
+ function busy(b,on,text){if(on){b.dataset.old=b.textContent;b.textContent=text;b.disabled=true}else{b.textContent=b.dataset.old||b.textContent;b.disabled=false}}
+ function info(label,value){return `<div class="ibox"><small>${esc(label)}</small><strong>${esc(value)}</strong></div>`}
+@@ -158,32 +170,33 @@ function render(){
+   $('specialRows').innerHTML=s.length?s.map(r=>`<tr><td><strong>${esc(r.requestNo)}</strong><br>${esc(date(r.requestedAt))}</td><td><strong>${esc(r.staffName)}</strong><br>${esc(r.staffId)}</td><td>${esc(month(r.salaryMonth))}</td><td class="money">${esc(money(r.grossSalary,r.currency))}</td><td class="money">${esc(money(r.approvedBefore,r.currency))}</td><td class="money"><strong>${esc(money(r.remainingBeforeApproval,r.currency))}</strong></td><td class="money"><strong>${esc(money(r.requestedAmount,r.currency))}</strong></td><td>${esc(r.reason||'-')}</td><td><span class="badge pending">PENDING</span></td><td><button class="review" data-kind="special" data-id="${r.advanceRequestId}">Review</button></td></tr>`).join(''):'<tr><td colspan="10" class="empty">No pending Salary Advance request.</td></tr>';
+   $('paymentRows').innerHTML=p.length?p.map(r=>`<tr><td><strong>${esc(r.requestNo)}</strong></td><td><strong>${esc(r.staffName)}</strong><br>${esc(r.staffId)}</td><td>${esc(date(r.requestedAt))}</td><td>${esc((r.items||[]).map(x=>labelType(x.earningType)).join(', ')||'-')}</td><td class="money"><strong>${esc(money(r.requestedAmount,r.currency))}</strong></td><td><span class="badge pending">REQUESTED</span></td><td><button class="review" data-kind="payment" data-id="${r.requestId}">Review</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">No pending Staff Payment request.</td></tr>';
+   $('leaveRows').innerHTML=l.length?l.map(r=>`<tr><td><strong>${esc(r.requestNo)}</strong><br>${esc(date(r.requestedAt))}</td><td><strong>${esc(r.staffName)}</strong><br>${esc(r.staffId)}</td><td>${esc(date(r.leaveFrom))}</td><td>${esc(date(r.leaveTo))}</td><td>${esc(r.leaveDays)}</td><td>${esc(r.reason||'-')}</td><td><span class="badge pending">PENDING</span></td><td><button class="review" data-kind="leave" data-id="${r.leaveRequestId}">Review</button></td></tr>`).join(''):'<tr><td colspan="8" class="empty">No pending Leave request.</td></tr>';
+-  document.querySelectorAll('.review').forEach(b=>b.onclick=()=>openReview(b.dataset.kind,Number(b.dataset.id)));
++  // The core handles only its own Review buttons via one delegated listener. Modular queues keep their handlers.
+ }
+ 
+ async function load(showLoader=true){
+-  try{
+-    if(showLoader){
+-      $('loading').hidden=false;
+-      $('main').hidden=true;
+-    }
+-    $('errorBox').hidden=true;
+-    data=await rpc('bb_staff_relation_admin_requests',{p_limit:200});
+-    if(!data?.success)throw new Error('Could not load Staff Requests.');
+-    render();
+-    if((data?.paymentRequests||[]).length&&!locationsAttempted)void loadLocationNames();
+-    $('loading').hidden=true;
+-    $('main').hidden=false;
+-  }catch(e){
+-    if(showLoader){
++  if(!showLoader&&window.bbStaffRequestReviewOpen())return;
++  if(loadInFlight)return loadInFlight;
++  const first=!data;
++  if(first){$('loading').hidden=false;$('main').hidden=true;}
++  $('errorBox').hidden=true;
++  loadInFlight=(async()=>{
++    try{
++      const next=await rpc('bb_staff_relation_admin_requests',{p_limit:200});
++      if(!next?.success)throw new Error('Could not load Staff Requests.');
++      if(!first&&window.bbStaffRequestReviewOpen())return;
++      const key=JSON.stringify([next.counts,next.specialRequests,next.paymentRequests,next.leaveRequests]);
++      data=next;
++      if(key!==lastRenderKey){render();lastRenderKey=key;}
++      if((data?.paymentRequests||[]).length&&!locationsAttempted)void loadLocationNames();
++      $('loading').hidden=true;$('main').hidden=false;
++    }catch(e){
+       $('loading').hidden=true;
+-      $('main').hidden=true;
+-      $('errorBox').textContent=e.message||e;
+-      $('errorBox').hidden=false;
+-    }else{
+-      console.warn('Staff Request silent refresh:',e);
++      if(first)$('main').hidden=true;
++      if(first||showLoader){$('errorBox').textContent=e.message||e;$('errorBox').hidden=false;}
++      else console.warn('Staff Request silent refresh:',e);
+     }
+-  }
++  })();
++  try{return await loadInFlight}finally{loadInFlight=null}
+ }
+ 
+ 
+@@ -282,11 +295,13 @@ function showPaymentDetails(r){
+ }
+ 
+ function openReview(kind,id){
+-  current={kind,id};let r;
++  if(!data||!Number.isFinite(id))return;let r;
+   if(kind==='special')r=(data.specialRequests||[]).find(x=>Number(x.advanceRequestId)===id);
+   if(kind==='payment')r=(data.paymentRequests||[]).find(x=>Number(x.requestId)===id);
+   if(kind==='leave')r=(data.leaveRequests||[]).find(x=>Number(x.leaveRequestId)===id);
+   if(!r)return;
++  if(kind!=='leave'&&!window.BBStaffRequestCashSettlementReady){$('errorBox').textContent='Payment review is not ready. Reload Staff Request if this persists.';$('errorBox').hidden=false;return;}
++  current={kind,id};
+   $('modalTitle').textContent=(kind==='special'?'⭐ Salary Advance':kind==='payment'?'💰 Staff Payment':'🏖️ Leave Request')+' — '+r.requestNo;
+   $('modalSub').textContent=(r.staffName||r.staffId)+' • '+(r.staffId||'');
+   $('paymentFields').style.display=kind==='leave'?'none':'';
+@@ -298,9 +313,12 @@ function openReview(kind,id){
+   else if(kind==='payment'){$('modalInfo').innerHTML=info('Requested',money(r.requestedAmount,r.currency))+info('Items',(r.items||[]).length+' earning(s)')+info('Requested At',date(r.requestedAt));showPaymentDetails(r)}
+   else $('modalInfo').innerHTML=info('Leave From',date(r.leaveFrom))+info('Leave To',date(r.leaveTo))+info('Leave Days',String(r.leaveDays))+info('Reason',r.reason||'-');
+   $('modal').hidden=false;
++  document.dispatchEvent(new CustomEvent('bb-staff-request-review',{detail:{kind,id,row:r}}));
+ }
+ 
+-function close(){if(!$('approveBtn').disabled&&!$('rejectBtn').disabled){$('modal').hidden=true;current=null}}
++function clearReview(){$('modal').hidden=true;current=null;document.dispatchEvent(new Event('bb-staff-request-closed'));}
++window.BBStaffRequestCloseReview=clearReview;
++function close(){if(!$('approveBtn').disabled&&!$('rejectBtn').disabled)clearReview()}
+ async function decide(action){
+   if(!current)return;const approve=$('approveBtn'),reject=$('rejectBtn');
+   busy(approve,true,action==='APPROVE'?'Approving...':'Please wait...');busy(reject,true,action==='REJECT'?'Rejecting...':'Please wait...');setStatus('');
+@@ -315,12 +333,17 @@ async function decide(action){
+       result=await rpc('bb_staff_relation_admin_decide_leave',{p_leave_request_id:current.id,p_action:action,p_admin_note:clean($('adminNote').value)||null});
+     }
+     setStatus(`${result.requestNo||'Request'} ${result.status||action} successfully.`);
+-    setTimeout(async()=>{$('modal').hidden=true;current=null;await load()},650);
++    setTimeout(async()=>{clearReview();await load()},650);
+   }catch(e){setStatus(e.message||e,true)}
+   finally{busy(approve,false);busy(reject,false)}
+ }
+ $('refreshBtn').onclick=()=>load(true);$('closeBtn').onclick=close;$('modal').onclick=e=>{if(e.target===$('modal'))close()};$('approveBtn').onclick=()=>decide('APPROVE');$('rejectBtn').onclick=()=>decide('REJECT');
+-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('tab-'+b.dataset.tab).classList.add('active')});
++$('main').addEventListener('click',event=>{
++  const button=event.target.closest?.('button.review[data-kind][data-id]');
++  if(!button||!['special','payment','leave'].includes(button.dataset.kind))return;
++  openReview(button.dataset.kind,Number(button.dataset.id));
++});
++document.querySelectorAll('.tab[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('tab-'+b.dataset.tab).classList.add('active')});
+ 
+ const BB_STAFF_REQUEST_DESKTOP =
+   new URLSearchParams(location.search).get('desktop')==='1';
+@@ -345,10 +368,11 @@ if(BB_STAFF_REQUEST_DESKTOP){
+   setInterval(bbDesktopStaffRequestRefresh,10000);
+ }
+ 
+-load(true);
++if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>load(true),{once:true});else load(true);
+ })();
+ </script>
+-<script src="batch-earning-review-v1.js?v=20261106-hide-approved-driver-allowance-v2"></script>
+-<script src="driver-allowance-request-v1.js?v=20261103-pending1"></script>
++<script src="batch-earning-review-v1.js?v=20270101-review2"></script>
++<script src="driver-allowance-request-v1.js?v=20270101-review2"></script>
++<script src="staff-request-cash-settlement-v1.js?v=20270101-review2"></script>
+ </body>
+ </html>
+\ No newline at end of file
+diff --git a/assets/big-brother-dashboard/index.html b/assets/big-brother-dashboard/index.html
+index 0b888d9..2d5a6c6 100644
+--- a/assets/big-brother-dashboard/index.html
++++ b/assets/big-brother-dashboard/index.html
+@@ -777,7 +777,7 @@ body{
+ 
+         '"admin-staff-request": "https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=staff-request"',
+ 
+-        '"admin-staff-request": "https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=staff-request&desktop=1&v=20261106-approved-driver-review1"'
++        '"admin-staff-request": "https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=staff-request&desktop=1&v=20270101-review2"'
+ 
+       );
+ 
+diff --git a/assets/big-brother-dashboard/mobile-main-menu-stockcontrol-v5.js b/assets/big-brother-dashboard/mobile-main-menu-stockcontrol-v5.js
+index 101790c..a60e866 100644
+--- a/assets/big-brother-dashboard/mobile-main-menu-stockcontrol-v5.js
++++ b/assets/big-brother-dashboard/mobile-main-menu-stockcontrol-v5.js
+@@ -90,7 +90,7 @@ const META={
+ };
+ 
+ const MOBILE={
+- 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261231-shortage1',
++ 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20270101-review2',
+  'physical-stock-control':'https://app.bigbrother.test/big-brother-dashboard/physical-stock-control.html?embed=1&v=2.15',
+  'stock-control-allocation':'https://app.bigbrother.test/big-brother-stock-allocation/mobile.html?embed=1&v=20261217-prefill-lock1',
+  'stock-control-batch-transfer':'https://app.bigbrother.test/big-brother-stock-allocation/batch-transfer-mobile.html?embed=1&v=20261217-prefill-lock1',
+@@ -169,7 +169,7 @@ const PC={
+  'master-expense-categories':'https://app.bigbrother.test/big-brother-master-data/expense-categories.html?embed=1&v=21',
+  'master-audit-center':'https://app.bigbrother.test/big-brother-master-data/audit-center.html?embed=1&v=20260927-1',
+  'admin-deposit-history':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=deposit-history',
+- 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261231-shortage1',
++ 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20270101-review2',
+  'admin-request':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=admin-request',
+  'admin-user-permissions':'https://app.bigbrother.test/big-brother-admin-work/user-permissions.html?embed=1&v=20261018-date1',
+  'notification-center':'https://app.bigbrother.test/big-brother-admin-work/company-control.html?embed=1&view=notifications&v=20261018-date1'
+diff --git a/assets/big-brother-dashboard/mobile-main-menu-v3.js b/assets/big-brother-dashboard/mobile-main-menu-v3.js
+index 86f0878..cde705a 100644
+--- a/assets/big-brother-dashboard/mobile-main-menu-v3.js
++++ b/assets/big-brother-dashboard/mobile-main-menu-v3.js
+@@ -88,7 +88,7 @@ const META={
+ };
+ 
+ const MOBILE={
+- 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261231-shortage1',
++ 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20270101-review2',
+  'stock-control-allocation':'https://app.bigbrother.test/big-brother-stock-allocation/mobile.html?embed=1&v=20261002-mobile1',
+  'stock-control-back-sale':'https://app.bigbrother.test/big-brother-stock-allocation/back-sale-mobile.html?embed=1&v=20261002-mobile1',
+  'invoice':'https://app.bigbrother.test/big-brother-invoice-generator/mobile.html?embed=1&v=bbui-8d8580c0ff9ee050',
+@@ -165,7 +165,7 @@ const PC={
+  'master-expense-categories':'https://app.bigbrother.test/big-brother-master-data/expense-categories.html?embed=1&v=21',
+  'master-audit-center':'https://app.bigbrother.test/big-brother-master-data/audit-center.html?embed=1&v=20260927-1',
+  'admin-deposit-history':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=deposit-history',
+- 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261231-shortage1',
++ 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20270101-review2',
+  'admin-request':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=admin-request',
+  'admin-user-permissions':'https://app.bigbrother.test/big-brother-admin-work/user-permissions.html?embed=1',
+  'notification-center':'https://app.bigbrother.test/big-brother-admin-work/company-control.html?embed=1&view=notifications&v=1'
+diff --git a/assets/big-brother-dashboard/mobile-sales-support-home.js b/assets/big-brother-dashboard/mobile-sales-support-home.js
+index 2b2e71f..4498483 100644
+--- a/assets/big-brother-dashboard/mobile-sales-support-home.js
++++ b/assets/big-brother-dashboard/mobile-sales-support-home.js
+@@ -108,7 +108,7 @@ const MOBILE_URLS={
+   'admin-pending-daily-cash':'big-brother-admin-work/?embed=1&view=pending-daily-cash',
+   'admin-pending-deposit':'big-brother-admin-work/?embed=1&view=pending-deposit',
+   'admin-deposit-history':'big-brother-admin-work/?embed=1&view=deposit-history',
+-  'admin-staff-request':'big-brother-admin-work/?embed=1&view=staff-request',
++  'admin-staff-request':'big-brother-admin-work/?embed=1&view=staff-request&v=20270101-review2',
+   'admin-request':'big-brother-admin-work/?embed=1&view=admin-request',
+   'admin-user-permissions':'big-brother-admin-work/user-permissions.html?embed=1&v=1'
+ };
+diff --git a/assets/big-brother-dashboard/mobile.html b/assets/big-brother-dashboard/mobile.html
+index f100050..ca30dfc 100644
+--- a/assets/big-brother-dashboard/mobile.html
++++ b/assets/big-brother-dashboard/mobile.html
+@@ -1614,8 +1614,8 @@ Library.
+ 
+   <script src="mobile-function-icons-v1.js?v=20261025-receivable-collection-v2-psc1"></script>
+   <script src="mobile-offline-workspace-v1.js?v=20261029-v6-liveget2"></script>
+-  <script src="mobile.js?v=bbui-1e5264216b6a4bf3"></script>
+-  <script data-bb-main-menu-v4 src="mobile-main-menu-stockcontrol-v5.js?v=bbui-1e5264216b6a4bf3"></script>
++  <script src="mobile.js?v=bbui-190afb4fd67544c3"></script>
++  <script data-bb-main-menu-v4 src="mobile-main-menu-stockcontrol-v5.js?v=bbui-190afb4fd67544c3"></script>
+   <script data-bb-user-overview-v4 src="mobile-user-overview.js?v=20261107-perf-overview-staff1"></script>
+   <script data-bb-navigation-v5 src="mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1"></script>
+   <script data-bb-ios-decimal-v1 src="mobile-ios-decimal-v1.js?v=20260920-iosdecimal3"></script>
+@@ -1626,7 +1626,7 @@ Library.
+   <script src="mobile-original-photo-settings-v1.js?v=20261028-photo-cache1"></script>
+   <script src="mobile-offline-modules-v1.js?v=20261128-shared-support-v1"></script>
+   <script src="mobile-universal-readonly-v1.js?v=20261128-shared-daily-v1"></script>
+-  <script src="mobile-sales-support-home.js?v=bbui-1e5264216b6a4bf3"></script>
++  <script src="mobile-sales-support-home.js?v=bbui-190afb4fd67544c3"></script>
+ 
+   <script src="pwa-install.js?v=20261229-loan88"></script>
+   <script src="mobile-module-transition-v3.js?v=20261024-module-transition1"></script>
+diff --git a/assets/big-brother-dashboard/mobile.js b/assets/big-brother-dashboard/mobile.js
+index d06b497..9354d1b 100644
+--- a/assets/big-brother-dashboard/mobile.js
++++ b/assets/big-brother-dashboard/mobile.js
+@@ -81,7 +81,7 @@ const ROUTES={
+   // Hidden from the regular mobile menu; notification links can use them.
+   'admin-pending-receivable':{tab:'more',notificationOnly:true,icon:'',label:'Review Receivable Request',url:'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=pending-receivable'},
+   'admin-pending-daily-cash':{tab:'more',notificationOnly:true,icon:'',label:'Review Cash Request',url:'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=pending-daily-cash'},
+-  'admin-staff-request':{tab:'more',icon:'👥',label:'Staff Request',url:'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20261231-shortage1'},
++  'admin-staff-request':{tab:'more',icon:'👥',label:'Staff Request',url:'https://app.bigbrother.test/big-brother-admin-work/staff-request-mobile.html?embed=1&v=20270101-review2'},
+   'notification-center':{tab:'more',icon:'🔔',label:'Notifications',url:'https://app.bigbrother.test/big-brother-admin-work/company-control.html?embed=1&view=notifications&v=20261029-bb-inbox1'}
+ };
+ 
+diff --git a/assets/big-brother-dashboard/offline-test/mobile-main-menu-stockcontrol-v5.js b/assets/big-brother-dashboard/offline-test/mobile-main-menu-stockcontrol-v5.js
+index 41092f3..975ec6c 100644
+--- a/assets/big-brother-dashboard/offline-test/mobile-main-menu-stockcontrol-v5.js
++++ b/assets/big-brother-dashboard/offline-test/mobile-main-menu-stockcontrol-v5.js
+@@ -166,7 +166,7 @@ const PC={
+  'master-expense-categories':'https://app.bigbrother.test/big-brother-master-data/expense-categories.html?embed=1&v=21',
+  'master-audit-center':'https://app.bigbrother.test/big-brother-master-data/audit-center.html?embed=1&v=20260927-1',
+  'admin-deposit-history':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=deposit-history',
+- 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=staff-request',
++ 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=staff-request&v=20270101-review2',
+  'admin-request':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=admin-request',
+  'admin-user-permissions':'https://app.bigbrother.test/big-brother-admin-work/user-permissions.html?embed=1&v=20261018-date1',
+  'notification-center':'https://app.bigbrother.test/big-brother-admin-work/company-control.html?embed=1&view=notifications&v=20261018-date1'
+diff --git a/assets/big-brother-dashboard/offline-test/mobile-main-menu-v3.js b/assets/big-brother-dashboard/offline-test/mobile-main-menu-v3.js
+index e48530f..a5d6b15 100644
+--- a/assets/big-brother-dashboard/offline-test/mobile-main-menu-v3.js
++++ b/assets/big-brother-dashboard/offline-test/mobile-main-menu-v3.js
+@@ -164,7 +164,7 @@ const PC={
+  'master-expense-categories':'https://app.bigbrother.test/big-brother-master-data/expense-categories.html?embed=1&v=21',
+  'master-audit-center':'https://app.bigbrother.test/big-brother-master-data/audit-center.html?embed=1&v=20260927-1',
+  'admin-deposit-history':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=deposit-history',
+- 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=staff-request',
++ 'admin-staff-request':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=staff-request&v=20270101-review2',
+  'admin-request':'https://app.bigbrother.test/big-brother-admin-work/index.html?embed=1&view=admin-request',
+  'admin-user-permissions':'https://app.bigbrother.test/big-brother-admin-work/user-permissions.html?embed=1',
+  'notification-center':'https://app.bigbrother.test/big-brother-admin-work/company-control.html?embed=1&view=notifications&v=1'
+diff --git a/assets/big-brother-dashboard/offline-test/mobile-sales-support-home.js b/assets/big-brother-dashboard/offline-test/mobile-sales-support-home.js
+index 53d28ff..bc0c8f0 100644
+--- a/assets/big-brother-dashboard/offline-test/mobile-sales-support-home.js
++++ b/assets/big-brother-dashboard/offline-test/mobile-sales-support-home.js
+@@ -105,7 +105,7 @@ const MOBILE_URLS={
+   'admin-pending-daily-cash':'big-brother-admin-work/?embed=1&view=pending-daily-cash',
+   'admin-pending-deposit':'big-brother-admin-work/?embed=1&view=pending-deposit',
+   'admin-deposit-history':'big-brother-admin-work/?embed=1&view=deposit-history',
+-  'admin-staff-request':'big-brother-admin-work/?embed=1&view=staff-request',
++  'admin-staff-request':'big-brother-admin-work/?embed=1&view=staff-request&v=20270101-review2',
+   'admin-request':'big-brother-admin-work/?embed=1&view=admin-request',
+   'admin-user-permissions':'big-brother-admin-work/user-permissions.html?embed=1&v=1'
+ };
+diff --git a/assets/big-brother-dashboard/offline-test/mobile.html b/assets/big-brother-dashboard/offline-test/mobile.html
+index c8c3429..08a99bb 100644
+--- a/assets/big-brother-dashboard/offline-test/mobile.html
++++ b/assets/big-brother-dashboard/offline-test/mobile.html
+@@ -1221,15 +1221,15 @@
+ 
+   <script src="mobile-function-icons-v1.js?v=20261025-receivable-collection-v2"></script>
+   <script src="mobile-offline-workspace-v1.js?v=20261028-offline-first1"></script>
+-  <script src="mobile.js?v=bbui-9cdfa49c1c5f9e5a"></script>
+-  <script data-bb-main-menu-v4 src="mobile-main-menu-stockcontrol-v5.js?v=bbui-9cdfa49c1c5f9e5a"></script>
++  <script src="mobile.js?v=bbui-72f680cb0263f5cd"></script>
++  <script data-bb-main-menu-v4 src="mobile-main-menu-stockcontrol-v5.js?v=bbui-72f680cb0263f5cd"></script>
+   <script data-bb-user-overview-v4 src="mobile-user-overview.js?v=20261028-offline-first1"></script>
+   <script data-bb-navigation-v5 src="mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1"></script>
+   <script data-bb-ios-decimal-v1 src="mobile-ios-decimal-v1.js?v=20260920-iosdecimal3"></script>
+ 
+   <script data-bb-theme-v1 src="mobile-theme-v1.js?v=20261005-angkor-login16"></script>
+ 
+-  <script src="mobile-sales-support-home.js?v=bbui-9cdfa49c1c5f9e5a"></script>
++  <script src="mobile-sales-support-home.js?v=bbui-72f680cb0263f5cd"></script>
+ 
+   <script src="pwa-install.js?v=20261229-loan88"></script>
+   <script src="mobile-module-transition-v3.js?v=20261024-module-transition1"></script>
+diff --git a/assets/big-brother-dashboard/offline-test/pwa-install.js b/assets/big-brother-dashboard/offline-test/pwa-install.js
+index 9c632af..530a0bd 100644
+--- a/assets/big-brother-dashboard/offline-test/pwa-install.js
++++ b/assets/big-brother-dashboard/offline-test/pwa-install.js
+@@ -126,7 +126,7 @@ function registerWorker(){
+     window.addEventListener('focus',check);
+   }).catch(error=>console.warn('BIG BROTHER service worker:',error));
+ }
+-function loadMainMenuV4(){if(document.querySelector('script[data-bb-main-menu-v4]')||window.BBMobileRouteV4)return;const script=document.createElement('script');script.src='mobile-main-menu-v3.js?v=bbui-9cdfa49c1c5f9e5a';script.async=false;script.dataset.bbMainMenuV4='1';document.body.appendChild(script)}
++function loadMainMenuV4(){if(document.querySelector('script[data-bb-main-menu-v4]')||window.BBMobileRouteV4)return;const script=document.createElement('script');script.src='mobile-main-menu-v3.js?v=bbui-72f680cb0263f5cd';script.async=false;script.dataset.bbMainMenuV4='1';document.body.appendChild(script)}
+ function loadMobilePolicy(){if(document.querySelector('script[data-bb-mobile-policy-v1]')||window.BBMobileUIPolicyV1)return;const script=document.createElement('script');script.src='mobile-ui-policy-v1.js?v=20260915-2';script.async=false;script.dataset.bbMobilePolicyV1='1';document.body.appendChild(script)}
+ function loadNavigationV5(){if(document.querySelector('script[data-bb-navigation-v5]')||window.BBMobileNavigationV5)return;const script=document.createElement('script');script.src='mobile-navigation-v5.js?v=20260920-history6';script.async=false;script.dataset.bbNavigationV5='1';document.body.appendChild(script)}
+ function loadThemeV1(){if(document.querySelector('script[data-bb-theme-v1]')||window.BBMobileThemeV1)return;const script=document.createElement('script');script.src='mobile-theme-v1.js?v=20260916-2';script.async=false;script.dataset.bbThemeV1='1';document.body.appendChild(script)}
+diff --git a/assets/big-brother-dashboard/offline-test/sw.js b/assets/big-brother-dashboard/offline-test/sw.js
+index 0bcbfc6..bbb54fc 100644
+--- a/assets/big-brother-dashboard/offline-test/sw.js
++++ b/assets/big-brother-dashboard/offline-test/sw.js
+@@ -1,5 +1,5 @@
+ /* BIG BROTHER Mobile + Desktop PWA service worker V2.0 — Web Push */
+-const CACHE='bb-mobile-preview-shell-bbui-9cdfa49c1c5f9e5a';
++const CACHE='bb-mobile-preview-shell-bbui-72f680cb0263f5cd';
+ const MOBILE_FILES=new Set([
+   'mobile.html','mobile-function-icons-v1.js','mobile-home-theme-v5.css','mobile.css','mobile-sales-support.css','pwa-install.css','mobile.js','mobile-offline-workspace-v1.js','mobile-user-overview.js',
+   'mobile-sales-support-home.js','pwa-install.js','mobile-main-menu-v3.js','mobile-main-menu-stockcontrol-v5.js','mobile-ui-policy-v1.js',
+@@ -9,7 +9,7 @@ function fileName(url){const parts=url.pathname.split('/');return parts[parts.le
+ function isMobileAsset(url){return MOBILE_FILES.has(fileName(url))}
+ function injectRouter(html){
+   let out=html;
+-  if(!out.includes('data-bb-router-v4')&&!out.includes('data-bb-main-menu-v4')){const tag='<script data-bb-router-v4 src="mobile-main-menu-v3.js?v=bbui-9cdfa49c1c5f9e5a"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
++  if(!out.includes('data-bb-router-v4')&&!out.includes('data-bb-main-menu-v4')){const tag='<script data-bb-router-v4 src="mobile-main-menu-v3.js?v=bbui-72f680cb0263f5cd"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-user-overview-v4')){const tag='<script data-bb-user-overview-v4 src="mobile-user-overview.js?v=20260920-liveoverview2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-mobile-policy-v1')){const tag='<script data-bb-mobile-policy-v1 src="mobile-ui-policy-v1.js?v=20260915-2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-navigation-v5')){const tag='<script data-bb-navigation-v5 src="mobile-navigation-v5.js?v=20260920-history6"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+@@ -36,13 +36,13 @@ const PRECACHE=[
+   './pwa-install.css?v=20260920-ios1',
+   './mobile-function-icons-v1.js?v=20261025-receivable-collection-v2',
+   './mobile-offline-workspace-v1.js?v=20261028-offline-first1',
+-  './mobile.js?v=bbui-9cdfa49c1c5f9e5a',
+-  './mobile-main-menu-stockcontrol-v5.js?v=bbui-9cdfa49c1c5f9e5a',
++  './mobile.js?v=bbui-72f680cb0263f5cd',
++  './mobile-main-menu-stockcontrol-v5.js?v=bbui-72f680cb0263f5cd',
+   './mobile-user-overview.js?v=20261028-offline-first1',
+   './mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1',
+   './mobile-ios-decimal-v1.js?v=20260920-iosdecimal3',
+   './mobile-theme-v1.js?v=20261005-angkor-login16',
+-  './mobile-sales-support-home.js?v=bbui-9cdfa49c1c5f9e5a',
++  './mobile-sales-support-home.js?v=bbui-72f680cb0263f5cd',
+   './pwa-install.js?v=20261229-loan88',
+   './mobile-module-transition-v3.js?v=20261024-module-transition1',
+   './bb-web-push-client-v1.js?v=20261025-webpush-v1',
+@@ -73,9 +73,9 @@ self.addEventListener('install',event=>{
+     // Other decorations remain optional; old worker stays active on failed install.
+     const critical=new Set([
+       './mobile-offline-workspace-v1.js?v=20261028-offline-first1',
+-      './mobile.js?v=bbui-9cdfa49c1c5f9e5a',
+-      './mobile-main-menu-stockcontrol-v5.js?v=bbui-9cdfa49c1c5f9e5a',
+-      './mobile-sales-support-home.js?v=bbui-9cdfa49c1c5f9e5a'
++      './mobile.js?v=bbui-72f680cb0263f5cd',
++      './mobile-main-menu-stockcontrol-v5.js?v=bbui-72f680cb0263f5cd',
++      './mobile-sales-support-home.js?v=bbui-72f680cb0263f5cd'
+     ]);
+     await Promise.all([...critical].map(path=>
+       cache.add(new Request(new URL(path,self.registration.scope),{cache:'reload'}))
+diff --git a/assets/big-brother-dashboard/pwa-install.js b/assets/big-brother-dashboard/pwa-install.js
+index d3fd237..f0b831c 100644
+--- a/assets/big-brother-dashboard/pwa-install.js
++++ b/assets/big-brother-dashboard/pwa-install.js
+@@ -126,7 +126,7 @@ function registerWorker(){
+     window.addEventListener('focus',check);
+   }).catch(error=>console.warn('BIG BROTHER service worker:',error));
+ }
+-function loadMainMenuV4(){if(document.querySelector('script[data-bb-main-menu-v4]')||window.BBMobileRouteV4)return;const script=document.createElement('script');script.src='mobile-main-menu-v3.js?v=bbui-1e5264216b6a4bf3';script.async=false;script.dataset.bbMainMenuV4='1';document.body.appendChild(script)}
++function loadMainMenuV4(){if(document.querySelector('script[data-bb-main-menu-v4]')||window.BBMobileRouteV4)return;const script=document.createElement('script');script.src='mobile-main-menu-v3.js?v=bbui-190afb4fd67544c3';script.async=false;script.dataset.bbMainMenuV4='1';document.body.appendChild(script)}
+ function loadMobilePolicy(){if(document.querySelector('script[data-bb-mobile-policy-v1]')||window.BBMobileUIPolicyV1)return;const script=document.createElement('script');script.src='mobile-ui-policy-v1.js?v=20260915-2';script.async=false;script.dataset.bbMobilePolicyV1='1';document.body.appendChild(script)}
+ function loadNavigationV5(){if(document.querySelector('script[data-bb-navigation-v5]')||window.BBMobileNavigationV5)return;const script=document.createElement('script');script.src='mobile-navigation-v5.js?v=20260920-history6';script.async=false;script.dataset.bbNavigationV5='1';document.body.appendChild(script)}
+ function loadThemeV1(){if(document.querySelector('script[data-bb-theme-v1]')||window.BBMobileThemeV1)return;const script=document.createElement('script');script.src='mobile-theme-v1.js?v=20260916-2';script.async=false;script.dataset.bbThemeV1='1';document.body.appendChild(script)}
+diff --git a/assets/big-brother-dashboard/sw.js b/assets/big-brother-dashboard/sw.js
+index bfb9f26..af8e113 100644
+--- a/assets/big-brother-dashboard/sw.js
++++ b/assets/big-brother-dashboard/sw.js
+@@ -1,5 +1,5 @@
+ /* BIG BROTHER Mobile + Desktop PWA service worker V2.0 — Web Push */
+-const CACHE='bb-mobile-shell-bbui-1e5264216b6a4bf3';
++const CACHE='bb-mobile-shell-bbui-190afb4fd67544c3';
+ const ORIGINAL_FALLBACKS={"/big-brother-batch-selling-tracker/index.html":"offline-original-tracker.html","/big-brother-sales-support/your-stock.html":"offline-original-your-stock.html","/big-brother-daily-cash-collection/legacy-google-v4.7.html":"offline-original-collection.html","/big-brother-daily-cash-collection/your-collection-mobile-cards-v1.html":"offline-original-collection-skin.html","/big-brother-daily-cash-collection/your-collection-mobile.html":"offline-original-collection-mobile.html","/invoice-history/legacy-google-v4.6.3.html":"offline-original-history.html","/big-brother-report/monthly-sales-mobile.html":"offline-original-monthly.html","/big-brother-report/monthly-product-groups-v1.js":"offline-original-monthly-groups.js","/big-brother-report/monthly-product-daily-v1.js":"offline-original-monthly-daily.js","/big-brother-report/monthly-daily-a4-export-v1.js":"offline-original-monthly-export.js","/big-brother-sales-support/index.html":"offline-original-support.html","/big-brother-sales-support/legacy-google-v1.10.html":"offline-original-support-engine.html","/big-brother-sales-support/dual-currency-sales-support-patch.js":"offline-original-support-currency.js"};
+ const MOBILE_FILES=new Set([
+   ...Object.values(ORIGINAL_FALLBACKS),
+@@ -11,7 +11,7 @@ function fileName(url){const parts=url.pathname.split('/');return parts[parts.le
+ function isMobileAsset(url){return MOBILE_FILES.has(fileName(url))}
+ function injectRouter(html){
+   let out=html;
+-  if(!out.includes('data-bb-router-v4')&&!out.includes('data-bb-main-menu-v4')){const tag='<script data-bb-router-v4 src="mobile-main-menu-v3.js?v=bbui-1e5264216b6a4bf3"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
++  if(!out.includes('data-bb-router-v4')&&!out.includes('data-bb-main-menu-v4')){const tag='<script data-bb-router-v4 src="mobile-main-menu-v3.js?v=bbui-190afb4fd67544c3"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-user-overview-v4')){const tag='<script data-bb-user-overview-v4 src="mobile-user-overview.js?v=20260920-liveoverview2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-mobile-policy-v1')){const tag='<script data-bb-mobile-policy-v1 src="mobile-ui-policy-v1.js?v=20260915-2"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+   if(!out.includes('data-bb-navigation-v5')){const tag='<script data-bb-navigation-v5 src="mobile-navigation-v5.js?v=20260920-history6"></script>';out=out.includes('</body>')?out.replace('</body>',tag+'\n</body>'):out+tag}
+@@ -38,13 +38,13 @@ const PRECACHE=[
+   './pwa-install.css?v=20260920-ios1',
+   './mobile-function-icons-v1.js?v=20261025-receivable-collection-v2-psc1',
+   './mobile-offline-workspace-v1.js?v=20261029-v6-liveget2',
+-  './mobile.js?v=bbui-1e5264216b6a4bf3',
+-  './mobile-main-menu-stockcontrol-v5.js?v=bbui-1e5264216b6a4bf3',
++  './mobile.js?v=bbui-190afb4fd67544c3',
++  './mobile-main-menu-stockcontrol-v5.js?v=bbui-190afb4fd67544c3',
+   './mobile-user-overview.js?v=20261107-perf-overview-staff1',
+   './mobile-navigation-v5.js?v=20261008-batchtransfer-mobile1',
+   './mobile-ios-decimal-v1.js?v=20260920-iosdecimal3',
+   './mobile-theme-v1.js?v=20261202-button-contrast',
+-  './mobile-sales-support-home.js?v=bbui-1e5264216b6a4bf3',
++  './mobile-sales-support-home.js?v=bbui-190afb4fd67544c3',
+   './mobile-original-photo-cache-v1.js?v=20261028-photo-cache1',
+   './mobile-original-photo-settings-v1.js?v=20261028-photo-cache1',
+   './mobile-offline-modules-v1.js?v=20261128-shared-support-v1',
+@@ -105,9 +105,9 @@ self.addEventListener('install',event=>{
+     // Other decorations remain optional; old worker stays active on failed install.
+     const critical=new Set([
+       './mobile-offline-workspace-v1.js?v=20261029-v6-liveget2',
+-      './mobile.js?v=bbui-1e5264216b6a4bf3',
+-      './mobile-main-menu-stockcontrol-v5.js?v=bbui-1e5264216b6a4bf3',
+-      './mobile-sales-support-home.js?v=bbui-1e5264216b6a4bf3',
++      './mobile.js?v=bbui-190afb4fd67544c3',
++      './mobile-main-menu-stockcontrol-v5.js?v=bbui-190afb4fd67544c3',
++      './mobile-sales-support-home.js?v=bbui-190afb4fd67544c3',
+       './mobile-user-overview.js?v=20261107-perf-overview-staff1',
+       './mobile-original-photo-cache-v1.js?v=20261028-photo-cache1',
+   './mobile-original-photo-settings-v1.js?v=20261028-photo-cache1',
