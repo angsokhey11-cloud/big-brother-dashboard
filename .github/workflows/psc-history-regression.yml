@@ -1,0 +1,30 @@
+name: Physical Stock History regression
+on:
+  push:
+    branches: [psc-history-review-20270101,main]
+    paths:
+      - 'physical-stock-control*'
+      - 'tests/psc-*'
+      - '.github/workflows/psc-history-regression.yml'
+      - 'mobile-main-menu-stockcontrol-v5.js'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: python -m pip install openpyxl==3.1.5
+      - run: |
+          export PSC_TEST_OUTPUT="$RUNNER_TEMP/psc-output"
+          node tests/psc-history-regression.cjs
+          python tests/psc-excel-regression.py

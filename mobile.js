@@ -34,7 +34,7 @@ const ROUTES={
   'daily-cash-collection':{tab:'sales',icon:'💵',label:'Cash Collection',url:'https://angsokhey11-cloud.github.io/big-brother-daily-cash-collection/mobile.html?embed=1&v=20261220-recorded-expense-fx1'},
   'ar-your':{tab:'sales',icon:'💰',label:'My Receivables',url:'https://angsokhey11-cloud.github.io/big-brother-ar/your-receivable-mobile.html?embed=1&v=20261220-refund-date3'},
 
-  'physical-stock-control':{tab:'stock',icon:'▤',label:'Physical Stock Control',url:'https://angsokhey11-cloud.github.io/big-brother-dashboard/physical-stock-control.html?embed=1&v=2.15'},
+  'physical-stock-control':{tab:'stock',icon:'▤',label:'Physical Stock Control',url:'https://angsokhey11-cloud.github.io/big-brother-dashboard/physical-stock-control.html?embed=1&v=2.16'},
   'stock-control-allocation':{tab:'stock',icon:'📦',label:'Stock Allocation',url:'https://angsokhey11-cloud.github.io/big-brother-stock-allocation/mobile.html?embed=1&v=20261217-prefill-lock1'},
   'stock-control-batch-transfer':{tab:'stock',icon:'🔀',label:'Batch Transfer',url:'https://angsokhey11-cloud.github.io/big-brother-stock-allocation/batch-transfer-mobile.html?embed=1&v=20261217-prefill-lock1'},
   'stock-control-back-sale':{tab:'stock',icon:'↩️',label:'Back Sale',url:'https://angsokhey11-cloud.github.io/big-brother-stock-allocation/back-sale-mobile.html?embed=1&v=20261217-prefill-lock1'},
