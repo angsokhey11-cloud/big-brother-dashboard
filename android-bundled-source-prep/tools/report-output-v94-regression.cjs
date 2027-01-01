@@ -32,6 +32,9 @@ async function print(page,selector,heading,content){
  assert.equal(cmd.title,heading);assert(cmd.html.includes(content));
  assert(cmd.html.includes('@page'));const parsed=await page.evaluate(html=>{const d=new DOMParser().parseFromString(html,'text/html');return {buttons:d.querySelectorAll('button,script,iframe').length,heading:d.querySelector('.report-heading h2')?.textContent,table:d.querySelectorAll('table').length}},cmd.html);
  assert.deepEqual(parsed.buttons,0);assert.equal(parsed.heading,heading);assert(parsed.table>0);
+ const paper=await page.context().newPage();await paper.setViewportSize({width:1123,height:794});
+ await paper.route('**/*',r=>r.abort());await paper.emulateMedia({media:'print'});await paper.setContent(cmd.html);
+ assert.equal(await paper.locator('main').isVisible(),true);assert.equal(await paper.locator('table').first().isVisible(),true);await paper.close();
 }
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -44,6 +47,7 @@ async function print(page,selector,heading,content){
   await page.route('**/bb-system-dialog-v1.js*',r=>r.fulfill({contentType:'text/javascript',body:'window.BBSystemDialog={confirm:async()=>false,alert:async()=>{},prompt:async()=>null}'}));
   await page.route('**/rest/v1/rpc/**',async route=>{const n=route.request().url().split('/').at(-1),a=route.request().postDataJSON();calls.push(n);let data;
    if(n==='bb_psc_bootstrap_v2')data={today:'2027-01-01',locations:[{code:'SR-01',name:'Siem Reap'},{code:'PP-01',name:'Phnom Penh'}],products:[{code:'AF-2L',name:'Ausfresh 2L',unit:'btl',active:true},{code:'KIR0-830',name:'Kirisu Milk 0% fat 830ml',unit:'btl',active:true}],canDeleteClosed:true,canCreate:true,canEdit:true,canClose:true};
+   else if(n==='bb_company_product_order')data={revision:'test',products:[{code:'AF-2L',sortOrder:1},{code:'KIR0-830',sortOrder:2}],groups:[]};
    else if(n==='bb_psc_reports_v2')data=a.p_location==='SR-01'?[active,closed]:[];
    else if(n==='bb_psc_report_v2')data=a.p_report===closed.id?{report:closed,summary,records,counts:verifications.filter(x=>x.report_id===closed.id),daily:{summary,version:'test'},version:'test'}:{report:active,summary:[{product_code:'AF-2L',opening:59,stock_in:0,stock_out:0,additional:0,closing:59}],records:[],counts:[],daily:{summary:[],version:'test'},version:'test'};
    else if(n==='bb_psc_verification_history_v2'){const vs=a.p_location==='SR-01'?verifications.filter(x=>x.working_date>=a.p_from&&x.working_date<=a.p_to&&(!a.p_report||x.report_id===a.p_report)):[];data={total:vs.length,records:vs.slice(a.p_offset,a.p_offset+a.p_limit)}}
@@ -81,6 +85,17 @@ async function print(page,selector,heading,content){
   await save(page,'#verification-excel','Stock-Verification-14-2027-01-01-v2.xlsx',name==='desktop'?'verification.xlsx':null);
   await print(page,'#verification-print','Daily Stock Verification Report','Test Staff');
   assert.equal(await page.evaluate(()=>window.__browserPrinted),false);
+  // Payment history's stylesheet hides body children. Isolated print must
+  // override this exact rule rather than produce an empty native preview.
+  await page.evaluate(()=>{
+    const style=document.createElement('style');style.textContent='@media print{body>*{display:none!important}.a4{width:210mm!important;min-height:297mm!important}}';
+    document.head.append(style);const sample=document.createElement('article');sample.className='a4';sample.textContent='Test Payment Summary';
+    window.BBReportOutputV1.printElement(sample,'Test Payment Summary');style.remove();
+  });
+  const sample=await page.evaluate(()=>window.__nativePrints.at(-1).html);
+  const paper=await page.context().newPage();await paper.route('**/*',r=>r.abort());await paper.emulateMedia({media:'print'});await paper.setContent(sample);
+  assert.equal(await paper.locator('main>.a4').isVisible(),true);await paper.close();
+
   await page.evaluate(()=>{window.__rejectNative=true});
   await page.locator('#verification-excel').click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Test native rejection'));
@@ -92,6 +107,6 @@ async function print(page,selector,heading,content){
   console.log('PASS '+name+' full-period snapshot, daily view, read-only transactions, verification history with repeat records, filters, refresh and location isolation');
   await page.close();
  }
- assert.deepEqual(errors,[]);assert(calls.every(n=>/^bb_psc_(bootstrap|reports|report|verification_history|recycle)_v2$/.test(n)));console.log('PASS no write RPCs',out);
+ assert.deepEqual(errors,[]);assert(calls.every(n=>n==='bb_company_product_order'||/^bb_psc_(bootstrap|reports|report|verification_history|recycle)_v2$/.test(n)));console.log('PASS no write RPCs',out);
  }finally{await b.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});

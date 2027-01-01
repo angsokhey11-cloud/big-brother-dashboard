@@ -167,7 +167,7 @@ index 871673e..f841b27 100644
      console.error("Customer Excel export failed:",error);
 diff --git a/assets/big-brother-dashboard/bb-native-report-output-v1.js b/assets/big-brother-dashboard/bb-native-report-output-v1.js
 new file mode 100644
-index 0000000..c94b9b9
+index 0000000..953c730
 --- /dev/null
 +++ b/assets/big-brother-dashboard/bb-native-report-output-v1.js
 @@ -0,0 +1,58 @@
@@ -220,7 +220,7 @@ index 0000000..c94b9b9
 + }
 + const titleNode=document.createElement('title');titleNode.textContent=safeName(title);
 + const paper=landscape?'landscape':'portrait';
-+ const css=cssText()+'\n@page{size:A4 '+paper+';margin:11mm} body{margin:0;background:white;color:#111;max-width:none} main{padding:0;margin:0;max-width:none}.printed-report.card{border:0;padding:0;box-shadow:none}.scroll{overflow:visible!important}.desktop-records{display:block!important}.mobile-records{display:none!important}';
++ const css=cssText()+'\n@page{size:A4 '+paper+';margin:11mm} body{margin:0;background:white;color:#111;max-width:none} main{padding:0;margin:0;max-width:none}.printed-report.card{border:0;padding:0;box-shadow:none}.scroll{overflow:visible!important}.desktop-records{display:block!important}.mobile-records{display:none!important}@media print{body>main{display:block!important;visibility:visible!important;width:100%!important;max-width:none!important}main>.a4{min-height:0!important;width:100%!important;max-width:none!important;margin:0!important;box-shadow:none!important}main>.ev-paper{position:static!important;width:100%!important;max-width:none!important;box-shadow:none!important}}';
 + const html='<!doctype html><html lang="en"><head><meta charset="utf-8">'+titleNode.outerHTML+'<style>'+css+'</style></head><body><main>'+report.outerHTML+'</main></body></html>';
 + if(html.length>1900000)throw Error('Print report too large. Narrow the transaction filters and try again.');
 + // a5x2 is the existing native renderer’s A4-landscape mode. It does not
