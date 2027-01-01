@@ -1,0 +1,52 @@
+[
+  {
+    "path": "assets/big-brother-dashboard/legacy-dashboard-v3.40.html",
+    "before": "716c1626f9bb96398a16c280832b152befab0384bc284afde77be2299233545a",
+    "after": "eb87358d2300ba7b1997b29c48b28cbf8bc1f5a29efe939ea89056bfd8e2b50c"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile-main-menu-stockcontrol-v5.js",
+    "before": "5ae897b7bdee0ca607389ffac5726233e51b84f10ff31f86953608ab65468359",
+    "after": "816871363e581377b6f1c5a81703411a4823382f01c2a323366f9458f5150da5"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile-sales-support-home.js",
+    "before": "bb9fc18b4ee23bc00ae982dae41661b3228c5c2f859eb7ff36497b25166842d6",
+    "after": "ebc46eb33163f4dfbee7e6f9ca2eb08817e49f33e8ad3416e872df6c71a716d2"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile.html",
+    "before": "5744221cd9e24c3ac37427aa6fe388ca8587500d94d066a3c1a46a617292a174",
+    "after": "9e2c78fc592d4fb8a85661c32e81b083ebf0bc60184ed1b3895dcf5f0a29acbc"
+  },
+  {
+    "path": "assets/big-brother-dashboard/mobile.js",
+    "before": "f0618c0361a4cd48e316ecf97e6297af9a563db313dfeed2ae6c006005078aa3",
+    "after": "008de19459268ac22b3edbeb1751165e4e40411fc7b3c67b85a1909f1ca3b9bd"
+  },
+  {
+    "path": "assets/big-brother-dashboard/physical-stock-control-v2.css",
+    "before": "354429f203822ce2b42d85ab2ec68edaed486947b7744c7e5efea1800b5c0c08",
+    "after": "f1cb82c35bd5003fb5a64af7a64be72c3a84ab94c9f581aac7aa3bb48a365df9"
+  },
+  {
+    "path": "assets/big-brother-dashboard/physical-stock-control-v2.js",
+    "before": "f6bca0e88827e8b6af235ed9c1dbe8809f8eec570b339a7ef32bfadf77d1d846",
+    "after": "04d8b2723da8083284173447c7e8b32699e39176f45f7ff5db3bbfdf76220049"
+  },
+  {
+    "path": "assets/big-brother-dashboard/physical-stock-control.html",
+    "before": "14d3b8f7912a74b6ac6802ac9ed2cccbb5498e744528c9d994a9d93e04c8412a",
+    "after": "df2a70b7eee926b6fd8ab6c54aec49b772998cb345aea95f02fd34951cd406c7"
+  },
+  {
+    "path": "assets/big-brother-dashboard/pwa-install.js",
+    "before": "14ee5433998098f74671523ab22ce79cd804ea843503a8a730d04ba52c30fd01",
+    "after": "e8e87d16227e31d8df6b665133d9be4bc990fdc841a8bc73c93ac1428b42faca"
+  },
+  {
+    "path": "assets/big-brother-dashboard/sw.js",
+    "before": "581c74342b9b83f940b86d343bfffbd6d5c8d079e6efe0f0a411a8cd1517f57b",
+    "after": "6e4bfd0dff45d39af106e339c34d341fbfa5a985fa5468a6dbd53cbf4ac59987"
+  }
+]

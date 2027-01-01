@@ -1,0 +1,138 @@
+name: BIG BROTHER V93 Stock History signed build
+on:
+  push:
+    branches: [android-v93-dev-update]
+    paths:
+      - '.github/workflows/android-v93-psc-history-build.yml'
+      - 'android-bundled-source-prep/tools/psc_history_v93.py'
+      - 'android-bundled-source-prep/tools/psc-history-v93-pins.json'
+      - 'android-bundled-source-prep/tools/psc-history-v93.patch'
+      - 'android-bundled-source-prep/tools/verify_v70_security_baseline.py'
+      - 'android-bundled-source-prep/SECURITY-BASELINE-V70.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.ref == 'refs/heads/android-v93-dev-update'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'build-tools;35.0.0'
+      - name: Verify exact published V70 native baseline and current update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30070.apk --pattern BIG-BROTHER-Online-Bundled-DEV-30092.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP']); apk=p/'BIG-BROTHER-Online-Bundled-DEV-30070.apk'; f=json.loads((p/'bb-mobile-update.json').read_bytes())
+          assert f['package']=='com.bigbrother.online.bundleddev' and f['channel']=='bundled-online-dev'
+          current=p/'BIG-BROTHER-Online-Bundled-DEV-30092.apk'
+          assert f['versionCode']==30092 and f['name']==current.name and f['size']==current.stat().st_size
+          assert hashlib.sha256(current.read_bytes()).hexdigest()==f['sha256']=='e9ec5b7f248a33cdf9ff7005fcaca8d8ff106e15b6d83ab315e582309be07e2f'
+          assert hashlib.sha256(apk.read_bytes()).hexdigest()=='ab364e58ce75d01b97693fd229c20d6637eda82948938b0bb277472b0ec3bb4c'
+          print('PASS exact published V92 feed and V70 baseline APK')
+          PY
+      - name: Verify exact Stock History UI asset delta and cache rotation
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          python3 "$GITHUB_WORKSPACE/android-bundled-source-prep/tools/psc_history_v93.py" BIG-BROTHER-Online-Bundled-DEV-30070.apk BIG-BROTHER-Online-Bundled-DEV-30092.apk v93-unsigned.apk
+      - name: Verify exact physical stock assets, routing, and unchanged modules
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os,pathlib,zipfile,re
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])
+          z=zipfile.ZipFile(p/'v93-unsigned.apk'); prev=zipfile.ZipFile(p/'BIG-BROTHER-Online-Bundled-DEV-30092.apk')
+          def read(n):return z.read('assets/big-brother-dashboard/'+n).decode()
+          for n in z.namelist():
+              if n.startswith(('assets/big-brother-invoice-generator/','assets/big-brother-stock-managemenet/','assets/big-brother-admin-work/','assets/big-brother-daily-cash-collection/','assets/big-brother-staff-relation/')):
+                  assert z.read(n)==prev.read(n),n
+          assert 'physical-stock-control-v2.js?v=2.16' in read('physical-stock-control.html')
+          assert all(x in read('physical-stock-control-v2.js') for x in ('fullPeriodRows','verification_history','xlsxBytes','exportClosedExcel','exportVerificationExcel'))
+          for scope,prefix in (('','bb-mobile-shell-'),('offline-test/','bb-mobile-preview-shell-')):
+              html=read(scope+'mobile.html')
+              version=re.search(r'mobile-main-menu-stockcontrol-v5\.js\?v=(bbui-[a-f0-9]{16})',html).group(1)
+              assert "const CACHE='"+prefix+version+"';" in read(scope+'sw.js')
+              routes=read(scope+'mobile-main-menu-stockcontrol-v5.js')
+              assert '20270101-review2' in routes
+              if not scope: assert 'physical-stock-control.html?embed=1&v=2.16' in routes
+          for name in ('legacy-dashboard-v3.40.html','mobile.js','mobile-sales-support-home.js'):
+              assert 'physical-stock-control.html?embed=1&v=2.16' in read(name)
+          for n in ('physical-stock-control.html','physical-stock-control-v2.js','physical-stock-control-v2.css','bb-system-dialog-v1.js'):
+              z.extract('assets/big-brother-dashboard/'+n,p/'v93-smoke')
+          print('PASS Stock History, unchanged accounting and prior Staff Request assets, native routing and shell cache')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: angsokhey11-cloud/big-brother-dashboard
+          ref: 79167ce7cf239fbda94453143815c31b6fc32cef
+          path: psc-regression
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Browser and Excel regression using the actual native bundle
+        run: |
+          set -euo pipefail
+          folder="$RUNNER_TEMP/v93-smoke/assets/big-brother-dashboard"
+          mkdir -p "$folder/tests"
+          cp psc-regression/tests/psc-history-regression.cjs psc-regression/tests/psc-excel-regression.py "$folder/tests/"
+          cd "$folder"
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          python -m pip install openpyxl==3.1.5
+          export PSC_TEST_OUTPUT="$RUNNER_TEMP/psc-v93-test"
+          node tests/psc-history-regression.cjs
+          python tests/psc-excel-regression.py
+      - name: Sign with existing permanent identity and verify immutable V70 native baseline
+        env:
+          KEYSTORE_B64: ${{ secrets.BB_STABLE_KEYSTORE_B64 }}
+          BB_STABLE_KEYSTORE_PASSWORD: ${{ secrets.BB_STABLE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64"
+          test -n "$BB_STABLE_KEYSTORE_PASSWORD"
+          dir=android-bundled-source-prep/tools
+          key="$RUNNER_TEMP/bb-v93-signing.p12"
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t ' | base64 --decode > "$key"
+          trap 'rm -f "$key"' EXIT
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          ref="$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30070.apk"
+          expected=c27ddbafc45c108113e3401b64a603dd1f792fbfada8c53a355465c42643ce7c
+          [[ "$("$tools/apksigner" verify --print-certs "$ref" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')" == "$expected" ]]
+          [[ "$(keytool -exportcert -storetype PKCS12 -keystore "$key" -storepass "$BB_STABLE_KEYSTORE_PASSWORD" -alias bigbrother | sha256sum | cut -d' ' -f1)" == "$expected" ]]
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/v93-unsigned.apk" "$RUNNER_TEMP/v93-aligned.apk"
+          mkdir -p "$RUNNER_TEMP/v93-review"
+          apk="$RUNNER_TEMP/v93-review/BIG-BROTHER-v3.0.93-review.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias bigbrother --ks-pass env:BB_STABLE_KEYSTORE_PASSWORD --key-pass env:BB_STABLE_KEYSTORE_PASSWORD --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/v93-aligned.apk"
+          python3 "$dir/verify_v70_security_baseline.py" "$ref" "$apk" 30093 --approved-delta "$RUNNER_TEMP/delta.json" --build-tools "$tools"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/v93-review/badging.txt"
+          grep -F "package: name='com.bigbrother.online.bundleddev' versionCode='30093' versionName='3.0.93-bundled-dev'" "$RUNNER_TEMP/v93-review/badging.txt"
+          ! grep -q application-debuggable "$RUNNER_TEMP/v93-review/badging.txt"
+          "$tools/aapt" dump permissions "$apk" > "$RUNNER_TEMP/v93-review/permissions.txt"
+          "$tools/aapt" dump permissions "$ref" > "$RUNNER_TEMP/v70-permissions.txt"
+          cmp "$RUNNER_TEMP/v70-permissions.txt" "$RUNNER_TEMP/v93-review/permissions.txt"
+          grep -F 'REQUEST_INSTALL_PACKAGES' "$RUNNER_TEMP/v93-review/permissions.txt"
+          ! grep -E 'RECORD_AUDIO' "$RUNNER_TEMP/v93-review/permissions.txt"
+          cd "$RUNNER_TEMP/v93-review"
+          sha256sum BIG-BROTHER-v3.0.93-review.apk | tee BIG-BROTHER-v3.0.93-review.apk.sha256
+      - name: Upload signed APK for exact digest verification before publication
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIG-BROTHER-v3.0.93-security-assessment
+          path: ${{ runner.temp }}/v93-review/*
+          retention-days: 7
+          if-no-files-found: error
