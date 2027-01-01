@@ -33,8 +33,8 @@ values('IV2-PO',(now() at time zone 'Asia/Phnom_Penh')::date,'IV2-SUP','Syntheti
 insert into public.purchase_items(purchase_item_id,purchase_id,line_no,client_id,product_code,product_name_snapshot,qty,promotion_qty,unit_snapshot,unit_price,amount,inventory_cost_amount,effective_unit_cost)
 values('IV2-PI','IV2-PO',1,'IV2-SUP','IV2-SKU','Synthetic product',10,2,'bottle',2.4,24,24,2);
 insert into public.purchase_items(purchase_item_id,purchase_id,line_no,client_id,product_code,product_name_snapshot,qty,promotion_qty,unit_snapshot,unit_price,amount,inventory_cost_amount,effective_unit_cost)
-values('IV2-PIB','IV2-PO',2,'IV2-SUP','IV2-B','Replacement product',4,0,'bottle',3,12,12,3);
-update public.purchases set subtotal=36,grand_total=36,payable=36 where purchase_id='IV2-PO';
+values('IV2-PIB','IV2-PO',2,'IV2-SUP','IV2-B','Replacement product',4,0,'bottle',1.6,6.4,6.4,1.6);
+update public.purchases set subtotal=30.4,grand_total=30.4,payable=30.4 where purchase_id='IV2-PO';
 insert into public.stock_damage_clearance_types(type_code,label) values('EXCHANGE_FOR_GOOD_PRODUCTS','Exchange'),('CLIENT_BUY_BACK','Return to Supplier');
 select bb_inventory_v2.seed_opening(date_trunc('month',now() at time zone 'Asia/Phnom_Penh')::date,'EMPTY-STAGING-TEST','[]','[]');
 update bb_inventory_v2.control set enabled=true where singleton;
@@ -46,6 +46,14 @@ begin
  jsonb_build_object('purchaseItemId','IV2-PIB','productCode','IV2-B','qty',4,'expiryDate',day+70)));
  r:=public.bb_flow_save(p);
  set constraints all immediate;set constraints all deferred;
+ -- The current production rule rejects unequal carrying costs before any stock changes.
+ begin
+  perform public.bb_stock_save_adjustment(jsonb_build_object('requestId','IV2-SWAP-REJECT','activityDate',day,'locationCode','PP-01','inventoryControllerStaffId','IV2-ST','reasonCode','SKU_SWAP',
+   'items',jsonb_build_array(jsonb_build_object('productCode','IV2-SKU','direction','OUT','qty',1,'expiryParts',jsonb_build_array(jsonb_build_object('qty',1,'expiryDate',day+60))),
+    jsonb_build_object('productCode','IV2-B','direction','IN','qty',1,'expiryParts',jsonb_build_array(jsonb_build_object('qty',1,'expiryDate',day+75))))));
+  raise exception 'Unequal cost swap accepted';
+ exception when others then if sqlerrm not like '%costs must match%' then raise;end if;end;
+ if (select sum(qty) from bb_inventory_v2.pool)<>16 or (select sum(value_usd) from bb_inventory_v2.pool)<>30.4 then raise exception 'Rejected swap changed stock';end if;
  p:=jsonb_build_object('movementType','RECEIVE_FROM_CLIENT','requestId','IV2-FREE','clientId','IV2-SUP','activityDate',day,'warehouseLocationCode','PP-01',
  'items',jsonb_build_array(jsonb_build_object('productCode','IV2-SKU','qty',3,'expiryParts',jsonb_build_array(jsonb_build_object('qty',3,'expiryDate',day+45)))));
  r:=public.bb_flow_save(p);
@@ -54,16 +62,15 @@ begin
  p:=jsonb_build_object('requestId','IV2-SWAP','activityDate',day,'locationCode','PP-01','inventoryControllerStaffId','IV2-ST','reasonCode','SKU_SWAP',
  'items',jsonb_build_array(
  jsonb_build_object('productCode','IV2-SKU','direction','OUT','qty',3,'expiryParts',jsonb_build_array(jsonb_build_object('qty',2,'expiryDate',day+45),jsonb_build_object('qty',1,'expiryDate',day+60))),
- jsonb_build_object('productCode','IV2-B','direction','IN','qty',1,'expiryParts',jsonb_build_array(jsonb_build_object('qty',1,'expiryDate',day+75))),
- jsonb_build_object('productCode','IV2-C','direction','IN','qty',2,'expiryParts',jsonb_build_array(jsonb_build_object('qty',2,'expiryDate',day+80)))));
+ jsonb_build_object('productCode','IV2-B','direction','IN','qty',3,'expiryParts',jsonb_build_array(jsonb_build_object('qty',3,'expiryDate',day+75)))));
  r:=public.bb_stock_save_adjustment(p);
  set constraints all immediate;set constraints all deferred;
  if (r->>'carryingValueUsd')::numeric is distinct from 4.8
- or (select sum(value_usd) from bb_inventory_v2.pool)<>36
+ or (select sum(value_usd) from bb_inventory_v2.pool)<>30.4
  or (select sum(qty) from bb_inventory_v2.pool)<>19
  or not exists(select from bb_inventory_v2.pool where product_code='IV2-SKU' and qty=12 and value_usd=19.2)
- or not exists(select from bb_inventory_v2.pool where product_code='IV2-B' and qty=5 and value_usd=13.6)
- or not exists(select from bb_inventory_v2.pool where product_code='IV2-C' and qty=2 and value_usd=3.2)
+ or not exists(select from bb_inventory_v2.pool where product_code='IV2-B' and qty=7 and value_usd=11.2)
+ or exists(select from bb_inventory_v2.pool where product_code='IV2-C' and qty<>0)
  or public.bb_stock_save_adjustment(p)->>'duplicate' is distinct from 'true'
  then raise exception 'Swap conservation or retry failed: %',r;end if;
  p:=jsonb_build_object('movementType','BATCH_STOCK','requestId','IV2-ISSUE','activityDate',day,'warehouseLocationCode','PP-01','locationCode','PP-01','salesmanStaffId','IV2-ST','driverStaffId','IV2-DR','sellingDateFrom',day-1,'sellingDateTo',day+1,'expiryPlanVersion','1',
@@ -80,7 +87,7 @@ begin
  if r->>'success' is distinct from 'true'
  or (select pending_qty_snapshot from public.stock_batch_items where batch_id=batch and product_code='IV2-SKU')<>4
  or (select pending_qty_snapshot from public.stock_batch_items where batch_id=batch and product_code='IV2-B')<>3
- or (select sum(value_usd) from bb_inventory_v2.pool)<>36
+ or (select sum(value_usd) from bb_inventory_v2.pool)<>30.4
  or (select sum(cogs_usd) from bb_inventory_v2.event)<>0
  or public.bb_stock_edit_batch_items(p)->>'duplicate' is distinct from 'true'
  then raise exception 'Batch editor conservation failed: %',r;end if;
@@ -150,7 +157,7 @@ begin
  if (r->>'carryingValueRemainingUsd')::numeric is distinct from 0 or r->>'status' is distinct from 'SETTLED'
  or (select sum(paid_usd) from bb_inventory_v2.recovery_payment_link)<>1.6
  or (select count(*) from public.stock_damage_recovery_payments)<>2
- or (select sum(value_usd) from bb_inventory_v2.pool)<>34.4
+ or (select sum(value_usd) from bb_inventory_v2.pool)<>28.8
  or (select coalesce(sum(cogs_usd),0) from bb_inventory_v2.event)<>0
  or exists(select from public.expenses)
  then raise exception 'Final recovery conservation failed: %',r;end if;
