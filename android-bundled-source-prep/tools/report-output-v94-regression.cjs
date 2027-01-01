@@ -21,7 +21,7 @@ async function save(page,selector,name,output){
  const raw=Buffer.from(cmd.files[0].data,'base64');assert(raw.length>50);
  if(name.endsWith('.xlsx'))assert.equal(raw.subarray(0,2).toString(),'PK');
  if(output)fs.writeFileSync(path.join(out,output),raw);
- await page.waitForFunction(()=>!document.querySelector('#view').inert);
+ await page.waitForFunction(()=>!document.querySelector('#view').inert);console.log('PASS native save '+name);
 }
 async function print(page,selector,heading,content){
  const n=await page.evaluate(()=>window.__nativePrints.length);
@@ -34,14 +34,14 @@ async function print(page,selector,heading,content){
  assert.deepEqual(parsed.buttons,0);assert.equal(parsed.heading,heading);assert(parsed.table>0);
  const paper=await page.context().newPage();await paper.setViewportSize({width:1123,height:794});
  await paper.route('**/*',r=>r.abort());await paper.emulateMedia({media:'print'});await paper.setContent(cmd.html);
- assert.equal(await paper.locator('main').isVisible(),true);assert.equal(await paper.locator('table').first().isVisible(),true);await paper.close();
+ assert.equal(await paper.locator('main').isVisible(),true);assert.equal(await paper.locator('table').first().isVisible(),true);await paper.close();console.log('PASS native print '+heading);
 }
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const b=await chromium.launch({headless:true});const errors=[],calls=[];
  try{
  for(const [name,viewport] of [['desktop',{width:1440,height:900}],['mobile',{width:390,height:844}]]){
-  const page=await b.newPage({viewport,acceptDownloads:true});
+  const context=await b.newContext({viewport,acceptDownloads:true});const page=await context.newPage();
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{localStorage.setItem('BB_SUPABASE_DEV_SESSION_V1',JSON.stringify({access_token:'test-token',expires_at:Math.floor(Date.now()/1000)+100000,user:{id:'test'}}));window.__nativeSaves=[];window.__nativePrints=[];window.__browserPrinted=false;window.print=()=>{window.__browserPrinted=true};window.BBNativeFiles={postMessage(raw){const cmd=JSON.parse(raw);window.__nativeSaves.push(cmd);setTimeout(()=>this.onmessage({data:JSON.stringify({requestId:cmd.requestId,ok:!window.__rejectNative,message:window.__rejectNative?'Test native rejection':'Android picker opened'})}),0)}};window.BBNativePrint={postMessage(raw){window.__nativePrints.push(JSON.parse(raw))}}});
   await page.route('**/bb-system-dialog-v1.js*',r=>r.fulfill({contentType:'text/javascript',body:'window.BBSystemDialog={confirm:async()=>false,alert:async()=>{},prompt:async()=>null}'}));
@@ -105,7 +105,7 @@ async function print(page,selector,heading,content){
   await page.locator('#warehouse').selectOption('PP-01');await page.locator('[data-open="history"]').click();await page.locator('#history-verifications').click();await page.getByText('No daily stock verifications in this period.').waitFor();assert.equal(await page.locator('[data-verification]').count(),0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   console.log('PASS '+name+' full-period snapshot, daily view, read-only transactions, verification history with repeat records, filters, refresh and location isolation');
-  await page.close();
+  await context.close();
  }
  assert.deepEqual(errors,[]);assert(calls.every(n=>n==='bb_company_product_order'||/^bb_psc_(bootstrap|reports|report|verification_history|recycle)_v2$/.test(n)));console.log('PASS no write RPCs',out);
  }finally{await b.close();server.close()}
