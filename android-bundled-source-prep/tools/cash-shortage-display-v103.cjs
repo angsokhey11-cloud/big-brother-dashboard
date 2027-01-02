@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(process.argv[2]||require('node:path').join(__dirname,'../staff-relation.js'),'utf8');
+const code=source.slice(source.indexOf('function shortageLabel'),source.indexOf('function renderPending'));
+const box={hidden:false,innerHTML:''};
+const ctx={cashShortageRows:[],cashShortageUnavailable:false,paymentData:{available:[{currency:'USD',amount:29.06},{currency:'USD',amount:21.47},{currency:'USD',amount:20},{currency:'KHR',amount:100000}]},$:(id)=>box,num:v=>Number(v)||0,clean:v=>String(v||'').trim(),money:v=>'$'+Number(v).toFixed(2),formatDate:v=>v,esc:v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;')};
+vm.createContext(ctx);vm.runInContext(code,ctx);
+const base={saleFrom:'2026-12-29',saleTo:'2026-12-29',location:'Test location',amount:9.72,remaining:9.72,eligible:0,settled:0,status:'OPEN'};
+const render=rows=>{ctx.cashShortageRows=rows;ctx.renderCashShortages();return box.innerHTML};
+let html=render([base]);assert.match(html,/Pending review · not authorized/);assert.doesNotMatch(html,/−\$9.72|Estimated net/);
+html=render([{...base,status:'RECOVERABLE',eligible:9.72}]);assert.match(html,/Approved · awaiting settlement/);assert.match(html,/−\$9.72/);assert.match(html,/\$70.53/);assert.match(html,/\$60.81/);
+html=render([{...base,status:'RECOVERABLE',eligible:4,settled:2,remaining:7.72}]);assert.match(html,/−\$4.00/);assert.match(html,/Already settled \$2.00/);assert.match(html,/\$66.53/);assert.doesNotMatch(html,/−\$7.72/);
+html=render([{...base,status:'ON_HOLD'}]);assert.match(html,/On hold · not authorized/);assert.doesNotMatch(html,/Estimated net/);
+html=render([{...base,status:'RECOVERABLE',remaining:90,eligible:90}]);assert.match(html,/Not enough USD/);assert.doesNotMatch(html,/\$-19.47/);
+html=render([{...base,status:'SETTLED',remaining:0,settled:9.72}]);assert.equal(box.hidden,true);assert.equal(html,'');
+ctx.cashShortageUnavailable=true;html=render([]);assert.equal(box.hidden,false);assert.match(html,/Could not verify/);
+assert.deepEqual(ctx.paymentData.available.map(x=>x.amount),[29.06,21.47,20,100000]);console.log('PASS shortage review statuses, authorized-only amount, USD projected net, partial & settled, unavailable data; gross requests unchanged');
