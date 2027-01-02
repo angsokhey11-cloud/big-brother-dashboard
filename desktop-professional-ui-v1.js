@@ -19,7 +19,7 @@
     navPurchasePayable:'purchase-payable',navPurchasePaymentHistory:'purchase-payment-history',
     navExpenseAdd:'expense-add',navExpenseAccrued:'expense-accrued',
     navExpenseHistory:'expense-history',navExpenseMonthlyReport:'expense-monthly-report',
-    navStockKeyin:'stock-keyin',navStockReport:'stock-report',
+    navStockKeyin:'stock-keyin',navStockAdjustment:'stock-adjustment',navStockReport:'stock-report',
     navBatchReport:'batch-report',navClosedBatch:'closed-batch',
     navStockTransactions:'stock-transactions',navStockPendingBorrow:'stock-pending-borrow',
     navRealInvoice:'real-invoice',navARAll:'ar-all',navARYour:'ar-your',
@@ -78,7 +78,7 @@
     return names[key]||(
       key.includes('receivable')?'receivable-all':
       key.includes('invoice')?'receipt':key.includes('profit')?'chart-line':
-      key.includes('stock')?'package':key.includes('sale')?'chart-column':
+      key.includes('stock')&&key.includes('adjustment')?'sliders-horizontal':key.includes('stock')?'package':key.includes('sale')?'chart-column':
       key.includes('payment')?'credit-card':key.includes('expense')?'wallet':
       key.includes('activity')?'calendar':key.includes('purchase')?'shopping-cart':
       key.includes('report')?'chart-column':key.includes('request')?'clipboard-list':

@@ -91,7 +91,7 @@ const BASE_ROUTES=new Set([
 
 const MOBILE_URLS={
   'physical-stock-control':'big-brother-dashboard/physical-stock-control.html?embed=1&v=2.16',
-  'stock-adjustment':'big-brother-stock-managemenet/adjustment-mobile.html?embed=1&v=20270102-swap-recovery',
+  'stock-adjustment':'big-brother-stock-managemenet/adjustment-mobile.html?embed=1&v=20270102-swap-recovery-ui1',
   'history':'invoice-history/invoice-history-mobile.html?embed=1&v=20261119-scope2',
   'stock-control-allocation':'big-brother-stock-allocation/mobile.html?embed=1&v=20261002-mobile1',
   'stock-control-batch-transfer':'big-brother-stock-allocation/batch-transfer-mobile.html?embed=1&v=20261008-mobile1',
