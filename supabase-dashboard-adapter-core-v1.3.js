@@ -294,14 +294,27 @@
   }
 
   function installStockAdjustmentMenu(){
-    if(document.getElementById('navStockAdjustment'))return;
-    const keyin=document.getElementById('navStockKeyin');
     const submenu=document.getElementById('stockSubmenu');
-    if(!keyin||!submenu)return;
-    const button=document.createElement('button');
-    button.type='button';button.id='navStockAdjustment';button.textContent='⚖️ Stock Adjustment';
-    button.setAttribute('onclick',"loadWorkspace('stock-adjustment')");
-    keyin.insertAdjacentElement('afterend',button);
+    if(!submenu)return;
+    let button=document.getElementById('navStockAdjustment');
+    if(!button){
+      button=document.createElement('button');
+      button.type='button';button.id='navStockAdjustment';button.textContent='⚖️ Stock Adjustment';
+      button.setAttribute('onclick',"loadWorkspace('stock-adjustment')");
+    }
+    const keyin=document.getElementById('navStockKeyin');
+    const operations=document.getElementById('bb-stock-section-operations');
+    if(operations&&button.parentElement!==operations){
+      if(keyin?.parentElement===operations)keyin.insertAdjacentElement('afterend',button);
+      else operations.prepend(button);
+    }else if(!submenu.contains(button)){
+      if(keyin&&submenu.contains(keyin))keyin.insertAdjacentElement('afterend',button);
+      else submenu.prepend(button);
+    }
+    const allowed=canRoute('stock-adjustment');
+    button.hidden=!allowed;
+    button.classList.toggle('bb-auth-hidden',!allowed);
+    if(allowed&&operations){operations.hidden=false;operations.parentElement?.querySelector('.bb-stock-section-toggle')?.setAttribute('aria-expanded','true');}
   }
 
   function applyRouteVisibility(){
@@ -313,13 +326,13 @@
     });
     [...document.querySelectorAll('.nested-nav-group')].reverse().forEach(group=>{
       const launch=[...group.querySelectorAll('[onclick*="loadWorkspace"]')];
-      if(launch.length&&!launch.some(el=>!el.classList.contains('bb-auth-hidden')))group.classList.add('bb-auth-hidden');
+      if(launch.length)group.classList.toggle('bb-auth-hidden',!launch.some(el=>!el.classList.contains('bb-auth-hidden')));
     });
     [...document.querySelectorAll('.nav-group')].reverse().forEach(group=>{
       const launch=[...group.querySelectorAll('[onclick*="loadWorkspace"]')];
       const trackerAllowed=group.id==='salesSupportNavGroup'&&window.BBBatchSellingTracker?.canView?.()===true;
       if(trackerAllowed)group.classList.remove('bb-auth-hidden');
-      else if(launch.length&&!launch.some(el=>!el.classList.contains('bb-auth-hidden')))group.classList.add('bb-auth-hidden');
+      else if(launch.length)group.classList.toggle('bb-auth-hidden',!launch.some(el=>!el.classList.contains('bb-auth-hidden')));
     });
   }
 
@@ -338,11 +351,15 @@
   }
 
   function openStockAdjustment(updateUrl=true){
+    if(!canRoute('stock-adjustment'))return false;
     const home=document.getElementById('dashboardHome');
     const workspace=document.getElementById('moduleWorkspace');
     const frame=document.getElementById('moduleFrame');
     if(!home||!workspace||!frame)return false;
-    home.hidden=true;workspace.hidden=false;frame.src=STOCK_ADJUSTMENT_URL;
+    home.hidden=true;workspace.hidden=false;frame.dataset.module='stock-adjustment';frame.src=STOCK_ADJUSTMENT_URL;
+    const section=document.getElementById('bb-stock-section-operations');
+    if(section){section.hidden=false;section.parentElement?.querySelector('.bb-stock-section-toggle')?.setAttribute('aria-expanded','true');}
+    document.getElementById('navDashboard')?.classList.remove('active');
     document.querySelectorAll('.nav-submenu button,.shell-nav-link').forEach(el=>el.classList.remove('active'));
     document.getElementById('navStockAdjustment')?.classList.add('active');
     const stockSub=document.getElementById('stockSubmenu');const stockBtn=document.getElementById('stockMenuButton');

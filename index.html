@@ -167,7 +167,7 @@ body{
       +
       '<scr'
       +
-      'ipt src="supabase-dashboard-adapter.js?v=20270102-swap-recovery"></scr'
+      'ipt src="supabase-dashboard-adapter.js?v=20270102-adjustment-menu2"></scr'
       +
       'ipt>\n'
       +
@@ -1396,9 +1396,12 @@ body{
       "'admin-staff-request','admin-request']",
       "'admin-staff-request','admin-request','admin-serey','admin-user-permissions','admin-bank-register','admin-bank-history','admin-management-control','admin-system-activity','admin-notification-center','admin-telegram-manager']"
     );
+    // Install the permission-controlled adjustment entry before the sections move the existing buttons.
+    html=html.replace(/(<button\b[^>]*\bid="navStockKeyin"[^>]*>[\s\S]*?<\/button>)/,
+      "$1<button type=\"button\" id=\"navStockAdjustment\" hidden class=\"bb-auth-hidden\" onclick=\"loadWorkspace('stock-adjustment')\">⚖️ Stock Adjustment</button>");
     // Desktop Stock Menu V2: three collapsible, presentational sections.
     // Preserve the existing Stock/Damage/Report DOM nodes and route handlers.
-    html=html.replace('</body>', '<scr'+'ipt src="desktop-stock-sections-v2.js?v=20261121-stock-sections-v2a"></scr'+'ipt></body>');
+    html=html.replace('</body>', '<scr'+'ipt src="desktop-stock-sections-v2.js?v=20270102-adjustment-menu2"></scr'+'ipt></body>');
     // Desktop Sales Support Menu V2: three independent collapsible sections.
     // Reuse original buttons/permissions and restore the correct menu on Ctrl+R.
     html=html.replace('</body>', '<scr'+'ipt src="desktop-sales-support-sections-v2.js?v=20261210-hide-empty-sections1"></scr'+'ipt></body>');

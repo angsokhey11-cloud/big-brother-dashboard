@@ -131,6 +131,8 @@ function install(){
     }
   }
   root.dataset.bbStockSectionsV2="1";
+  const adjustment=document.getElementById('navStockAdjustment');
+  if(adjustment&&!adjustment.hidden&&!adjustment.classList.contains('bb-auth-hidden'))setExpanded(containers.get('operations')?.parentElement,true);
 
   const oldSetShellActive=window.setShellActive;
   if(typeof oldSetShellActive==="function"&&!oldSetShellActive.__bbStockSectionsV2){
