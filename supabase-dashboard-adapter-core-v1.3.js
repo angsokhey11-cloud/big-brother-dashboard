@@ -5,7 +5,7 @@
   const SUPABASE_URL='https://sjfhlaclgmkwwofzstok.supabase.co';
   const SUPABASE_KEY='sb_publishable_w762jR65CWwlO30fKQsYOw_6L9grx8S';
   const SESSION_KEY='BB_SUPABASE_DEV_SESSION_V1';
-  const STOCK_ADJUSTMENT_URL='https://angsokhey11-cloud.github.io/big-brother-stock-managemenet/adjustment.html?embed=1&v=20270102-adjustment-permission';
+  const STOCK_ADJUSTMENT_URL='https://angsokhey11-cloud.github.io/big-brother-stock-managemenet/adjustment.html?embed=1&v=20270102-swap-recovery';
 
   const ROUTE_ACCESS={
     'customers-editor':{module:'customers_editor',action:'view'},
