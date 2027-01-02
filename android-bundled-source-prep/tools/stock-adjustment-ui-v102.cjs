@@ -1,0 +1,22 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const root=process.env.STOCK_ROOT||path.resolve(__dirname,'..');
+const src=fs.readFileSync(path.join(root,'adjustment.html'),'utf8');
+const mobile=fs.readFileSync(path.join(root,'adjustment-mobile.html'),'utf8');
+const els={recent:{innerHTML:'',querySelectorAll:()=>[]},recentSearch:{value:'',addEventListener(){}},recentLocation:{}};
+const ctx=vm.createContext({$:id=>els[id],snapshot:{locationCode:'PP-01',locationName:'Phnom Penh',recent:[]},clean:v=>String(v??'').trim(),qty:n=>Number(n??0).toLocaleString('en-US',{maximumFractionDigits:4}),esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])});
+const block=src.slice(src.indexOf('function historyDate('),src.indexOf('function clearPreview('));
+vm.runInContext(block,ctx);
+ctx.snapshot.recent=[{movementId:'STK-TEST',activityDate:'2027-01-02',createdAt:'2027-01-02 17:10:00',reason:'SKU Correction',locationCode:'PP-01',controllerName:'Test Controller',referenceNo:'REF-1',productCount:2,netQty:0,outQty:16,inQty:16,outValue:7.2,inValue:7.2,notes:['<script>bad</script>'],lines:[{flow:'OUTFLOW',productName:'Milk <A>',productCode:'A',qty:16,unit:'btl',unitCost:.45,lineValue:-7.2,expiryDate:null},{flow:'INFLOW',productName:'Mixed Milk',productCode:'B',qty:16,unit:'btl',unitCost:.45,lineValue:7.2,expiryDate:'2027-01-28'}]}];
+ctx.renderRecent();const html=els.recent.innerHTML;
+assert.match(html,/OUT 16/);assert.match(html,/IN 16/);assert.match(html,/\$7.20 transferred/);
+assert.match(html,/02-Jan-2027/);assert.match(html,/28-Jan-2027/);assert.match(html,/Expiry: Not recorded/);
+assert.match(html,/Quantity balanced · Value balanced/);assert.match(html,/Milk &lt;A&gt;/);assert.doesNotMatch(html,/<script>/);
+assert.match(html,/REF-1/);assert.match(html,/−\$7.20/);
+els.recentSearch.value='mixed milk';ctx.renderRecent();assert.match(els.recent.innerHTML,/STK-TEST/);
+els.recentSearch.value='missing';ctx.renderRecent();assert.match(els.recent.innerHTML,/No matching/);
+els.recentSearch.value='';ctx.snapshot.recent[0].outValue=null;ctx.renderRecent();assert.match(els.recent.innerHTML,/Historical value not recorded/);
+assert.match(src,/class="adjustment-icon"/);assert.match(src,/\.table-wrap\{overflow-x:auto\}/);assert.match(src,/id="recentSearch"/);
+assert.match(mobile,/grid-template-columns:minmax\(0,1fr\)!important;gap:9px/);assert.match(mobile,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\) 42px!important/);
+assert.doesNotMatch(mobile,/title\.textContent='🔁/);
+if(process.env.DASH_ROOT){const dash=fs.readFileSync(path.join(process.env.DASH_ROOT,'mobile-function-icons-v1.js'),'utf8');assert.match(dash,/'stock-adjustment':'sliders-horizontal'/);assert.match(dash,/'stock-keyin':'arrow-left-right'/);assert.match(dash,/'sliders-horizontal':'<path/)}
+console.log('PASS recent swap actual quantities and carrying value; details, expiry dates, search, escaped history, responsive header and distinct icon');
