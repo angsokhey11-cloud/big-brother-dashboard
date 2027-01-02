@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=process.env.DASH_ROOT||path.join(__dirname,'..');const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const src=read('mobile-sales-support-home.js'),core=read('supabase-dashboard-adapter-core-v1.3.js');
+function cut(s,a,b){let i=s.indexOf(a),j=s.indexOf(b,i+1);assert(i>=0&&j>i,a);return s.slice(i,j)}
+for(const p of ['mobile-sales-support-home.js','mobile-navigation-v5.js','supabase-dashboard-adapter-core-v1.3.js','desktop-stock-sections-v2.js'])new vm.Script(read(p));
+const elements={menuGrid:{innerHTML:'',querySelectorAll:()=>[]},menuTitle:{},menuSubtitle:{}};
+let mobile=vm.createContext({GH:'https://local.example/',profile:{user:{isAdmin:false},modules:[]},$:id=>elements[id],esc:s=>String(s),key:v=>String(v||'').toLowerCase(),window:{}});
+vm.runInContext(cut(src,'const ROUTE_ROWS=','let profile=null;')+cut(src,'function isAdmin(){','function authAccountId(){')+cut(src,'function renderMainMenu(){','function openRoute('),mobile);
+mobile.renderMainMenu();assert(!elements.menuGrid.innerHTML.includes('data-menu-route="stock-adjustment"'));
+mobile.profile.modules=[{moduleKey:'route.stock-keyin',canView:true}];mobile.renderMainMenu();assert(!elements.menuGrid.innerHTML.includes('data-menu-route="stock-adjustment"'));
+mobile.profile.modules.push({moduleKey:'route.stock-adjustment',canView:true,canCreate:false});mobile.renderMainMenu();assert.match(elements.menuGrid.innerHTML,/data-menu-route="stock-adjustment"[^>]*>.*Stock Adjustment/);
+mobile.profile.modules=[];mobile.profile.user.isAdmin=true;mobile.renderMainMenu();assert(elements.menuGrid.innerHTML.includes('data-menu-route="stock-adjustment"'));
+assert(src.includes("!window.BBMobileLiveRoutesV1?.url(route)"));assert(read('mobile-navigation-v5.js').includes("'stock-adjustment':'Stock'"));
+const node=id=>({id,hidden:false,parentElement:null,children:[],classList:{toggle(k,on){this[k]=on},contains(k){return this[k]===true}},setAttribute(){},prepend(x){x.parentElement=this;this.children.unshift(x)},contains(x){return this.children.includes(x)||this.children.some(y=>y.contains?.(x))}});
+const sub=node('stockSubmenu'),op=node('bb-stock-section-operations'),key=node('navStockKeyin'),adj=node('navStockAdjustment');op.parentElement={querySelector:()=>({setAttribute(){}})};sub.children=[op];op.children=[key,adj];key.parentElement=op;adj.parentElement=op;adj.hidden=true;let granted=false;const nodes={stockSubmenu:sub,navStockKeyin:key,'bb-stock-section-operations':op,navStockAdjustment:adj};
+let ctx=vm.createContext({document:{getElementById:id=>nodes[id]},canRoute:r=>r==='stock-adjustment'&&granted});vm.runInContext(cut(core,'  function installStockAdjustmentMenu(){','  function applyRouteVisibility(){'),ctx);ctx.installStockAdjustmentMenu();assert(adj.hidden);granted=true;ctx.installStockAdjustmentMenu();assert(!adj.hidden);assert(!adj.classList.contains('bb-auth-hidden'));assert(!op.hidden);granted=false;ctx.installStockAdjustmentMenu();assert(adj.hidden);
+const loader=read('index.html');
+const html=vm.runInNewContext("let html='<button type=\\\"button\\\" id=\\\"navStockKeyin\\\">Stock-Flow</button>';"+cut(loader,'    // Install the permission-controlled adjustment entry','    // Desktop Stock Menu V2')+";html");
+assert(html.includes('id="navStockAdjustment" hidden'));assert(core.includes("frame.dataset.module='stock-adjustment'"));
+console.log('PASS actual main menu render for granted/admin/denied, desktop launcher placement and view permission');
