@@ -1,0 +1,109 @@
+name: Publish verified V101 Android development update
+on:
+  push:
+    branches: [android-v101-dev-update]
+    paths: [".github/workflows/publish-v101-development-update.yml"]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: bb-bundled-dev-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/android-v101-dev-update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve exact signed and verified V101 review artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          gh run view 53277639256 --json conclusion,headSha > run.json
+          gh api "repos/$GH_REPO/actions/artifacts/18457371886" > artifact.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('run.json'));a=json.load(open('artifact.json'))
+          assert r['conclusion']=='success' and r['headSha']=='554ea201c0b25e7f39c21a7300bae0edee14f99a'
+          assert a['id']==18457371886 and a['name']=='BIG-BROTHER-v3.0.101-security-assessment' and not a['expired']
+          assert a['workflow_run']['id']==53277639256 and a['workflow_run']['head_sha']=='554ea201c0b25e7f39c21a7300bae0edee14f99a'
+          assert a['digest']=='sha256:75d9e3f75a9d030cff2ab92394e41645a606aec35f1581b83f1e30da6feea828'
+          PY
+          gh run download 53277639256 --name BIG-BROTHER-v3.0.101-security-assessment --dir release-files
+          cd release-files
+          sha256sum -c BIG-BROTHER-v3.0.101-review.apk.sha256
+          echo 'c26ef1a8c71bcb7eae25a58edd584be8391fc1774dcbf8e8b224083d28116ec7  BIG-BROTHER-v3.0.101-review.apk' | sha256sum -c -
+          mv BIG-BROTHER-v3.0.101-review.apk BIG-BROTHER-Online-Bundled-DEV-30101.apk
+      - name: Verify candidate scanner, stock UI and existing native output bridge
+        run: |
+          python3 - <<'PY'
+          import pathlib,zipfile,hashlib
+          z=zipfile.ZipFile('release-files/BIG-BROTHER-Online-Bundled-DEV-30101.apk')
+          assert z.testzip() is None
+          reader=z.read('assets/big-brother-admin-work/bank-register.html')
+          assert hashlib.sha256(reader).hexdigest()=='0b8888a3d7e9e62807ad56932f03d2f4218d4ce79a07216fc143267122c47967'
+          assert b'currentYear-1' in reader and b'Explicit years must never be silently rolled back' in reader
+          assert b'Smart Transaction Reader' in reader and b'https://angsokhey11-cloud.github.io/' not in reader
+          s=z.read('assets/big-brother-stock-managemenet/adjustment.html').decode()
+          assert 'Same active product group only. Different known average costs are allowed' in s and 'v2()||Number(anchor.swapCost)===Number(p.swapCost)' in s
+          assert 'canCreateAdjustment' in s and 'bb_stock_resolve_swap_request' in s
+          assert 'stock-adjustment' in z.read('assets/big-brother-dashboard/mobile.js').decode()
+          assert 'stock-adjustment|Stock|⚖️|Stock Adjustment' in z.read('assets/big-brother-dashboard/mobile-sales-support-home.js').decode()
+          assert 'Install the permission-controlled adjustment entry' in z.read('assets/big-brother-dashboard/index.html').decode()
+          assert '20270102-swap-recovery' in z.read('assets/big-brother-stock-managemenet/adjustment-mobile.html').decode()
+          s=z.read('assets/big-brother-stock-report/index.html').decode()
+          for marker in ("let activeFilter = 'warehouse';","l.scope==='W'||l.scope==='D'||l.scope==='HELD'","bbBeginningStockDialog"):
+              assert marker in s
+          m=z.read('assets/big-brother-stock-report/mobile.html').decode()
+          assert "activeFilter='warehouse'" in m and '20270101-warehouse-view2' in m
+          p=z.read('assets/big-brother-dashboard/physical-stock-control-v2.js').decode()
+          assert 'refreshProductOrder' in p and 'order?.rank' in p and 'BBReportOutputV1' in p
+          assert pathlib.Path('release-files/badging.txt').read_text().find("versionCode='30101'")>=0
+          PY
+      - name: Publish to existing Android development feed only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd release-files
+          tag=bundled-online-dev
+          file=BIG-BROTHER-Online-Bundled-DEV-30101.apk
+          gh release view "$tag" --json isDraft,isPrerelease,assets > release.json
+          gh release download "$tag" --pattern bb-mobile-update.json --dir .
+          python3 - <<'PY'
+          import json
+          r=json.load(open('release.json'));f=json.load(open('bb-mobile-update.json'))
+          assert r['isPrerelease'] and not r['isDraft']
+          assert f['versionCode']==30100 and f['sha256']=='f2533763689fdd901137e02b5086d39d1f96db34d2440a8bd62ef496a92b0631'
+          assert f['package']=='com.bigbrother.online.bundleddev' and f['channel']=='bundled-online-dev'
+          assert f['name']=='BIG-BROTHER-Online-Bundled-DEV-30100.apk'
+          names={a['name'] for a in r['assets']}
+          assert f['name'] in names and 'BIG-BROTHER-Online-Bundled-DEV-30094.apk' not in names and 'BIG-BROTHER-Online-Bundled-DEV-30101.apk' not in names
+          PY
+          gh release upload "$tag" "$file"
+          mkdir -p check-apk
+          gh release download "$tag" --pattern "$file" --dir check-apk
+          cmp "$file" "check-apk/$file"
+          python3 - <<'PY'
+          import json,pathlib,hashlib
+          p=pathlib.Path('BIG-BROTHER-Online-Bundled-DEV-30101.apk')
+          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          expected=pathlib.Path('BIG-BROTHER-v3.0.101-review.apk.sha256').read_text().split()[0]
+          assert digest==expected
+          f=json.load(open('bb-mobile-update.json'))
+          f.update(versionCode=30101,name=p.name,size=p.stat().st_size,sha256=digest,url='https://github.com/angsokhey11-cloud/big-brother-dashboard/releases/download/bundled-online-dev/'+p.name)
+          pathlib.Path('bb-mobile-update.json').write_text(json.dumps(f,separators=(',',':'))+'\n')
+          PY
+          gh release upload "$tag" bb-mobile-update.json --clobber
+          mkdir -p check-feed
+          gh release download "$tag" --pattern bb-mobile-update.json --dir check-feed
+          cmp bb-mobile-update.json check-feed/bb-mobile-update.json
+          cat check-feed/bb-mobile-update.json
+          echo "Published exact signed V101 and verified update feed; V94 remains unpublished."
