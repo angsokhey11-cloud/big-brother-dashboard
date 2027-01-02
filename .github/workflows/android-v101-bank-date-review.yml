@@ -22,14 +22,15 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v4
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      - name: Verify exact published V70 and signed V100
+      - name: Verify exact published V70, V95 native bridge and signed V100
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30070.apk --pattern BIG-BROTHER-Online-Bundled-DEV-30100.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
+          gh release download bundled-online-dev --pattern BIG-BROTHER-Online-Bundled-DEV-30070.apk --pattern BIG-BROTHER-Online-Bundled-DEV-30095.apk --pattern BIG-BROTHER-Online-Bundled-DEV-30100.apk --pattern bb-mobile-update.json --dir "$RUNNER_TEMP"
           cd "$RUNNER_TEMP"
           echo 'ab364e58ce75d01b97693fd229c20d6637eda82948938b0bb277472b0ec3bb4c  BIG-BROTHER-Online-Bundled-DEV-30070.apk' | sha256sum -c -
+          echo '8be73e533b84618569bb1e565f93ad27cb1918f450ceb0d5df16cc8f71ed4515  BIG-BROTHER-Online-Bundled-DEV-30095.apk' | sha256sum -c -
           echo 'f2533763689fdd901137e02b5086d39d1f96db34d2440a8bd62ef496a92b0631  BIG-BROTHER-Online-Bundled-DEV-30100.apk' | sha256sum -c -
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose BIG-BROTHER-Online-Bundled-DEV-30100.apk
           [[ "$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs BIG-BROTHER-Online-Bundled-DEV-30100.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')" == c27ddbafc45c108113e3401b64a603dd1f792fbfada8c53a355465c42643ce7c ]]
@@ -48,7 +49,7 @@ jobs:
           test "$(git -C "$RUNNER_TEMP/bank-source" rev-parse FETCH_HEAD)" = 2d131ea18ec1f45346a361c27a064f4c6d3e69f6
           git -C "$RUNNER_TEMP/bank-source" show FETCH_HEAD:bank-register.html > "$RUNNER_TEMP/scanner.html"
           echo '9c05a07a6e1e61ca6ec2335c5114b9db9b1d4d67f675eaa785071ba4352024a9  '"$RUNNER_TEMP/scanner.html" | sha256sum -c -
-          python3 android-bundled-source-prep/tools/assemble_bank_date_v101.py "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30070.apk" "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30100.apk" "$RUNNER_TEMP/scanner.html" "$RUNNER_TEMP/v101-unsigned.apk"
+          python3 android-bundled-source-prep/tools/assemble_bank_date_v101.py "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30070.apk" "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30095.apk" "$RUNNER_TEMP/BIG-BROTHER-Online-Bundled-DEV-30100.apk" "$RUNNER_TEMP/scanner.html" "$RUNNER_TEMP/v101-unsigned.apk"
           unzip -q "$RUNNER_TEMP/v101-unsigned.apk" 'assets/*' -d "$RUNNER_TEMP/v101-smoke"
       - uses: actions/setup-node@v4
         with:
