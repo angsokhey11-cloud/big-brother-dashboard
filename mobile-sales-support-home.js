@@ -110,7 +110,7 @@ const MOBILE_URLS={
   'admin-pending-daily-cash':'big-brother-admin-work/?embed=1&view=pending-daily-cash',
   'admin-pending-deposit':'big-brother-admin-work/?embed=1&view=pending-deposit',
   'admin-deposit-history':'big-brother-admin-work/?embed=1&view=deposit-history',
-  'admin-staff-request':'big-brother-admin-work/?embed=1&view=staff-request&v=20270101-review2',
+  'admin-staff-request':'big-brother-admin-work/?embed=1&view=staff-request&v=20270102-shortage-confirm1',
   'admin-request':'big-brother-admin-work/?embed=1&view=admin-request',
   'admin-user-permissions':'big-brother-admin-work/user-permissions.html?embed=1&v=1'
 };
