@@ -1,0 +1,16 @@
+name: Stock Adjustment route permission regression
+on:
+  push:
+    branches: [stock-adjustment-permission,main]
+    paths: ['mobile.js','mobile-main-menu-*.js','supabase-dashboard-adapter*.js','supabase-submenu-permissions.js','tests/stock-adjustment-permission.cjs','.github/workflows/stock-adjustment-permission.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/stock-adjustment-permission.cjs

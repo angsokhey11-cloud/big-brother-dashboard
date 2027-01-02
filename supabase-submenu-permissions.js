@@ -8,7 +8,7 @@ const KNOWN_ROUTES=new Set([
   'sales-support-calculator','sales-support-request-delivery','sales-support-your-customer','sales-support-successful-delivery',
   'purchase-create','purchase-history','purchase-payable','purchase-payment-history',
   'expense-add','expense-accrued','expense-history','expense-monthly-report','cogs-daily','cogs-monthly',
-  'stock-keyin','stock-damaged','stock-damaged-report','stock-damaged-cleared','stock-damaged-accounting',
+  'stock-keyin','stock-adjustment','stock-damaged','stock-damaged-report','stock-damaged-cleared','stock-damaged-accounting',
   'stock-report','batch-report','closed-batch','stock-transactions','stock-pending-borrow','stock-alerts',
   'real-invoice','ar-all','ar-your','ar-payment-history','ar-daily-receivable-cash',
   'customers-editor','customers-add','customers-map','customers-details','customer-credit-control',

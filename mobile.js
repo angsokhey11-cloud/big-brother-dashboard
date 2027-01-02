@@ -38,6 +38,7 @@ const ROUTES={
   'stock-control-allocation':{tab:'stock',icon:'📦',label:'Stock Allocation',url:'https://angsokhey11-cloud.github.io/big-brother-stock-allocation/mobile.html?embed=1&v=20261217-prefill-lock1'},
   'stock-control-batch-transfer':{tab:'stock',icon:'🔀',label:'Batch Transfer',url:'https://angsokhey11-cloud.github.io/big-brother-stock-allocation/batch-transfer-mobile.html?embed=1&v=20261217-prefill-lock1'},
   'stock-control-back-sale':{tab:'stock',icon:'↩️',label:'Back Sale',url:'https://angsokhey11-cloud.github.io/big-brother-stock-allocation/back-sale-mobile.html?embed=1&v=20261217-prefill-lock1'},
+  'stock-adjustment':{tab:'stock',icon:'⚖️',label:'Stock Adjustment',url:'https://angsokhey11-cloud.github.io/big-brother-stock-managemenet/adjustment-mobile.html?embed=1&v=20270102-adjustment-permission'},
   'stock-keyin':{tab:'stock',icon:'📦',label:'Stock-Flow',url:'https://angsokhey11-cloud.github.io/big-brother-stock-managemenet/mobile.html?embed=1&v=20261230-damage-expiry1'},
   'stock-damaged':{tab:'stock',icon:'⚠️',label:'Damaged Stock',url:'https://angsokhey11-cloud.github.io/big-brother-stock-managemenet/?embed=1&view=damaged&v=20'},
   'stock-report':{tab:'stock',icon:'📋',label:'Live Stock',url:'https://angsokhey11-cloud.github.io/big-brother-stock-report/mobile.html?embed=1&v=20270101-warehouse-view2'},
@@ -428,6 +429,7 @@ function showMenu(tab,clearRoute=true){
 function openModule(route,updateUrl=true,forceLive=false){
   const item=ROUTES[route];if(!item){toast('This mobile route is not ready yet.');return false}if(!canRoute(route)){toast('Access denied for this function.');return false}
   const offline=window.BBMobileOfflineWorkspaceV1;
+  if(route==='stock-adjustment'&&offline?.canUseNetwork()===false){toast('Stock Adjustment requires an online connection.');return false;}
   const cached=window.BBMobileOfflineModulesV1;
   // Approval pages are transactional. Never show a cached read-only copy
   // when the user taps Review/Approve or opens a notification.

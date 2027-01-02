@@ -38,6 +38,7 @@ const META={
  'ar-payment-history':['Receivable','🧾','Receivable Payments'],
  'ar-daily-receivable-cash':['Receivable','💵','Daily Receivable Cash'],
 
+ 'stock-adjustment':['Stock','⚖️','Stock Adjustment'],
  'stock-keyin':['Stock','📦','Stock-Flow'],
  'stock-damaged':['Stock','⚠️','Damaged Stock'],
  'stock-damaged-report':['Stock','📋','Damaged Stock Report'],
@@ -116,6 +117,7 @@ const MOBILE={
  'ar-your':'https://angsokhey11-cloud.github.io/big-brother-ar/your-receivable-mobile.html?embed=1&v=20261220-refund-date3',
  'ar-payment-history':'https://angsokhey11-cloud.github.io/big-brother-payment-history/receivable-mobile.html?embed=1&v=20261018-receivable-date',
 
+ 'stock-adjustment':'https://angsokhey11-cloud.github.io/big-brother-stock-managemenet/adjustment-mobile.html?embed=1&v=20270102-adjustment-permission',
  'stock-keyin':'https://angsokhey11-cloud.github.io/big-brother-stock-managemenet/mobile.html?embed=1&v=20261230-damage-expiry1',
  'stock-damaged-report':'https://angsokhey11-cloud.github.io/big-brother-stock-report/damage-stock-report-mobile.html?embed=1&v=20260915-3',
  'stock-damaged-cleared':'https://angsokhey11-cloud.github.io/big-brother-stock-report/damaged-stock-cleared-mobile.html?embed=1&v=20260915-2',
@@ -218,6 +220,7 @@ function replaceFrameUrl(frame,url){
 }
 
 function renderDirect(route,forceLive=false){
+ if(route==='stock-adjustment'&&(!window.BBMobileLiveRoutesV1?.url(route)||window.BBMobileOfflineWorkspaceV1?.canUseNetwork()===false)){const notice=$('toast');if(notice){notice.textContent='Stock Adjustment requires View permission and an online connection.';notice.hidden=false;setTimeout(()=>notice.hidden=true,3000)}return false;}
  const offline=window.BBMobileOfflineWorkspaceV1;
  if(offline&&!offline.canUseNetwork()&&!realArPilot(route)){
    // Never let the Staff Request approval screen fall back to stale data.
@@ -249,6 +252,7 @@ function renderDirect(route,forceLive=false){
  return true;
 }
 function openDirect(route,push=true,forceLive=false){
+ if(route==='stock-adjustment'&&(!window.BBMobileLiveRoutesV1?.url(route)||window.BBMobileOfflineWorkspaceV1?.canUseNetwork()===false)){const notice=$('toast');if(notice){notice.textContent='Stock Adjustment requires View permission and an online connection.';notice.hidden=false;setTimeout(()=>notice.hidden=true,3000)}return false;}
  if(route==='physical-stock-control'&&window.BBMobileOfflineWorkspaceV1?.canUseNetwork()===false){const toast=document.getElementById('toast');if(toast){toast.textContent='Physical Stock Control requires an online connection.';toast.hidden=false;setTimeout(()=>toast.hidden=true,3000)}return false;}
  const cached=window.BBMobileOfflineModulesV1,offline=window.BBMobileOfflineWorkspaceV1;
  // Approval actions must always load current live data rather than an
